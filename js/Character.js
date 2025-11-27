@@ -1,0 +1,199 @@
+import * as THREE from 'three';
+
+export class Character {
+    constructor(scene, params, x = 0, z = 0) {
+        this.scene = scene;
+        this.params = params;
+        
+        // Randomize start time so they don't all move in perfect sync
+        this.timeOffset = Math.random() * 100; 
+
+        // Container for the entire character
+        this.root = new THREE.Group();
+        this.root.position.set(x, 0, z);
+        this.scene.add(this.root);
+
+        // Materials
+        this.materials = {
+            skin: new THREE.MeshStandardMaterial({ color: params.skinColor }),
+            shirt: new THREE.MeshStandardMaterial({ color: params.shirtColor }),
+            pants: new THREE.MeshStandardMaterial({ color: params.pantsColor }),
+            outline: new THREE.MeshBasicMaterial({ color: params.outlineColor, side: THREE.BackSide })
+        };
+
+        // Build the Skeleton Rig
+        this.initRig();
+    }
+
+    // Helper to create a mesh with an inverted hull outline
+    createPart(geometry, materialKey, parent, position = [0, 0, 0]) {
+        const group = new THREE.Group();
+        group.position.set(...position);
+        parent.add(group);
+
+        // Main Mesh
+        const mesh = new THREE.Mesh(geometry, this.materials[materialKey]);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        group.add(mesh);
+
+        // Outline Mesh (Inverted Hull)
+        const outlineMesh = new THREE.Mesh(geometry, this.materials.outline);
+        // We will scale this in the update loop based on thickness
+        outlineMesh.userData.isOutline = true; 
+        group.add(outlineMesh);
+
+        return { group, mesh, outlineMesh };
+    }
+
+    initRig() {
+        // --- Geometries ---
+        // Reuse geometries where possible for performance, 
+        // but since we want to scale them individually via UI, we generate fresh ones here.
+        // In a strictly optimized game, you'd scale the Object3D, not the geometry.
+
+        const headGeo = new THREE.SphereGeometry(0.4, 16, 16);
+        const torsoGeo = new THREE.BoxGeometry(0.6, 0.7, 0.4);
+        // Move pivot to top of limb for rotation
+        const limbGeo = new THREE.CapsuleGeometry(0.15, 0.6, 4, 8); 
+        limbGeo.translate(0, -0.3, 0); // Offset so 0,0,0 is the joint
+
+        // --- Hierarchy Construction ---
+
+        // 1. Hips (Root of body movement)
+        this.hips = new THREE.Group();
+        this.hips.position.y = 1.1; // Initial height
+        this.root.add(this.hips);
+
+        // 2. Torso
+        this.torso = this.createPart(torsoGeo, 'shirt', this.hips, [0, 0.35, 0]);
+
+        // 3. Head
+        this.head = this.createPart(headGeo, 'skin', this.torso.group, [0, 0.5, 0]);
+
+        // 4. Arms (Upper Only for simplicity in this demo, parented to Torso)
+        // Left Arm
+        this.lArm = this.createPart(limbGeo, 'shirt', this.torso.group, [-0.4, 0.3, 0]);
+        // Right Arm
+        this.rArm = this.createPart(limbGeo, 'shirt', this.torso.group, [0.4, 0.3, 0]);
+
+        // 5. Legs (Parented to Hips)
+        // Left Leg
+        this.lLeg = this.createPart(limbGeo, 'pants', this.hips, [-0.2, -0.1, 0]);
+        // Right Leg
+        this.rLeg = this.createPart(limbGeo, 'pants', this.hips, [0.2, -0.1, 0]);
+    }
+
+    updateAppearance() {
+        const p = this.params;
+
+        // Update Colors
+        this.materials.skin.color.set(p.skinColor);
+        this.materials.shirt.color.set(p.shirtColor);
+        this.materials.pants.color.set(p.pantsColor);
+        this.materials.outline.color.set(p.outlineColor);
+
+        // Update Geometry Scales
+        // Head
+        this.head.group.scale.setScalar(p.headScale);
+
+        // Torso
+        this.torso.group.scale.set(p.torsoWidth, p.torsoHeight, 1);
+        // Adjust head position based on new torso height
+        this.head.group.position.y = 0.35 * p.torsoHeight + 0.3; // Approx calculation
+
+        // Limbs
+        const limbScale = new THREE.Vector3(p.limbWidth, p.limbLength, p.limbWidth);
+        this.lArm.group.scale.copy(limbScale);
+        this.rArm.group.scale.copy(limbScale);
+        this.lLeg.group.scale.copy(limbScale);
+        this.rLeg.group.scale.copy(limbScale);
+
+        // Outline Thickness (Scale the outline mesh slightly larger than the main mesh)
+        this.root.traverse((obj) => {
+            if (obj.userData.isOutline) {
+                obj.scale.setScalar(1 + p.outlineThickness);
+            }
+        });
+    }
+
+    update(time) {
+        // Make sure geometry matches UI
+        this.updateAppearance();
+
+        const p = this.params;
+        const t = time + this.timeOffset;
+        let speed = 0;
+        let stride = 0;
+        let armSwing = 0;
+        let hipBob = 0;
+        let stepHeight = 0;
+
+        // --- State Machine ---
+        if (p.animationState === 'Idle') {
+            speed = 2.0;
+            
+            // Subtle breathing
+            this.torso.group.scale.z = 1 + Math.sin(t * speed) * 0.05;
+            this.head.group.rotation.x = Math.sin(t * speed * 0.5) * 0.05;
+            
+            // Reset limbs
+            this.lLeg.group.rotation.x = THREE.MathUtils.lerp(this.lLeg.group.rotation.x, 0, 0.1);
+            this.rLeg.group.rotation.x = THREE.MathUtils.lerp(this.rLeg.group.rotation.x, 0, 0.1);
+            this.lArm.group.rotation.x = THREE.MathUtils.lerp(this.lArm.group.rotation.x, 0, 0.1);
+            this.rArm.group.rotation.x = THREE.MathUtils.lerp(this.rArm.group.rotation.x, 0, 0.1);
+            this.hips.position.y = 1.1 + Math.sin(t * speed) * 0.02;
+
+            return; // Exit early for idle
+        } 
+        else if (p.animationState === 'Walk') {
+            speed = p.walkSpeed;
+            stride = p.walkStride;
+            armSwing = p.walkArmSwing;
+            hipBob = p.walkHipBob;
+            stepHeight = p.walkStepHeight;
+        } 
+        else if (p.animationState === 'Run') {
+            speed = p.runSpeed;
+            stride = p.runStride;
+            armSwing = p.runArmSwing;
+            hipBob = p.runHipBob;
+            stepHeight = p.runStepHeight;
+        }
+
+        // --- Procedural Animation Math ---
+
+        // Hip Bob (Vertical Movement)
+        // sin(2*t) because hips bob twice per full gait cycle (left step, right step)
+        const bobOffset = Math.sin(t * speed * 2) * hipBob;
+        this.hips.position.y = 1.1 + bobOffset;
+        
+        // Torso Sway (Rotation Z)
+        this.hips.rotation.z = Math.cos(t * speed) * 0.05;
+
+        // Legs (X Rotation)
+        const lLegRot = Math.sin(t * speed) * stride;
+        const rLegRot = Math.sin(t * speed + Math.PI) * stride;
+
+        this.lLeg.group.rotation.x = lLegRot;
+        this.rLeg.group.rotation.x = rLegRot;
+
+        // Knees (Visual Trick)
+        // If leg is moving back, keep straight. If moving forward, lift (bend) slightly.
+        // Simple scaling trick or additional rotation if we had lower legs.
+        // For this simple rig, we add a "hop" to the whole character based on the step.
+
+        // Arms (X Rotation) - Opposite to legs
+        this.lArm.group.rotation.x = Math.sin(t * speed + Math.PI) * armSwing;
+        this.rArm.group.rotation.x = Math.sin(t * speed) * armSwing;
+
+        // Lateral arm sway (Z rotation) to avoid clipping body
+        this.lArm.group.rotation.z = 0.1 + Math.abs(Math.sin(t * speed)) * 0.1;
+        this.rArm.group.rotation.z = -0.1 - Math.abs(Math.sin(t * speed)) * 0.1;
+    }
+
+    dispose() {
+        this.scene.remove(this.root);
+        // Cleanup logic could go here (materials, geometries)
+    }
+}
