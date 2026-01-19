@@ -1,6 +1,8 @@
 export class UI {
     constructor(gameManager) {
         this.gameManager = gameManager;
+        // Guard to prevent multiple rapid selections
+        this.upgradeChosen = false;
         this.createUI();
     }
 
@@ -325,6 +327,9 @@ export class UI {
     }
 
     showUpgrades(upgrades, isBossWave) {
+        // Reset one-time selection guard for each offering
+        this.upgradeChosen = false;
+
         this.characterSelect.style.display = 'none';
         this.hud.style.display = 'none';
         this.upgradeScreen.style.display = 'flex';
@@ -386,7 +391,24 @@ export class UI {
             card.appendChild(rarity);
             card.appendChild(name);
             card.appendChild(desc);
-            card.onclick = () => this.onUpgradeSelect?.(upgrade.id);
+
+            // Ensure selection is only processed once even if clicked rapidly
+            card.onclick = () => {
+                if (this.upgradeChosen) return;
+                this.upgradeChosen = true;
+
+                // Visual feedback: dim other cards and disable interaction
+                Array.from(this.upgradeContainer.children).forEach(c => {
+                    c.style.pointerEvents = 'none';
+                    c.style.opacity = '0.5';
+                });
+                // Highlight chosen card
+                card.style.opacity = '1';
+                card.style.transform = 'scale(1.03)';
+                
+                // Invoke external handler
+                this.onUpgradeSelect?.(upgrade.id);
+            };
             
             this.upgradeContainer.appendChild(card);
         });
