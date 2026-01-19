@@ -54,17 +54,42 @@ const ui = new UI(gameManager);
 let player = null;
 
 // Camera follows player
-const cameraOffset = new THREE.Vector3(0, 8, 6);
+let cameraAzimuth = 0;
+let cameraDistance = 15; // Increased default zoom distance
+const minDistance = 5;
+const maxDistance = 30;
 const cameraTarget = new THREE.Vector3();
 
 function updateCamera(delta) {
     if (!player) return;
     
-    // Target position
-    cameraTarget.copy(player.root.position).add(cameraOffset);
+    // Update camera stats based on input
+    cameraAzimuth += inputManager.azimuthDelta;
+    cameraDistance += inputManager.zoomDelta;
+    
+    // Clamp zoom
+    cameraDistance = THREE.MathUtils.clamp(cameraDistance, minDistance, maxDistance);
+    
+    // Reset deltas
+    inputManager.azimuthDelta = 0;
+    inputManager.zoomDelta = 0;
+
+    // Calculate dynamic offset
+    // Height and horizontal distance ratio (e.g., 60 degree look angle)
+    const height = cameraDistance * 0.8; 
+    const radius = cameraDistance * 0.6;
+    
+    const offsetX = Math.sin(cameraAzimuth) * radius;
+    const offsetZ = Math.cos(cameraAzimuth) * radius;
+    
+    cameraTarget.set(
+        player.root.position.x + offsetX,
+        player.root.position.y + height,
+        player.root.position.z + offsetZ
+    );
     
     // Smooth follow
-    camera.position.lerp(cameraTarget, 5 * delta);
+    camera.position.lerp(cameraTarget, 10 * delta);
     camera.lookAt(player.root.position.x, player.root.position.y + 1, player.root.position.z);
 }
 
@@ -74,8 +99,14 @@ ui.onCharacterSelect = (characterType) => {
     player = new PlayerCharacter(scene, characterType);
     gameManager.selectedCharacter = characterType;
     
-    // Position camera
-    camera.position.copy(player.root.position).add(cameraOffset);
+    // Initial Camera Sync
+    const height = cameraDistance * 0.8; 
+    const radius = cameraDistance * 0.6;
+    camera.position.set(
+        player.root.position.x + Math.sin(cameraAzimuth) * radius,
+        player.root.position.y + height,
+        player.root.position.z + Math.cos(cameraAzimuth) * radius
+    );
     
     // Start first wave
     gameManager.startWave();
