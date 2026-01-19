@@ -79,10 +79,7 @@ function updateCamera(delta, targetPos = null) {
     cameraDistance += deltas.zoom;
     cameraDistance = THREE.MathUtils.clamp(cameraDistance, minDistance, maxDistance);
 
-    // If we had any input, log the new camera state
-    if (deltas.azimuth !== 0 || deltas.zoom !== 0) {
-        console.log('[Camera] Updated Azimuth/Distance:', { azimuth: cameraAzimuth.toFixed(4), distance: cameraDistance.toFixed(4) });
-    }
+    // input consumed; no debug logging here
 
     // If no target provided and no player, we still want to see the camera move,
     // so fall back to world origin instead of returning early.
@@ -159,26 +156,12 @@ function animate() {
         const moveDir = inputManager.getMoveDirection();
         player.setMoveDirection(moveDir.x, moveDir.y);
 
-        // Debug: log when we think the player should be moving
-        if (moveDir.x !== 0 || moveDir.y !== 0) {
-            console.log('[Player] moveDir:', moveDir, 'position BEFORE:', {
-                x: player.root.position.x.toFixed(3),
-                y: player.root.position.y.toFixed(3),
-                z: player.root.position.z.toFixed(3)
-            });
-        }
+        // player movement handled; no debug logging
         
         // Update player
         player.updateCharacter(time, delta, gameManager.attackManager, gameManager.spawnManager.enemies, cameraAzimuth);
         
-        // Debug: confirm that the player root actually moved this frame
-        if (moveDir.x !== 0 || moveDir.y !== 0) {
-            console.log('[Player] position AFTER:', {
-                x: player.root.position.x.toFixed(3),
-                y: player.root.position.y.toFixed(3),
-                z: player.root.position.z.toFixed(3)
-            });
-        }
+        // movement applied; skipping debug logs
         
         // Update game manager
         gameManager.update(delta, player, time);
@@ -197,15 +180,6 @@ function animate() {
         
         updateCamera(delta);
 
-        // Debug: log camera position and distance while playing
-        console.log('[Camera] position:', {
-            x: camera.position.x.toFixed(3),
-            y: camera.position.y.toFixed(3),
-            z: camera.position.z.toFixed(3),
-            distance: cameraDistance.toFixed(3),
-            azimuth: cameraAzimuth.toFixed(3)
-        });
-        
         ui.updateHealth(player.currentHealth, player.stats.maxHealth);
         ui.updateKills(gameManager.killCount);
     } else if (gameManager.state === 'CHARACTER_SELECT') {

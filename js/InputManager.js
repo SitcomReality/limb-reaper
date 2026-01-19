@@ -48,7 +48,6 @@ export class InputManager {
             // Safely check for buttons or interactive UI components
             const isInteractive = e.target && e.target.closest && (e.target.closest('button') || e.target.closest('#joystick'));
             if (isInteractive) {
-                console.log('[InputManager] pointerdown ignored: target is interactive UI', e.target.tagName);
                 return;
             }
             
@@ -63,8 +62,6 @@ export class InputManager {
             } catch (err) {
                 console.warn('[InputManager] Failed to setPointerCapture', err);
             }
-
-            console.log('[InputManager] pointerdown registered', { clientX: e.clientX, target: e.target?.tagName });
         });
 
         window.addEventListener('pointermove', (e) => {
@@ -74,22 +71,18 @@ export class InputManager {
                 this.azimuthDelta -= dx * 0.015;
                 this.lastPointerX = e.clientX;
                 // Use log instead of debug to ensure visibility in standard console levels
-                if (Math.abs(dx) > 0) {
-                    console.log('[InputManager] Dragging camera:', { dx, currentAzimuthDelta: this.azimuthDelta.toFixed(4) });
-                }
+                // dragging, no debug log
             }
         });
 
         window.addEventListener('pointerup', (e) => {
             if (this.isDragging) {
-                console.log('[InputManager] pointerup: stopping drag');
                 this.isDragging = false;
             }
         });
 
         window.addEventListener('pointercancel', () => {
             if (this.isDragging) {
-                console.log('[InputManager] pointercancel: stopping drag');
                 this.isDragging = false;
             }
         });
@@ -97,7 +90,6 @@ export class InputManager {
         window.addEventListener('wheel', (e) => {
             // Zoom sensitivity
             this.zoomDelta += e.deltaY * 0.015;
-            console.log('[InputManager] wheel zoom:', { deltaY: e.deltaY, totalZoomDelta: this.zoomDelta.toFixed(4) });
         }, { passive: true });
 
         // Pinch to zoom still needs touch events as pointer events are separate per-finger
@@ -107,7 +99,6 @@ export class InputManager {
                     e.touches[0].clientX - e.touches[1].clientX,
                     e.touches[0].clientY - e.touches[1].clientY
                 );
-                console.log('[InputManager] touch pinch started', { lastPinchDist: this.lastPinchDist.toFixed(2) });
             }
         }, { passive: true });
 
@@ -120,7 +111,6 @@ export class InputManager {
                 const delta = this.lastPinchDist - dist;
                 this.zoomDelta += delta * 0.05;
                 this.lastPinchDist = dist;
-                console.log('[InputManager] pinch zooming:', { delta: delta.toFixed(2), totalZoomDelta: this.zoomDelta.toFixed(4) });
             }
         }, { passive: true });
     }
@@ -196,8 +186,6 @@ export class InputManager {
             azimuth: this.azimuthDelta,
             zoom: this.zoomDelta
         };
-        
-        console.log('[InputManager] consuming deltas:', { azimuth: deltas.azimuth.toFixed(4), zoom: deltas.zoom.toFixed(4) });
         
         this.azimuthDelta = 0;
         this.zoomDelta = 0;
