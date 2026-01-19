@@ -3,6 +3,8 @@ import { PlayerCharacter } from './PlayerCharacter.js';
 import { GameManager } from './GameManager.js';
 import { InputManager } from './InputManager.js';
 import { UI } from './UI.js';
+import { AudioManager } from './AudioManager.js';
+import { SaveManager } from './SaveManager.js';
 
 // --- Scene Setup ---
 const scene = new THREE.Scene();
@@ -56,33 +58,50 @@ for (let i = 0; i < 50; i++) {
     scene.add(marker);
 }
 
-// --- Game Manager ---
-const gameManager = new GameManager(scene);
+// --- Systems Init ---
+const audioManager = new AudioManager();
+const saveManager = new SaveManager();
+const gameManager = new GameManager(scene, audioManager, saveManager);
+const ui = new UI(gameManager, audioManager);
 const inputManager = new InputManager();
-const ui = new UI(gameManager);
 
 let player = null;
 
-// Camera follows player
+// Camera configuration
 let cameraAzimuth = 0;
-let cameraDistance = 15; // Increased default zoom distance
+let cameraDistance = 15;
 const minDistance = 5;
 const maxDistance = 30;
 const cameraTarget = new THREE.Vector3();
 
+// --- Initialization Logic ---
+
+function initPlayer(type, data = null) {
+    if (player) {
+        player.dispose();
+        player = null;
+    }
+
+    player = new PlayerCharacter(scene, type);
+    
+    // Global ref for UI/Saving (hacky but effective)
+    window.playerRef = player;
+    
+    if (data) {
+        // Restore stats
+        player.stats = data.stats;
+        player.currentHealth = data.currentHealth;
+        player.abilities = data.abilities;
+    }
+}
+
 function updateCamera(delta, targetPos = null) {
-    // Consume deltas even if no player to keep the state clean
     const deltas = inputManager.consumeDeltas();
     
-    // Update azimuth and distance based on input
     cameraAzimuth += deltas.azimuth;
     cameraDistance += deltas.zoom;
     cameraDistance = THREE.MathUtils.clamp(cameraDistance, minDistance, maxDistance);
 
-    // input consumed; no debug logging here
-
-    // If no target provided and no player, we still want to see the camera move,
-    // so fall back to world origin instead of returning early.
     const target = targetPos || (player ? player.root.position : new THREE.Vector3(0, 0, 0));
 
     const height = cameraDistance * 0.8; 
@@ -97,44 +116,61 @@ function updateCamera(delta, targetPos = null) {
         target.z + offsetZ
     );
     
-    // For debugging the "stuck" behavior, set the position directly so any
-    // change in azimuth/zoom is immediately visible.
     camera.position.copy(cameraTarget);
     camera.lookAt(target.x, target.y + 1, target.z);
 }
 
-// --- Character Selection ---
+// --- UI Event Handlers ---
+
+ui.onNewGame = () => {
+    gameManager.setState('CHARACTER_SELECT');
+};
+
+ui.onContinue = () => {
+    const data = gameManager.loadGame();
+    if (data) {
+        initPlayer(data.characterType, data);
+        gameManager.startWave(); // Will start next wave based on loaded number
+        ui.showHUD();
+        ui.updateWave(gameManager.waveNumber);
+        ui.updateKills(gameManager.killCount);
+    } else {
+        gameManager.setState('CHARACTER_SELECT');
+    }
+};
+
 ui.onCharacterSelect = (characterType) => {
-    // Create player
-    player = new PlayerCharacter(scene, characterType);
-    gameManager.selectedCharacter = characterType;
-    
-    // Initial Camera Sync
-    const height = cameraDistance * 0.8; 
-    const radius = cameraDistance * 0.6;
-    camera.position.set(
-        player.root.position.x + Math.sin(cameraAzimuth) * radius,
-        player.root.position.y + height,
-        player.root.position.z + Math.cos(cameraAzimuth) * radius
-    );
-    
-    // Start first wave
-    gameManager.startWave();
+    initPlayer(characterType);
+    gameManager.startNewGame(characterType);
     ui.showHUD();
     ui.updateWave(gameManager.waveNumber);
+};
+
+gameManager.onShowUpgrades = (upgrades, isBossWave) => {
+    ui.showUpgrades(upgrades, isBossWave);
+};
+
+ui.onUpgradeSelect = (upgradeId) => {
+    gameManager.selectUpgrade(upgradeId, player);
 };
 
 // --- Game State Updates ---
 gameManager.onStateChange = (state) => {
     switch (state) {
+        case 'START_MENU':
+            ui.showStartScreen(saveManager.hasSave());
+            break;
         case 'CHARACTER_SELECT':
             ui.showCharacterSelect();
             break;
         case 'PLAYING':
             ui.showHUD();
             break;
+        case 'PAUSED':
+            ui.showPauseMenu();
+            break;
         case 'WAVE_COMPLETE':
-            // Handled by onShowUpgrades
+            // Handled via onShowUpgrades
             break;
         case 'GAME_OVER':
             ui.showGameOver({
@@ -145,14 +181,10 @@ gameManager.onStateChange = (state) => {
     }
 };
 
-// --- Upgrade System ---
-gameManager.onShowUpgrades = (upgrades, isBossWave) => {
-    ui.showUpgrades(upgrades, isBossWave);
-};
-
-ui.onUpgradeSelect = (upgradeId) => {
-    const result = gameManager.selectUpgrade(upgradeId, player);
-    console.log('Applied:', result);
+// Input handling for pause
+inputManager.onEscape = () => {
+    if (gameManager.state === 'PLAYING') gameManager.pauseGame();
+    else if (gameManager.state === 'PAUSED') gameManager.resumeGame();
 };
 
 // --- Main Loop ---
@@ -165,21 +197,13 @@ function animate() {
     const time = clock.getElapsedTime();
 
     if (gameManager.state === 'PLAYING' && player) {
-        // Input
         const moveDir = inputManager.getMoveDirection();
         player.setMoveDirection(moveDir.x, moveDir.y);
-
-        // player movement handled; no debug logging
-        
-        // Update player
         player.updateCharacter(time, delta, gameManager.attackManager, gameManager.spawnManager.enemies, cameraAzimuth);
         
-        // movement applied; skipping debug logs
-        
-        // Update game manager
         gameManager.update(delta, player, time);
         
-        // Update enemies
+        // Player/Enemy Collision
         const enemies = gameManager.getEnemies();
         enemies.forEach(enemy => {
             enemy.updateEnemy(time, delta, player.root.position);
@@ -192,16 +216,17 @@ function animate() {
         });
         
         updateCamera(delta);
-
+        
         ui.updateHealth(player.currentHealth, player.stats.maxHealth);
         ui.updateKills(gameManager.killCount);
-    } else if (gameManager.state === 'CHARACTER_SELECT') {
-        // Allow user to rotate camera even in character select, 
-        // using a dummy origin as the target
-        updateCamera(delta, new THREE.Vector3(0, 0, 0));
+        ui.updateWave(gameManager.waveNumber); // Ensure wave is synced
+        
     } else {
-        // Still consume deltas in other states to avoid buildup
+        // When paused or in menu, still allow camera orbit but no character movement
         inputManager.consumeDeltas();
+        if (gameManager.state !== 'PLAYING') {
+            updateCamera(delta, player ? player.root.position : null);
+        }
     }
 
     renderer.render(scene, camera);
@@ -215,5 +240,5 @@ window.addEventListener('resize', () => {
 });
 
 // Start
-ui.showCharacterSelect();
+gameManager.setState('START_MENU');
 animate();

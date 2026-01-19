@@ -7,13 +7,15 @@ import { PhysicsLimb } from './PhysicsLimb.js';
 import { UpgradeManager } from './UpgradeManager.js';
 
 export class GameManager {
-    constructor(scene) {
+    constructor(scene, audioManager, saveManager) {
         this.scene = scene;
-        this.state = 'CHARACTER_SELECT'; // CHARACTER_SELECT, PLAYING, WAVE_COMPLETE, UPGRADING, GAME_OVER
+        this.audioManager = audioManager;
+        this.saveManager = saveManager;
+        
+        this.state = 'START_MENU'; // START_MENU, CHARACTER_SELECT, PLAYING, PAUSED, WAVE_COMPLETE, UPGRADING, GAME_OVER
         this.waveNumber = 0;
         this.killCount = 0;
         this.selectedCharacter = null;
-        this.isPaused = false;
         this.waveStartTime = 0;
         
         this.waveManager = new WaveManager();
@@ -22,31 +24,6 @@ export class GameManager {
         this.particleManager = new ParticleManager(scene);
         this.upgradeManager = new UpgradeManager();
         this.limbs = [];
-
-        this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
-        this.sounds = {};
-        this.loadSounds();
-    }
-
-    async loadSounds() {
-        const soundFiles = ['hit.mp3', 'sever.mp3', 'explode.mp3'];
-        for (const file of soundFiles) {
-            try {
-                const response = await fetch(file);
-                const arrayBuffer = await response.arrayBuffer();
-                this.sounds[file] = await this.audioContext.decodeAudioData(arrayBuffer);
-            } catch (e) {
-                console.warn(`Failed to load sound: ${file}`);
-            }
-        }
-    }
-
-    playSound(name) {
-        if (!this.sounds[name]) return;
-        const source = this.audioContext.createBufferSource();
-        source.buffer = this.sounds[name];
-        source.connect(this.audioContext.destination);
-        source.start(0);
     }
 
     setState(newState) {
@@ -54,11 +31,52 @@ export class GameManager {
         this.onStateChange?.(newState);
     }
 
+    // --- Save/Load Logic ---
+    saveGame(player) {
+        if (!player) return;
+        
+        const data = {
+            waveNumber: this.waveNumber,
+            killCount: this.killCount,
+            characterType: player.type,
+            stats: player.stats,
+            currentHealth: player.currentHealth,
+            abilities: player.abilities,
+            upgrades: this.upgradeManager.appliedUpgrades
+        };
+        
+        this.saveManager.save(data);
+    }
+
+    loadGame() {
+        const data = this.saveManager.load();
+        if (!data) return null;
+        
+        this.waveNumber = data.waveNumber;
+        this.killCount = data.killCount;
+        this.selectedCharacter = data.characterType;
+        this.upgradeManager.appliedUpgrades = data.upgrades || [];
+        
+        // Return data needed to reconstruct player
+        return data;
+    }
+
+    startNewGame(characterType) {
+        this.saveManager.deleteSave();
+        this.waveNumber = 0;
+        this.killCount = 0;
+        this.upgradeManager = new UpgradeManager();
+        this.selectedCharacter = characterType;
+        
+        this.startWave();
+    }
+
+    // --- Gameplay Flow ---
+
     startWave() {
         this.waveNumber++;
         this.waveStartTime = performance.now();
         
-        // Get wave configuration and queue spawns
         const waveConfig = this.waveManager.startWave(this.waveNumber);
         waveConfig.forEach(spawn => {
             this.spawnManager.queueSpawn(spawn.type, spawn.delay);
@@ -67,10 +85,22 @@ export class GameManager {
         this.setState('PLAYING');
     }
 
-    completeWave() {
+    pauseGame() {
+        if (this.state === 'PLAYING') {
+            this.setState('PAUSED');
+        }
+    }
+
+    resumeGame() {
+        if (this.state === 'PAUSED') {
+            this.setState('PLAYING');
+        }
+    }
+
+    completeWave(player) {
         this.setState('WAVE_COMPLETE');
+        this.saveGame(player);
         
-        // Show upgrade screen
         const isBossWave = this.waveNumber % 3 === 0;
         const upgrades = this.upgradeManager.getRandomUpgrades(3, isBossWave);
         this.onShowUpgrades?.(upgrades, isBossWave);
@@ -78,63 +108,35 @@ export class GameManager {
     
     selectUpgrade(upgradeId, player) {
         const result = this.upgradeManager.applyUpgrade(player, upgradeId);
-        this.setState('PLAYING');
+        this.saveGame(player);
         
-        // Brief delay then start next wave
-        setTimeout(() => this.startWave(), 500);
+        // Show brief result then start next wave
+        setTimeout(() => {
+            this.startWave();
+        }, 500);
         return result;
     }
 
     gameOver() {
         this.setState('GAME_OVER');
+        this.saveManager.deleteSave();
         this.spawnManager.clear();
     }
 
-    incrementKills() {
-        this.killCount++;
-    }
+    // --- Updates ---
 
     update(delta, player, time) {
         if (this.state !== 'PLAYING') return;
         
         const playerPos = player.root.position;
 
-        // Update spawn manager
+        // Update Managers
         this.spawnManager.update(delta, playerPos);
         
-        // Update attacks
         this.attackManager.update(delta, this.spawnManager.enemies, player, (enemy, attack) => {
-            // Apply crit chance
-            let damage = attack.damage;
-            if (player.abilities?.critChance && Math.random() < player.abilities.critChance) {
-                damage *= 2;
-            }
-            
-            const result = enemy.takeDamage(damage);
-            this.particleManager.spawnBlood(attack.position, 5);
-            this.playSound('hit.mp3');
-
-            // Life leech
-            if (player.abilities?.lifeLeech) {
-                player.heal(damage * player.abilities.lifeLeech);
-            }
-
-            // Explosion ability
-            if (player.abilities?.explosionRadius && result.isDead) {
-                this.applyExplosion(enemy.root.position, player.abilities.explosionRadius, damage * 0.5);
-            }
-
-            if (result.severed) {
-                this.spawnLimb(result.severed);
-                this.playSound('sever.mp3');
-            }
-
-            if (result.isDead) {
-                this.onEnemyKilled(enemy);
-            }
+            this.handleAttackHit(player, enemy, attack);
         }, player.abilities?.piercing);
 
-        // Update particles
         this.particleManager.update(delta);
 
         // Update limbs
@@ -148,10 +150,43 @@ export class GameManager {
         // Check wave completion
         const activeEnemies = this.spawnManager.getActiveEnemies();
         if (activeEnemies.length === 0 && this.spawnManager.spawnQueue.length === 0) {
-            this.completeWave();
+            this.completeWave(player);
         }
     }
     
+    handleAttackHit(player, enemy, attack) {
+        // Crit Check
+        let damage = attack.damage;
+        if (player.abilities?.critChance && Math.random() < player.abilities.critChance) {
+            damage *= 2;
+            // Could add critical hit sound/visual here
+        }
+        
+        const result = enemy.takeDamage(damage);
+        this.particleManager.spawnBlood(attack.position, 5);
+        this.audioManager.playSound('hit', 0.2);
+
+        // Life leech
+        if (player.abilities?.lifeLeech) {
+            player.heal(damage * player.abilities.lifeLeech);
+        }
+
+        // Explosion ability
+        if (player.abilities?.explosionRadius && result.isDead) {
+            this.applyExplosion(enemy.root.position, player.abilities.explosionRadius, damage * 0.5);
+        }
+
+        // Severing
+        if (result.severed) {
+            this.spawnLimb(result.severed);
+            this.audioManager.playSound('sever', 0.1);
+        }
+
+        if (result.isDead) {
+            this.onEnemyKilled(enemy);
+        }
+    }
+
     applyExplosion(position, radius, damage) {
         this.spawnManager.enemies.forEach(enemy => {
             if (enemy.state !== 'ACTIVE') return;
@@ -164,6 +199,7 @@ export class GameManager {
                 }
             }
         });
+        this.audioManager.playSound('explode', 0.5); // Use explode sound for ability too
     }
 
     spawnLimb(limbData) {
@@ -178,7 +214,7 @@ export class GameManager {
 
     onEnemyKilled(enemy) {
         this.killCount++;
-        this.playSound('explode.mp3');
+        this.audioManager.playSound('explode', 0.3);
         this.particleManager.spawnBlood(enemy.root.position.clone().add(new THREE.Vector3(0, 0.5, 0)), 15);
         
         // Sever all remaining parts

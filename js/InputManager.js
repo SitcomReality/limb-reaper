@@ -35,6 +35,11 @@ export class InputManager {
             if (key === 'arrowright') this.keys['d'] = isDown;
             
             this.updateKeyboardMovement();
+            
+            // Escape handler
+            if (isDown && key === 'escape') {
+                this.onEscape?.();
+            }
         };
 
         // Attach keyboard listeners once, using the event object correctly
