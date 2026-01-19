@@ -50,6 +50,7 @@ export class InputManager {
             
             this.isDragging = true;
             this.lastPointerX = e.clientX;
+            console.debug('[InputManager] pointerdown', { clientX: e.clientX, clientY: e.clientY, target: e.target.tagName });
         });
 
         window.addEventListener('pointermove', (e) => {
@@ -57,20 +58,24 @@ export class InputManager {
                 const dx = e.clientX - this.lastPointerX;
                 this.azimuthDelta -= dx * 0.01;
                 this.lastPointerX = e.clientX;
+                console.debug('[InputManager] pointermove', { dx, azimuthDelta: this.azimuthDelta.toFixed(4) });
             }
         });
 
-        window.addEventListener('pointerup', () => {
+        window.addEventListener('pointerup', (e) => {
             this.isDragging = false;
+            console.debug('[InputManager] pointerup', { clientX: e.clientX, clientY: e.clientY });
         });
 
         window.addEventListener('pointercancel', () => {
             this.isDragging = false;
+            console.debug('[InputManager] pointercancel');
         });
 
         window.addEventListener('wheel', (e) => {
             // Zoom sensitivity
             this.zoomDelta += e.deltaY * 0.015;
+            console.debug('[InputManager] wheel', { deltaY: e.deltaY, zoomDelta: this.zoomDelta.toFixed(4) });
         }, { passive: true });
 
         // Pinch to zoom still needs touch events as pointer events are separate per-finger
@@ -80,6 +85,7 @@ export class InputManager {
                     e.touches[0].clientX - e.touches[1].clientX,
                     e.touches[0].clientY - e.touches[1].clientY
                 );
+                console.debug('[InputManager] touchstart pinch', { lastPinchDist: this.lastPinchDist });
             }
         }, { passive: true });
 
@@ -92,6 +98,7 @@ export class InputManager {
                 const delta = this.lastPinchDist - dist;
                 this.zoomDelta += delta * 0.05;
                 this.lastPinchDist = dist;
+                console.debug('[InputManager] touchmove pinch', { dist, delta, zoomDelta: this.zoomDelta.toFixed(4) });
             }
         }, { passive: true });
     }
@@ -163,6 +170,8 @@ export class InputManager {
             azimuth: this.azimuthDelta,
             zoom: this.zoomDelta
         };
+        // Log the deltas before clearing for debugging
+        console.debug('[InputManager] consumeDeltas', { azimuth: deltas.azimuth.toFixed(4), zoom: deltas.zoom.toFixed(4) });
         this.azimuthDelta = 0;
         this.zoomDelta = 0;
         return deltas;
