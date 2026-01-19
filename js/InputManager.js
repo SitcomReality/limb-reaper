@@ -21,24 +21,30 @@ export class InputManager {
     }
 
     setupKeyboard() {
-        window.addEventListener('keydown', (e) => {
-            this.keys[e.key.toLowerCase()] = true;
+        const handleKey = (e, isDown) => {
+            const key = e.key.toLowerCase();
+            this.keys[key] = isDown;
+            
+            // Map arrows to wasd
+            if (key === 'arrowup') this.keys['w'] = isDown;
+            if (key === 'arrowdown') this.keys['s'] = isDown;
+            if (key === 'arrowleft') this.keys['a'] = isDown;
+            if (key === 'arrowright') this.keys['d'] = isDown;
+            
             this.updateMovement();
-        });
+        };
 
-        window.addEventListener('keyup', (e) => {
-            this.keys[e.key.toLowerCase()] = false;
-            this.updateMovement();
-        });
+        window.addEventListener('keydown', (e) => handleKey(e, true));
+        window.addEventListener('keyup', (e) => handleKey(e, false));
     }
 
     setupMouseCamera() {
         window.addEventListener('mousedown', (e) => {
-            // Only rotate if clicking on the canvas, not UI
-            if (e.target.tagName === 'CANVAS') {
-                this.isDragging = true;
-                this.lastMouseX = e.clientX;
-            }
+            // Only rotate if not clicking on active UI elements like buttons
+            if (e.target.closest('button')) return;
+            
+            this.isDragging = true;
+            this.lastMouseX = e.clientX;
         });
 
         window.addEventListener('mousemove', (e) => {

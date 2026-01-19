@@ -99,23 +99,31 @@ export class PlayerCharacter extends Character {
         }
     }
 
-    updateMovement(delta) {
+    updateMovement(delta, cameraAzimuth = 0) {
         if (this.moveDirection.length() > 0) {
-            // Normalize and apply speed
-            const dir = this.moveDirection.clone().normalize();
-            this.velocity.x = dir.x * this.stats.moveSpeed;
-            this.velocity.z = dir.y * this.stats.moveSpeed;
+            // Input vector
+            const inputDir = this.moveDirection.clone().normalize();
+            
+            // Rotate input relative to camera azimuth
+            // cameraAzimuth is rotation around Y. 
+            // We want 'w' (inputDir.y < 0) to go 'forward' relative to camera view.
+            const angle = cameraAzimuth;
+            const worldX = inputDir.x * Math.cos(angle) + inputDir.y * Math.sin(angle);
+            const worldZ = -inputDir.x * Math.sin(angle) + inputDir.y * Math.cos(angle);
+            
+            this.velocity.x = worldX * this.stats.moveSpeed;
+            this.velocity.z = worldZ * this.stats.moveSpeed;
             
             // Update position
             this.root.position.x += this.velocity.x * delta;
             this.root.position.z += this.velocity.z * delta;
             
-            // Rotate to face movement direction
-            this.targetRotation = Math.atan2(dir.x, dir.y);
+            // Rotate character to face movement direction
+            this.targetRotation = Math.atan2(worldX, worldZ);
             this.root.rotation.y = THREE.MathUtils.lerp(
                 this.root.rotation.y,
                 this.targetRotation,
-                10 * delta
+                15 * delta
             );
         } else {
             this.velocity.set(0, 0, 0);
@@ -131,8 +139,8 @@ export class PlayerCharacter extends Character {
         this.currentHealth = Math.min(this.stats.maxHealth, this.currentHealth + amount);
     }
 
-    updateCharacter(time, delta, attackManager, enemies) {
-        this.updateMovement(delta);
+    updateCharacter(time, delta, attackManager, enemies, cameraAzimuth = 0) {
+        this.updateMovement(delta, cameraAzimuth);
         this.update(time);
 
         // Auto Attack

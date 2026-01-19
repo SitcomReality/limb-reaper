@@ -42,9 +42,19 @@ scene.add(plane);
 
 // Grid helper
 const grid = new THREE.GridHelper(100, 100, 0x444444, 0x333333);
-grid.material.opacity = 0.3;
+grid.material.opacity = 0.5;
 grid.material.transparent = true;
 scene.add(grid);
+
+// Add some environment markers for better movement reference
+const markerGeo = new THREE.BoxGeometry(0.5, 0.2, 0.5);
+const markerMat = new THREE.MeshStandardMaterial({ color: '#333' });
+for (let i = 0; i < 50; i++) {
+    const marker = new THREE.Mesh(markerGeo, markerMat);
+    marker.position.set((Math.random() - 0.5) * 60, 0.1, (Math.random() - 0.5) * 60);
+    marker.receiveShadow = true;
+    scene.add(marker);
+}
 
 // --- Game Manager ---
 const gameManager = new GameManager(scene);
@@ -146,8 +156,8 @@ function animate() {
         const moveDir = inputManager.getMoveDirection();
         player.setMoveDirection(moveDir.x, moveDir.y);
         
-        // Update player (movement + auto-attack)
-        player.updateCharacter(time, delta, gameManager.attackManager, gameManager.spawnManager.enemies);
+        // Update player (movement + auto-attack) - passing cameraAzimuth for camera-relative movement
+        player.updateCharacter(time, delta, gameManager.attackManager, gameManager.spawnManager.enemies, cameraAzimuth);
         
         // Update game manager (spawns, waves, attacks, particles, gore)
         gameManager.update(delta, player, time);
