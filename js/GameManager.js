@@ -24,6 +24,8 @@ export class GameManager {
         this.particleManager = new ParticleManager(scene);
         this.upgradeManager = new UpgradeManager();
         this.limbs = [];
+        this.headsCollected = 0;
+        this.headsRequired = 0;
     }
 
     setState(newState) {
@@ -76,8 +78,11 @@ export class GameManager {
     startWave() {
         this.waveNumber++;
         this.waveStartTime = performance.now();
+        this.headsCollected = 0;
         
         const waveConfig = this.waveManager.startWave(this.waveNumber);
+        this.headsRequired = waveConfig.length;
+
         waveConfig.forEach(spawn => {
             this.spawnManager.queueSpawn(spawn.type, spawn.delay);
         });
@@ -147,13 +152,38 @@ export class GameManager {
             }
         }
         
-        // Check wave completion
+        // Check for head collection
+        for (let i = this.limbs.length - 1; i >= 0; i--) {
+            const limb = this.limbs[i];
+            if (limb.isCollectible && !limb.isCollected) {
+                const dist = playerPos.distanceTo(limb.mesh.position);
+                if (dist < 1.5) {
+                    limb.isCollected = true;
+                    this.headsCollected++;
+                    this.audioManager.playSound('hit', 0.5); // Feedback sound
+                }
+            }
+        }
+
+        // Check wave completion: Enemies dead AND heads collected
         const activeEnemies = this.spawnManager.getActiveEnemies();
-        if (activeEnemies.length === 0 && this.spawnManager.spawnQueue.length === 0) {
+        if (activeEnemies.length === 0 && 
+            this.spawnManager.spawnQueue.length === 0 && 
+            this.headsCollected >= this.headsRequired) {
             this.completeWave(player);
         }
     }
     
+    spawnLimb(limbData, isCollectible = false) {
+        const force = new THREE.Vector3(
+            (Math.random() - 0.5) * 10,
+            Math.random() * 10 + 5,
+            (Math.random() - 0.5) * 10
+        );
+        const limb = new PhysicsLimb(this.scene, limbData.geometry, limbData.material, limbData.worldPosition, force, isCollectible);
+        this.limbs.push(limb);
+    }
+
     handleAttackHit(player, enemy, attack) {
         // Crit Check
         let damage = attack.damage;
@@ -202,16 +232,6 @@ export class GameManager {
         this.audioManager.playSound('explode', 0.5); // Use explode sound for ability too
     }
 
-    spawnLimb(limbData) {
-        const force = new THREE.Vector3(
-            (Math.random() - 0.5) * 10,
-            Math.random() * 10 + 5,
-            (Math.random() - 0.5) * 10
-        );
-        const limb = new PhysicsLimb(this.scene, limbData.geometry, limbData.material, limbData.worldPosition, force);
-        this.limbs.push(limb);
-    }
-
     onEnemyKilled(enemy) {
         this.killCount++;
         this.audioManager.playSound('explode', 0.3);
@@ -220,7 +240,11 @@ export class GameManager {
         // Sever all remaining parts
         ['head', 'lArm', 'rArm', 'lLeg', 'rLeg'].forEach(partName => {
             const data = enemy.severPart(partName);
-            if (data) this.spawnLimb(data);
+            if (data) {
+                // Only the head is a collectible
+                const isHead = (partName === 'head');
+                this.spawnLimb(data, isHead);
+            }
         });
 
         setTimeout(() => {

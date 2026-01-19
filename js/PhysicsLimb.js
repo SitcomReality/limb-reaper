@@ -1,12 +1,19 @@
 import * as THREE from 'three';
 
 export class PhysicsLimb {
-    constructor(scene, geometry, material, position, force) {
+    constructor(scene, geometry, material, position, force, isCollectible = false) {
         this.scene = scene;
+        this.isCollectible = isCollectible;
         this.mesh = new THREE.Mesh(geometry.clone(), material.clone());
         this.mesh.position.copy(position);
         this.mesh.castShadow = true;
         
+        // Add a highlight if it's a collectible head
+        if (isCollectible) {
+            const glow = new THREE.PointLight(0xff0000, 2, 2);
+            this.mesh.add(glow);
+        }
+
         this.velocity = force.clone();
         this.rotationVelocity = new THREE.Vector3(
             Math.random() * 10,
@@ -15,11 +22,17 @@ export class PhysicsLimb {
         );
         
         this.life = 5.0;
+        this.isCollected = false;
         this.scene.add(this.mesh);
     }
 
     update(delta) {
-        this.life -= delta;
+        if (this.isCollected) return false;
+
+        // Collectibles persist longer
+        if (!this.isCollectible) {
+            this.life -= delta;
+        }
         
         if (this.mesh.position.y > 0.1 || Math.abs(this.velocity.y) > 0.1) {
             this.velocity.y -= 15 * delta; // Gravity
@@ -37,11 +50,11 @@ export class PhysicsLimb {
             }
         }
 
-        if (this.life < 1.0) {
+        if (!this.isCollectible && this.life < 1.0) {
             this.mesh.scale.setScalar(this.life);
         }
 
-        return this.life > 0;
+        return this.isCollectible || this.life > 0;
     }
 
     dispose() {

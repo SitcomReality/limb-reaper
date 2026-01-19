@@ -220,7 +220,8 @@ function animate() {
         
         ui.updateHealth(player.currentHealth, player.stats.maxHealth);
         ui.updateKills(gameManager.killCount);
-        ui.updateWave(gameManager.waveNumber); // Ensure wave is synced
+        ui.updateWave(gameManager.waveNumber); 
+        ui.updateHeads(gameManager.headsCollected, gameManager.headsRequired);
         
     } else {
         // When paused or in menu, still allow camera orbit but no character movement

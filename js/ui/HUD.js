@@ -55,6 +55,10 @@ export class HUD {
         const rightSide = document.createElement('div');
         rightSide.style.cssText = 'display: flex; align-items: center; gap: 20px;';
 
+        this.headDisplay = document.createElement('div');
+        this.headDisplay.style.cssText = `text-align: right; color: #ff8888;`;
+        this.headDisplay.innerHTML = `<div style="font-size: 0.8em;">HEADS</div><div style="font-size: 1.5em; font-weight: bold;">0/0</div>`;
+
         this.killDisplay = document.createElement('div');
         this.killDisplay.style.cssText = `text-align: right;`;
         this.killDisplay.innerHTML = `<div style="font-size: 0.8em;">KILLS</div><div style="font-size: 1.5em; font-weight: bold;">0</div>`;
@@ -68,6 +72,7 @@ export class HUD {
         `;
         pauseBtn.onclick = onPause;
 
+        rightSide.appendChild(this.headDisplay);
         rightSide.appendChild(this.killDisplay);
         rightSide.appendChild(pauseBtn);
 
@@ -101,5 +106,15 @@ export class HUD {
 
     updateKills(kills) {
         this.killDisplay.innerHTML = `<div style="font-size: 0.8em;">KILLS</div><div style="font-size: 1.5em; font-weight: bold;">${kills}</div>`;
+    }
+
+    updateHeads(collected, required) {
+        this.headDisplay.innerHTML = `<div style="font-size: 0.8em;">HEADS</div><div style="font-size: 1.5em; font-weight: bold;">${collected}/${required}</div>`;
+        // Pulse effect if we have enough
+        if (collected >= required && required > 0) {
+            this.headDisplay.style.color = '#ffff00';
+        } else {
+            this.headDisplay.style.color = '#ff8888';
+        }
     }
 }
