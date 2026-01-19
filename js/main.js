@@ -148,8 +148,8 @@ const clock = new THREE.Clock();
 function animate() {
     requestAnimationFrame(animate);
 
-    const time = clock.getElapsedTime();
     const delta = clock.getDelta();
+    const time = clock.getElapsedTime();
 
     if (gameManager.state === 'PLAYING' && player) {
         // Input
