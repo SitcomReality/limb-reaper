@@ -105,9 +105,10 @@ export class PlayerCharacter extends Character {
             const inputDir = this.moveDirection.clone().normalize();
             
             // Rotate input relative to camera azimuth
-            // cameraAzimuth is rotation around Y. 
-            // We want 'w' (inputDir.y < 0) to go 'forward' relative to camera view.
-            const angle = cameraAzimuth;
+            // cameraAzimuth is rotation around Y.
+            // We use the negative azimuth because the camera rotates CW, 
+            // so world movement needs to compensate CCW.
+            const angle = -cameraAzimuth;
             const worldX = inputDir.x * Math.cos(angle) + inputDir.y * Math.sin(angle);
             const worldZ = -inputDir.x * Math.sin(angle) + inputDir.y * Math.cos(angle);
             

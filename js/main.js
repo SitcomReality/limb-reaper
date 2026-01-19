@@ -70,22 +70,17 @@ const minDistance = 5;
 const maxDistance = 30;
 const cameraTarget = new THREE.Vector3();
 
-function updateCamera(delta) {
-    if (!player) return;
-    
-    // Update camera stats based on input
-    cameraAzimuth += inputManager.azimuthDelta;
-    cameraDistance += inputManager.zoomDelta;
-    
-    // Clamp zoom
+function updateCamera(delta, targetPos = null) {
+    // Consume deltas even if no player to keep the state clean
+    const deltas = inputManager.consumeDeltas();
+    cameraAzimuth += deltas.azimuth;
+    cameraDistance += deltas.zoom;
     cameraDistance = THREE.MathUtils.clamp(cameraDistance, minDistance, maxDistance);
-    
-    // Reset deltas
-    inputManager.azimuthDelta = 0;
-    inputManager.zoomDelta = 0;
 
-    // Calculate dynamic offset
-    // Height and horizontal distance ratio (e.g., 60 degree look angle)
+    // If no target provided and no player, we skip positioning but keep rotation state
+    const target = targetPos || (player ? player.root.position : null);
+    if (!target) return;
+
     const height = cameraDistance * 0.8; 
     const radius = cameraDistance * 0.6;
     
@@ -93,14 +88,13 @@ function updateCamera(delta) {
     const offsetZ = Math.cos(cameraAzimuth) * radius;
     
     cameraTarget.set(
-        player.root.position.x + offsetX,
-        player.root.position.y + height,
-        player.root.position.z + offsetZ
+        target.x + offsetX,
+        target.y + height,
+        target.z + offsetZ
     );
     
-    // Smooth follow
     camera.position.lerp(cameraTarget, 10 * delta);
-    camera.lookAt(player.root.position.x, player.root.position.y + 1, player.root.position.z);
+    camera.lookAt(target.x, target.y + 1, target.z);
 }
 
 // --- Character Selection ---
@@ -156,18 +150,16 @@ function animate() {
         const moveDir = inputManager.getMoveDirection();
         player.setMoveDirection(moveDir.x, moveDir.y);
         
-        // Update player (movement + auto-attack) - passing cameraAzimuth for camera-relative movement
+        // Update player
         player.updateCharacter(time, delta, gameManager.attackManager, gameManager.spawnManager.enemies, cameraAzimuth);
         
-        // Update game manager (spawns, waves, attacks, particles, gore)
+        // Update game manager
         gameManager.update(delta, player, time);
         
         // Update enemies
         const enemies = gameManager.getEnemies();
         enemies.forEach(enemy => {
             enemy.updateEnemy(time, delta, player.root.position);
-            
-            // Basic melee damage to player
             const dist = enemy.root.position.distanceTo(player.root.position);
             if (enemy.state === 'ACTIVE' && dist < 1.2) {
                 if (player.takeDamage(enemy.stats.damage * delta)) {
@@ -176,18 +168,17 @@ function animate() {
             }
         });
         
-        // Update camera
         updateCamera(delta);
         
-        // Update UI
         ui.updateHealth(player.currentHealth, player.stats.maxHealth);
         ui.updateKills(gameManager.killCount);
     } else if (gameManager.state === 'CHARACTER_SELECT') {
-        // Idle camera movement for character select
-        camera.position.x = Math.sin(time * 0.3) * 2;
-        camera.position.y = 6;
-        camera.position.z = 8 + Math.cos(time * 0.3) * 2;
-        camera.lookAt(0, 1, 0);
+        // Allow user to rotate camera even in character select, 
+        // using a dummy origin as the target
+        updateCamera(delta, new THREE.Vector3(0, 0, 0));
+    } else {
+        // Still consume deltas in other states to avoid buildup
+        inputManager.consumeDeltas();
     }
 
     renderer.render(scene, camera);
