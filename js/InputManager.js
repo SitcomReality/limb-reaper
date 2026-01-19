@@ -37,9 +37,7 @@ export class InputManager {
             this.updateKeyboardMovement();
         };
 
-        window.addEventListener('keydown', handleKey.bind(this, event, true));
-        window.addEventListener('keyup', handleKey.bind(this, event, false));
-        // Global listener fix
+        // Attach keyboard listeners once, using the event object correctly
         window.addEventListener('keydown', (e) => handleKey(e, true));
         window.addEventListener('keyup', (e) => handleKey(e, false));
     }
