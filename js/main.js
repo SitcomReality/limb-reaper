@@ -84,9 +84,9 @@ function updateCamera(delta, targetPos = null) {
         console.log('[Camera] Updated Azimuth/Distance:', { azimuth: cameraAzimuth.toFixed(4), distance: cameraDistance.toFixed(4) });
     }
 
-    // If no target provided and no player, we skip positioning but keep rotation state
-    const target = targetPos || (player ? player.root.position : null);
-    if (!target) return;
+    // If no target provided and no player, we still want to see the camera move,
+    // so fall back to world origin instead of returning early.
+    const target = targetPos || (player ? player.root.position : new THREE.Vector3(0, 0, 0));
 
     const height = cameraDistance * 0.8; 
     const radius = cameraDistance * 0.6;
@@ -100,7 +100,9 @@ function updateCamera(delta, targetPos = null) {
         target.z + offsetZ
     );
     
-    camera.position.lerp(cameraTarget, 10 * delta);
+    // For debugging the "stuck" behavior, set the position directly so any
+    // change in azimuth/zoom is immediately visible.
+    camera.position.copy(cameraTarget);
     camera.lookAt(target.x, target.y + 1, target.z);
 }
 
@@ -156,9 +158,27 @@ function animate() {
         // Input
         const moveDir = inputManager.getMoveDirection();
         player.setMoveDirection(moveDir.x, moveDir.y);
+
+        // Debug: log when we think the player should be moving
+        if (moveDir.x !== 0 || moveDir.y !== 0) {
+            console.log('[Player] moveDir:', moveDir, 'position BEFORE:', {
+                x: player.root.position.x.toFixed(3),
+                y: player.root.position.y.toFixed(3),
+                z: player.root.position.z.toFixed(3)
+            });
+        }
         
         // Update player
         player.updateCharacter(time, delta, gameManager.attackManager, gameManager.spawnManager.enemies, cameraAzimuth);
+        
+        // Debug: confirm that the player root actually moved this frame
+        if (moveDir.x !== 0 || moveDir.y !== 0) {
+            console.log('[Player] position AFTER:', {
+                x: player.root.position.x.toFixed(3),
+                y: player.root.position.y.toFixed(3),
+                z: player.root.position.z.toFixed(3)
+            });
+        }
         
         // Update game manager
         gameManager.update(delta, player, time);
@@ -176,6 +196,15 @@ function animate() {
         });
         
         updateCamera(delta);
+
+        // Debug: log camera position and distance while playing
+        console.log('[Camera] position:', {
+            x: camera.position.x.toFixed(3),
+            y: camera.position.y.toFixed(3),
+            z: camera.position.z.toFixed(3),
+            distance: cameraDistance.toFixed(3),
+            azimuth: cameraAzimuth.toFixed(3)
+        });
         
         ui.updateHealth(player.currentHealth, player.stats.maxHealth);
         ui.updateKills(gameManager.killCount);
