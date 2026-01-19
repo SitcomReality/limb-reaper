@@ -2,19 +2,36 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Procedural Character Sandbox</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+    <title>Limb Reaper</title>
     <style>
-        body { margin: 0; overflow: hidden; background-color: #f0f0f0; }
-        canvas { display: block; }
-        #gui-container { position: absolute; top: 0; right: 0; z-index: 10; }
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body { 
+            margin: 0; 
+            overflow: hidden; 
+            background-color: #000;
+            font-family: 'Noto Sans', sans-serif;
+            touch-action: none;
+        }
+        
+        canvas { 
+            display: block; 
+            touch-action: none;
+        }
     </style>
     <script type="importmap">
         {
             "imports": {
                 "three": "https://esm.sh/three@0.160.0",
-                "three/addons/": "https://esm.sh/three@0.160.0/examples/jsm/",
-                "lil-gui": "https://esm.sh/lil-gui@0.19.1" 
+                "three/addons/": "https://esm.sh/three@0.160.0/examples/jsm/"
             }
         }
     </script>

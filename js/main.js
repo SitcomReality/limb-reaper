@@ -1,17 +1,15 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import GUI from 'lil-gui';
-import { Character } from './Character.js';
-import { params } from './params.js';
+import { PlayerCharacter } from './PlayerCharacter.js';
+import { GameManager } from './GameManager.js';
+import { InputManager } from './InputManager.js';
+import { UI } from './UI.js';
 
 // --- Scene Setup ---
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(params.backgroundColor);
-// Add some fog for depth
-scene.fog = new THREE.Fog(params.backgroundColor, 10, 40);
+scene.background = new THREE.Color('#1a1a1a');
+scene.fog = new THREE.Fog('#1a1a1a', 10, 40);
 
 const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-camera.position.set(0, 3, 8);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -19,104 +17,89 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.target.set(0, 1, 0);
-
 // --- Lighting ---
-const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
 scene.add(ambientLight);
 
-const dirLight = new THREE.DirectionalLight(0xffffff, 1);
+const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
 dirLight.position.set(5, 10, 7);
 dirLight.castShadow = true;
 dirLight.shadow.mapSize.width = 2048;
 dirLight.shadow.mapSize.height = 2048;
+dirLight.shadow.camera.left = -20;
+dirLight.shadow.camera.right = 20;
+dirLight.shadow.camera.top = 20;
+dirLight.shadow.camera.bottom = -20;
 scene.add(dirLight);
 
 // --- Ground ---
 const planeGeo = new THREE.PlaneGeometry(100, 100);
-const planeMat = new THREE.MeshStandardMaterial({ color: params.groundColor });
+const planeMat = new THREE.MeshStandardMaterial({ color: '#2a2a2a' });
 const plane = new THREE.Mesh(planeGeo, planeMat);
 plane.rotation.x = -Math.PI / 2;
 plane.receiveShadow = true;
 scene.add(plane);
 
-// Grid helper for visual reference
-const grid = new THREE.GridHelper(100, 100, 0x000000, 0x000000);
-grid.material.opacity = 0.1;
+// Grid helper
+const grid = new THREE.GridHelper(100, 100, 0x444444, 0x333333);
+grid.material.opacity = 0.3;
 grid.material.transparent = true;
 scene.add(grid);
 
-// --- Characters ---
-let characters = [];
+// --- Game Manager ---
+const gameManager = new GameManager();
+const inputManager = new InputManager();
+const ui = new UI(gameManager);
 
-function updateCharacterCount() {
-    const targetCount = Math.floor(params.numberOfCharacters);
+let player = null;
+
+// Camera follows player
+const cameraOffset = new THREE.Vector3(0, 8, 6);
+const cameraTarget = new THREE.Vector3();
+
+function updateCamera(delta) {
+    if (!player) return;
     
-    // Add if needed
-    while (characters.length < targetCount) {
-        // Arrange in a grid or spiral
-        const i = characters.length;
-        const row = Math.floor(i / 10);
-        const col = i % 10;
-        
-        // Offset centering
-        const x = (col - 5) * 2 + (Math.random() * 0.5);
-        const z = (row - 5) * 2 + (Math.random() * 0.5);
-        
-        const char = new Character(scene, params, x, z);
-        characters.push(char);
-    }
-
-    // Remove if needed
-    while (characters.length > targetCount) {
-        const char = characters.pop();
-        char.dispose();
-    }
+    // Target position
+    cameraTarget.copy(player.root.position).add(cameraOffset);
+    
+    // Smooth follow
+    camera.position.lerp(cameraTarget, 5 * delta);
+    camera.lookAt(player.root.position.x, player.root.position.y + 1, player.root.position.z);
 }
 
-// Initialize with default count
-updateCharacterCount();
+// --- Character Selection ---
+ui.onCharacterSelect = (characterType) => {
+    // Create player
+    player = new PlayerCharacter(scene, characterType);
+    gameManager.selectedCharacter = characterType;
+    
+    // Position camera
+    camera.position.copy(player.root.position).add(cameraOffset);
+    
+    // Start first wave
+    gameManager.startWave();
+    ui.showHUD();
+    ui.updateWave(gameManager.waveNumber);
+};
 
-// --- UI (lil-gui) ---
-const gui = new GUI({ title: 'Sandbox Controls' });
-
-const fScene = gui.addFolder('Scene');
-fScene.add(params, 'numberOfCharacters', 1, 500, 1).onChange(updateCharacterCount).name('Character Count');
-fScene.addColor(params, 'backgroundColor').onChange(c => { scene.background.set(c); scene.fog.color.set(c); });
-fScene.addColor(params, 'groundColor').onChange(c => plane.material.color.set(c));
-
-const fGeo = gui.addFolder('Geometry');
-fGeo.add(params, 'headScale', 0.5, 2.0);
-fGeo.add(params, 'torsoWidth', 0.5, 2.0);
-fGeo.add(params, 'torsoHeight', 0.5, 2.0);
-fGeo.add(params, 'limbWidth', 0.5, 2.0);
-fGeo.add(params, 'limbLength', 0.5, 2.0);
-
-const fStyle = gui.addFolder('Appearance');
-fStyle.addColor(params, 'skinColor');
-fStyle.addColor(params, 'shirtColor');
-fStyle.addColor(params, 'pantsColor');
-fStyle.addColor(params, 'outlineColor');
-fStyle.add(params, 'outlineThickness', 0.0, 0.1);
-
-const fAnim = gui.addFolder('Animation State');
-fAnim.add(params, 'animationState', ['Idle', 'Walk', 'Run']);
-
-const fWalk = gui.addFolder('Tuning: Walk');
-fWalk.add(params, 'walkSpeed', 1, 20);
-fWalk.add(params, 'walkStride', 0.1, 2);
-fWalk.add(params, 'walkArmSwing', 0, 2);
-fWalk.add(params, 'walkHipBob', 0, 0.5);
-
-const fRun = gui.addFolder('Tuning: Run');
-fRun.add(params, 'runSpeed', 1, 20);
-fRun.add(params, 'runStride', 0.1, 2);
-fRun.add(params, 'runArmSwing', 0, 2);
-fRun.add(params, 'runHipBob', 0, 0.5);
-
-gui.add(params, 'savePreset').name('Save Preset to Console');
+// --- Game State Updates ---
+gameManager.onStateChange = (state) => {
+    switch (state) {
+        case 'CHARACTER_SELECT':
+            ui.showCharacterSelect();
+            break;
+        case 'PLAYING':
+            ui.showHUD();
+            break;
+        case 'GAME_OVER':
+            ui.showGameOver({
+                waves: gameManager.waveNumber,
+                kills: gameManager.killCount
+            });
+            break;
+    }
+};
 
 // --- Main Loop ---
 const clock = new THREE.Clock();
@@ -127,11 +110,26 @@ function animate() {
     const time = clock.getElapsedTime();
     const delta = clock.getDelta();
 
-    controls.update();
-
-    // Update all characters
-    for (const char of characters) {
-        char.update(time);
+    if (gameManager.state === 'PLAYING' && player) {
+        // Input
+        const moveDir = inputManager.getMoveDirection();
+        player.setMoveDirection(moveDir.x, moveDir.y);
+        
+        // Update player
+        player.updateCharacter(time, delta);
+        
+        // Update camera
+        updateCamera(delta);
+        
+        // Update UI
+        ui.updateHealth(player.currentHealth, player.stats.maxHealth);
+        ui.updateKills(gameManager.killCount);
+    } else if (gameManager.state === 'CHARACTER_SELECT') {
+        // Idle camera movement for character select
+        camera.position.x = Math.sin(time * 0.3) * 2;
+        camera.position.y = 6;
+        camera.position.z = 8 + Math.cos(time * 0.3) * 2;
+        camera.lookAt(0, 1, 0);
     }
 
     renderer.render(scene, camera);
@@ -144,4 +142,6 @@ window.addEventListener('resize', () => {
     renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
+// Start
+ui.showCharacterSelect();
 animate();

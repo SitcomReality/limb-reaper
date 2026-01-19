@@ -1,0 +1,318 @@
+export class UI {
+    constructor(gameManager) {
+        this.gameManager = gameManager;
+        this.createUI();
+    }
+
+    createUI() {
+        // Main UI Container
+        this.container = document.createElement('div');
+        this.container.id = 'ui-container';
+        this.container.style.cssText = `
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            font-family: 'Noto Sans', sans-serif;
+            z-index: 10;
+        `;
+        document.body.appendChild(this.container);
+
+        // Character Select Screen
+        this.createCharacterSelect();
+        
+        // HUD
+        this.createHUD();
+        
+        // Game Over Screen
+        this.createGameOver();
+    }
+
+    createCharacterSelect() {
+        this.characterSelect = document.createElement('div');
+        this.characterSelect.id = 'character-select';
+        this.characterSelect.style.cssText = `
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            pointer-events: auto;
+        `;
+
+        const title = document.createElement('h1');
+        title.textContent = 'Choose Your Fighter';
+        title.style.cssText = `
+            color: white;
+            font-size: 2.5em;
+            margin-bottom: 40px;
+            text-align: center;
+        `;
+        this.characterSelect.appendChild(title);
+
+        const buttonContainer = document.createElement('div');
+        buttonContainer.style.cssText = `
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 600px;
+        `;
+
+        // Create character buttons
+        const characters = ['brawler', 'pyromancer'];
+        characters.forEach(type => {
+            const config = this.getCharacterConfig(type);
+            const button = document.createElement('button');
+            button.style.cssText = `
+                background: white;
+                border: none;
+                padding: 30px;
+                border-radius: 10px;
+                cursor: pointer;
+                transition: transform 0.2s;
+                min-width: 200px;
+                pointer-events: auto;
+            `;
+            button.onmouseenter = () => button.style.transform = 'scale(1.05)';
+            button.onmouseleave = () => button.style.transform = 'scale(1)';
+            
+            const name = document.createElement('div');
+            name.textContent = config.name;
+            name.style.cssText = `
+                font-size: 1.5em;
+                font-weight: bold;
+                margin-bottom: 10px;
+            `;
+            
+            const desc = document.createElement('div');
+            desc.textContent = config.description;
+            desc.style.cssText = `
+                font-size: 0.9em;
+                color: #666;
+            `;
+            
+            button.appendChild(name);
+            button.appendChild(desc);
+            button.onclick = () => this.onCharacterSelected(type);
+            
+            buttonContainer.appendChild(button);
+        });
+
+        this.characterSelect.appendChild(buttonContainer);
+        this.container.appendChild(this.characterSelect);
+    }
+
+    createHUD() {
+        this.hud = document.createElement('div');
+        this.hud.id = 'hud';
+        this.hud.style.cssText = `
+            position: absolute;
+            top: 20px;
+            left: 0;
+            width: 100%;
+            padding: 0 20px;
+            box-sizing: border-box;
+            display: none;
+        `;
+
+        // Top bar
+        const topBar = document.createElement('div');
+        topBar.style.cssText = `
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px 20px;
+            border-radius: 10px;
+            color: white;
+        `;
+
+        // Health bar
+        const healthContainer = document.createElement('div');
+        healthContainer.style.cssText = `
+            flex: 1;
+            max-width: 300px;
+        `;
+        
+        const healthLabel = document.createElement('div');
+        healthLabel.textContent = 'HEALTH';
+        healthLabel.style.cssText = `
+            font-size: 0.8em;
+            margin-bottom: 5px;
+        `;
+        
+        const healthBarBg = document.createElement('div');
+        healthBarBg.style.cssText = `
+            width: 100%;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+        `;
+        
+        this.healthBar = document.createElement('div');
+        this.healthBar.style.cssText = `
+            width: 100%;
+            height: 100%;
+            background: #4CAF50;
+            transition: width 0.3s, background 0.3s;
+        `;
+        
+        healthBarBg.appendChild(this.healthBar);
+        healthContainer.appendChild(healthLabel);
+        healthContainer.appendChild(healthBarBg);
+
+        // Wave number
+        this.waveDisplay = document.createElement('div');
+        this.waveDisplay.style.cssText = `
+            font-size: 1.5em;
+            font-weight: bold;
+            margin: 0 20px;
+        `;
+        this.waveDisplay.textContent = 'Wave 1';
+
+        // Kill counter
+        this.killDisplay = document.createElement('div');
+        this.killDisplay.style.cssText = `
+            text-align: right;
+        `;
+        this.killDisplay.innerHTML = `
+            <div style="font-size: 0.8em;">KILLS</div>
+            <div style="font-size: 1.5em; font-weight: bold;">0</div>
+        `;
+
+        topBar.appendChild(healthContainer);
+        topBar.appendChild(this.waveDisplay);
+        topBar.appendChild(this.killDisplay);
+        
+        this.hud.appendChild(topBar);
+        this.container.appendChild(this.hud);
+    }
+
+    createGameOver() {
+        this.gameOver = document.createElement('div');
+        this.gameOver.id = 'game-over';
+        this.gameOver.style.cssText = `
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            pointer-events: auto;
+            color: white;
+        `;
+
+        const title = document.createElement('h1');
+        title.textContent = 'GAME OVER';
+        title.style.cssText = `
+            font-size: 3em;
+            margin-bottom: 20px;
+            color: #ff4444;
+        `;
+
+        this.gameOverStats = document.createElement('div');
+        this.gameOverStats.style.cssText = `
+            font-size: 1.2em;
+            margin-bottom: 40px;
+            text-align: center;
+        `;
+
+        const restartButton = document.createElement('button');
+        restartButton.textContent = 'Restart';
+        restartButton.style.cssText = `
+            background: white;
+            color: black;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            border-radius: 5px;
+            cursor: pointer;
+            pointer-events: auto;
+        `;
+        restartButton.onclick = () => location.reload();
+
+        this.gameOver.appendChild(title);
+        this.gameOver.appendChild(this.gameOverStats);
+        this.gameOver.appendChild(restartButton);
+        this.container.appendChild(this.gameOver);
+    }
+
+    getCharacterConfig(type) {
+        // Import from PlayerCharacter
+        return {
+            brawler: {
+                name: 'Brawler',
+                description: 'High damage, slow attacks, single target'
+            },
+            pyromancer: {
+                name: 'Pyromancer',
+                description: 'Fast attacks, AoE and DoT focused'
+            }
+        }[type];
+    }
+
+    onCharacterSelected(type) {
+        this.onCharacterSelect?.(type);
+    }
+
+    showCharacterSelect() {
+        this.characterSelect.style.display = 'flex';
+        this.hud.style.display = 'none';
+        this.gameOver.style.display = 'none';
+    }
+
+    showHUD() {
+        this.characterSelect.style.display = 'none';
+        this.hud.style.display = 'block';
+        this.gameOver.style.display = 'none';
+    }
+
+    showGameOver(stats) {
+        this.characterSelect.style.display = 'none';
+        this.hud.style.display = 'none';
+        this.gameOver.style.display = 'flex';
+        
+        this.gameOverStats.innerHTML = `
+            <div>Waves Survived: ${stats.waves}</div>
+            <div>Enemies Killed: ${stats.kills}</div>
+        `;
+    }
+
+    updateHealth(current, max) {
+        const percent = (current / max) * 100;
+        this.healthBar.style.width = `${percent}%`;
+        
+        // Color based on health
+        if (percent > 60) {
+            this.healthBar.style.background = '#4CAF50';
+        } else if (percent > 30) {
+            this.healthBar.style.background = '#FFA500';
+        } else {
+            this.healthBar.style.background = '#ff4444';
+        }
+    }
+
+    updateWave(wave) {
+        this.waveDisplay.textContent = `Wave ${wave}`;
+    }
+
+    updateKills(kills) {
+        this.killDisplay.innerHTML = `
+            <div style="font-size: 0.8em;">KILLS</div>
+            <div style="font-size: 1.5em; font-weight: bold;">${kills}</div>
+        `;
+    }
+}
