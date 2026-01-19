@@ -73,13 +73,16 @@ const cameraTarget = new THREE.Vector3();
 function updateCamera(delta, targetPos = null) {
     // Consume deltas even if no player to keep the state clean
     const deltas = inputManager.consumeDeltas();
-    // Debug consumed deltas and previous/next azimuth/distance
-    const prevAz = cameraAzimuth;
-    const prevDist = cameraDistance;
+    
+    // Update azimuth and distance based on input
     cameraAzimuth += deltas.azimuth;
     cameraDistance += deltas.zoom;
     cameraDistance = THREE.MathUtils.clamp(cameraDistance, minDistance, maxDistance);
-    console.debug('[Camera] deltas consumed', { deltas, prevAz: prevAz.toFixed(4), newAz: cameraAzimuth.toFixed(4), prevDist: prevDist.toFixed(4), newDist: cameraDistance.toFixed(4) });
+
+    // If we had any input, log the new camera state
+    if (deltas.azimuth !== 0 || deltas.zoom !== 0) {
+        console.log('[Camera] Updated Azimuth/Distance:', { azimuth: cameraAzimuth.toFixed(4), distance: cameraDistance.toFixed(4) });
+    }
 
     // If no target provided and no player, we skip positioning but keep rotation state
     const target = targetPos || (player ? player.root.position : null);
