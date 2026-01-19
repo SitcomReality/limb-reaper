@@ -133,6 +133,9 @@ gameManager.onStateChange = (state) => {
         case 'PLAYING':
             ui.showHUD();
             break;
+        case 'WAVE_COMPLETE':
+            // Handled by onShowUpgrades
+            break;
         case 'GAME_OVER':
             ui.showGameOver({
                 waves: gameManager.waveNumber,
@@ -140,6 +143,16 @@ gameManager.onStateChange = (state) => {
             });
             break;
     }
+};
+
+// --- Upgrade System ---
+gameManager.onShowUpgrades = (upgrades, isBossWave) => {
+    ui.showUpgrades(upgrades, isBossWave);
+};
+
+ui.onUpgradeSelect = (upgradeId) => {
+    const result = gameManager.selectUpgrade(upgradeId, player);
+    console.log('Applied:', result);
 };
 
 // --- Main Loop ---

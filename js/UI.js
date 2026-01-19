@@ -26,6 +26,9 @@ export class UI {
         // HUD
         this.createHUD();
         
+        // Upgrade Screen
+        this.createUpgradeScreen();
+        
         // Game Over Screen
         this.createGameOver();
     }
@@ -197,6 +200,45 @@ export class UI {
         this.container.appendChild(this.hud);
     }
 
+    createUpgradeScreen() {
+        this.upgradeScreen = document.createElement('div');
+        this.upgradeScreen.id = 'upgrade-screen';
+        this.upgradeScreen.style.cssText = `
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            pointer-events: auto;
+        `;
+
+        this.upgradeTitle = document.createElement('h2');
+        this.upgradeTitle.textContent = 'Choose an Upgrade';
+        this.upgradeTitle.style.cssText = `
+            color: white;
+            font-size: 2em;
+            margin-bottom: 40px;
+        `;
+        this.upgradeScreen.appendChild(this.upgradeTitle);
+
+        this.upgradeContainer = document.createElement('div');
+        this.upgradeContainer.style.cssText = `
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 900px;
+        `;
+        this.upgradeScreen.appendChild(this.upgradeContainer);
+
+        this.container.appendChild(this.upgradeScreen);
+    }
+
     createGameOver() {
         this.gameOver = document.createElement('div');
         this.gameOver.id = 'game-over';
@@ -271,18 +313,89 @@ export class UI {
     showCharacterSelect() {
         this.characterSelect.style.display = 'flex';
         this.hud.style.display = 'none';
+        this.upgradeScreen.style.display = 'none';
         this.gameOver.style.display = 'none';
     }
 
     showHUD() {
         this.characterSelect.style.display = 'none';
         this.hud.style.display = 'block';
+        this.upgradeScreen.style.display = 'none';
         this.gameOver.style.display = 'none';
+    }
+
+    showUpgrades(upgrades, isBossWave) {
+        this.characterSelect.style.display = 'none';
+        this.hud.style.display = 'none';
+        this.upgradeScreen.style.display = 'flex';
+        this.gameOver.style.display = 'none';
+        
+        this.upgradeTitle.textContent = isBossWave ? 'Choose an Ability!' : 'Choose an Upgrade';
+        this.upgradeContainer.innerHTML = '';
+        
+        upgrades.forEach(upgrade => {
+            const card = document.createElement('button');
+            card.style.cssText = `
+                background: ${upgrade.type === 'ability' ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' : 'white'};
+                color: ${upgrade.type === 'ability' ? 'white' : 'black'};
+                border: none;
+                padding: 30px 20px;
+                border-radius: 15px;
+                cursor: pointer;
+                transition: transform 0.2s, box-shadow 0.2s;
+                min-width: 250px;
+                max-width: 280px;
+                pointer-events: auto;
+                box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            `;
+            
+            card.onmouseenter = () => {
+                card.style.transform = 'translateY(-5px) scale(1.02)';
+                card.style.boxShadow = '0 8px 15px rgba(0,0,0,0.4)';
+            };
+            card.onmouseleave = () => {
+                card.style.transform = 'translateY(0) scale(1)';
+                card.style.boxShadow = '0 4px 6px rgba(0,0,0,0.3)';
+            };
+            
+            const name = document.createElement('div');
+            name.textContent = upgrade.name;
+            name.style.cssText = `
+                font-size: 1.4em;
+                font-weight: bold;
+                margin-bottom: 15px;
+            `;
+            
+            const rarity = document.createElement('div');
+            rarity.textContent = upgrade.rarity.toUpperCase();
+            rarity.style.cssText = `
+                font-size: 0.7em;
+                opacity: 0.7;
+                margin-bottom: 10px;
+                letter-spacing: 1px;
+            `;
+            
+            const desc = document.createElement('div');
+            desc.textContent = upgrade.description;
+            desc.style.cssText = `
+                font-size: 1em;
+                line-height: 1.4;
+                opacity: 0.9;
+            `;
+            
+            card.appendChild(rarity);
+            card.appendChild(name);
+            card.appendChild(desc);
+            card.onclick = () => this.onUpgradeSelect?.(upgrade.id);
+            
+            this.upgradeContainer.appendChild(card);
+        });
     }
 
     showGameOver(stats) {
         this.characterSelect.style.display = 'none';
         this.hud.style.display = 'none';
+        this.upgradeScreen.style.display = 'none';
         this.gameOver.style.display = 'flex';
         
         this.gameOverStats.innerHTML = `

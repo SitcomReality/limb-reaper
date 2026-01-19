@@ -139,6 +139,9 @@ export class PlayerCharacter extends Character {
     heal(amount) {
         this.currentHealth = Math.min(this.stats.maxHealth, this.currentHealth + amount);
     }
+    
+    // Initialize abilities object
+    abilities = {};
 
     updateCharacter(time, delta, attackManager, enemies, cameraAzimuth = 0) {
         this.updateMovement(delta, cameraAzimuth);

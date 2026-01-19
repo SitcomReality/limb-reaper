@@ -4,6 +4,7 @@ import { SpawnManager } from './SpawnManager.js';
 import { AttackManager } from './AttackManager.js';
 import { ParticleManager } from './ParticleManager.js';
 import { PhysicsLimb } from './PhysicsLimb.js';
+import { UpgradeManager } from './UpgradeManager.js';
 
 export class GameManager {
     constructor(scene) {
@@ -19,6 +20,7 @@ export class GameManager {
         this.spawnManager = new SpawnManager(scene);
         this.attackManager = new AttackManager(scene);
         this.particleManager = new ParticleManager(scene);
+        this.upgradeManager = new UpgradeManager();
         this.limbs = [];
 
         this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
@@ -67,8 +69,20 @@ export class GameManager {
 
     completeWave() {
         this.setState('WAVE_COMPLETE');
-        // Auto-start next wave after brief delay
-        setTimeout(() => this.startWave(), 2000);
+        
+        // Show upgrade screen
+        const isBossWave = this.waveNumber % 3 === 0;
+        const upgrades = this.upgradeManager.getRandomUpgrades(3, isBossWave);
+        this.onShowUpgrades?.(upgrades, isBossWave);
+    }
+    
+    selectUpgrade(upgradeId, player) {
+        const result = this.upgradeManager.applyUpgrade(player, upgradeId);
+        this.setState('PLAYING');
+        
+        // Brief delay then start next wave
+        setTimeout(() => this.startWave(), 500);
+        return result;
     }
 
     gameOver() {
@@ -90,9 +104,25 @@ export class GameManager {
         
         // Update attacks
         this.attackManager.update(delta, this.spawnManager.enemies, player, (enemy, attack) => {
-            const result = enemy.takeDamage(attack.damage);
+            // Apply crit chance
+            let damage = attack.damage;
+            if (player.abilities?.critChance && Math.random() < player.abilities.critChance) {
+                damage *= 2;
+            }
+            
+            const result = enemy.takeDamage(damage);
             this.particleManager.spawnBlood(attack.position, 5);
             this.playSound('hit.mp3');
+
+            // Life leech
+            if (player.abilities?.lifeLeech) {
+                player.heal(damage * player.abilities.lifeLeech);
+            }
+
+            // Explosion ability
+            if (player.abilities?.explosionRadius && result.isDead) {
+                this.applyExplosion(enemy.root.position, player.abilities.explosionRadius, damage * 0.5);
+            }
 
             if (result.severed) {
                 this.spawnLimb(result.severed);
@@ -102,7 +132,7 @@ export class GameManager {
             if (result.isDead) {
                 this.onEnemyKilled(enemy);
             }
-        });
+        }, player.abilities?.piercing);
 
         // Update particles
         this.particleManager.update(delta);
@@ -120,6 +150,20 @@ export class GameManager {
         if (activeEnemies.length === 0 && this.spawnManager.spawnQueue.length === 0) {
             this.completeWave();
         }
+    }
+    
+    applyExplosion(position, radius, damage) {
+        this.spawnManager.enemies.forEach(enemy => {
+            if (enemy.state !== 'ACTIVE') return;
+            const dist = enemy.root.position.distanceTo(position);
+            if (dist < radius) {
+                const result = enemy.takeDamage(damage);
+                this.particleManager.spawnBlood(enemy.root.position.clone().add(new THREE.Vector3(0, 1, 0)), 3);
+                if (result.isDead) {
+                    this.onEnemyKilled(enemy);
+                }
+            }
+        });
     }
 
     spawnLimb(limbData) {
