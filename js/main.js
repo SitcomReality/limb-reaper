@@ -47,7 +47,7 @@ grid.material.transparent = true;
 scene.add(grid);
 
 // --- Game Manager ---
-const gameManager = new GameManager();
+const gameManager = new GameManager(scene);
 const inputManager = new InputManager();
 const ui = new UI(gameManager);
 
@@ -117,6 +117,15 @@ function animate() {
         
         // Update player
         player.updateCharacter(time, delta);
+        
+        // Update game manager (spawns, waves)
+        gameManager.update(delta, player.root.position);
+        
+        // Update enemies
+        const enemies = gameManager.getEnemies();
+        enemies.forEach(enemy => {
+            enemy.updateEnemy(time, delta, player.root.position);
+        });
         
         // Update camera
         updateCamera(delta);

@@ -1,0 +1,220 @@
+import { Character } from './Character.js';
+import * as THREE from 'three';
+
+export class EnemyCharacter extends Character {
+    constructor(scene, enemyType, x, z) {
+        const config = EnemyCharacter.ENEMY_TYPES[enemyType];
+        super(scene, config.appearance, x, z);
+        
+        this.type = enemyType;
+        this.stats = { ...config.stats };
+        this.currentHealth = this.stats.maxHealth;
+        this.state = 'SPAWNING'; // SPAWNING, ACTIVE, DYING, DEAD
+        this.spawnTimer = 0;
+        this.spawnDuration = config.spawnDuration || 0.5;
+        this.velocity = new THREE.Vector3();
+        this.targetRotation = 0;
+        
+        // Start below ground
+        this.root.position.y = -2;
+        this.root.scale.set(0.1, 0.1, 0.1);
+    }
+
+    static ENEMY_TYPES = {
+        basic: {
+            name: 'Basic',
+            appearance: {
+                skinColor: '#aaffaa',
+                shirtColor: '#666666',
+                pantsColor: '#444444',
+                outlineColor: '#000000',
+                outlineThickness: 0.03,
+                headScale: 0.9,
+                torsoWidth: 0.9,
+                torsoHeight: 0.9,
+                limbWidth: 0.9,
+                limbLength: 0.9,
+                animationState: 'Idle',
+                walkSpeed: 5.0,
+                walkStride: 0.8,
+                walkArmSwing: 0.8,
+                walkHipBob: 0.1,
+                runSpeed: 10.0,
+                runStride: 1.2,
+                runArmSwing: 1.5,
+                runHipBob: 0.2,
+                walkStepHeight: 0.5
+            },
+            stats: {
+                maxHealth: 20,
+                damage: 10,
+                moveSpeed: 2.5,
+                attackSpeed: 1.0,
+                attackRange: 1.5,
+                worth: 10
+            },
+            spawnDuration: 0.5
+        },
+        fast: {
+            name: 'Runner',
+            appearance: {
+                skinColor: '#ffaaaa',
+                shirtColor: '#ff3333',
+                pantsColor: '#aa0000',
+                outlineColor: '#000000',
+                outlineThickness: 0.03,
+                headScale: 0.8,
+                torsoWidth: 0.7,
+                torsoHeight: 0.8,
+                limbWidth: 0.7,
+                limbLength: 1.1,
+                animationState: 'Idle',
+                walkSpeed: 5.0,
+                walkStride: 0.8,
+                walkArmSwing: 0.8,
+                walkHipBob: 0.1,
+                runSpeed: 12.0,
+                runStride: 1.4,
+                runArmSwing: 1.8,
+                runHipBob: 0.25,
+                walkStepHeight: 0.5
+            },
+            stats: {
+                maxHealth: 10,
+                damage: 8,
+                moveSpeed: 4.5,
+                attackSpeed: 1.5,
+                attackRange: 1.5,
+                worth: 15
+            },
+            spawnDuration: 0.3
+        },
+        tank: {
+            name: 'Tank',
+            appearance: {
+                skinColor: '#aaaaff',
+                shirtColor: '#333377',
+                pantsColor: '#222255',
+                outlineColor: '#000000',
+                outlineThickness: 0.04,
+                headScale: 1.3,
+                torsoWidth: 1.4,
+                torsoHeight: 1.2,
+                limbWidth: 1.3,
+                limbLength: 1.0,
+                animationState: 'Idle',
+                walkSpeed: 5.0,
+                walkStride: 0.8,
+                walkArmSwing: 0.8,
+                walkHipBob: 0.1,
+                runSpeed: 8.0,
+                runStride: 0.9,
+                runArmSwing: 1.2,
+                runHipBob: 0.15,
+                walkStepHeight: 0.5
+            },
+            stats: {
+                maxHealth: 60,
+                damage: 15,
+                moveSpeed: 1.5,
+                attackSpeed: 0.7,
+                attackRange: 1.5,
+                worth: 25
+            },
+            spawnDuration: 1.0
+        },
+        boss: {
+            name: 'Boss',
+            appearance: {
+                skinColor: '#ffaa00',
+                shirtColor: '#aa0000',
+                pantsColor: '#770000',
+                outlineColor: '#000000',
+                outlineThickness: 0.05,
+                headScale: 1.5,
+                torsoWidth: 1.6,
+                torsoHeight: 1.4,
+                limbWidth: 1.4,
+                limbLength: 1.2,
+                animationState: 'Idle',
+                walkSpeed: 5.0,
+                walkStride: 0.8,
+                walkArmSwing: 0.8,
+                walkHipBob: 0.1,
+                runSpeed: 9.0,
+                runStride: 1.0,
+                runArmSwing: 1.3,
+                runHipBob: 0.18,
+                walkStepHeight: 0.5
+            },
+            stats: {
+                maxHealth: 200,
+                damage: 30,
+                moveSpeed: 2.0,
+                attackSpeed: 0.8,
+                attackRange: 2.0,
+                worth: 100
+            },
+            spawnDuration: 2.0
+        }
+    };
+
+    updateSpawning(delta) {
+        this.spawnTimer += delta;
+        const progress = Math.min(this.spawnTimer / this.spawnDuration, 1);
+        
+        // Rise from ground
+        this.root.position.y = THREE.MathUtils.lerp(-2, 0, progress);
+        this.root.scale.setScalar(THREE.MathUtils.lerp(0.1, 1, progress));
+        
+        if (progress >= 1) {
+            this.state = 'ACTIVE';
+            this.params.animationState = 'Run';
+        }
+    }
+
+    moveToward(targetPos, delta) {
+        if (this.state !== 'ACTIVE') return;
+        
+        const direction = new THREE.Vector3()
+            .subVectors(targetPos, this.root.position)
+            .setY(0)
+            .normalize();
+        
+        // Move
+        this.velocity.copy(direction).multiplyScalar(this.stats.moveSpeed);
+        this.root.position.x += this.velocity.x * delta;
+        this.root.position.z += this.velocity.z * delta;
+        
+        // Rotate to face direction
+        this.targetRotation = Math.atan2(direction.x, direction.z);
+        this.root.rotation.y = THREE.MathUtils.lerp(
+            this.root.rotation.y,
+            this.targetRotation,
+            10 * delta
+        );
+    }
+
+    takeDamage(amount) {
+        this.currentHealth = Math.max(0, this.currentHealth - amount);
+        
+        // Visual feedback
+        this.root.position.y += 0.1;
+        
+        if (this.currentHealth <= 0) {
+            this.state = 'DYING';
+            return true; // isDead
+        }
+        return false;
+    }
+
+    updateEnemy(time, delta, playerPos) {
+        if (this.state === 'SPAWNING') {
+            this.updateSpawning(delta);
+        } else if (this.state === 'ACTIVE') {
+            this.moveToward(playerPos, delta);
+        }
+        
+        this.update(time);
+    }
+}
