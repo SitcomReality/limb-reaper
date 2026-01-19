@@ -9,9 +9,10 @@ import { SaveManager } from './SaveManager.js';
 // --- Scene Setup ---
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#1a1a1a');
-scene.fog = new THREE.Fog('#1a1a1a', 10, 40);
+// Move fog start and end farther out so the ground remains visible when zoomed out
+scene.fog = new THREE.Fog('#1a1a1a', 40, 120);
 
-const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
