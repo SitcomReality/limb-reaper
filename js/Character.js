@@ -26,10 +26,11 @@ export class Character {
     }
 
     // Helper to create a mesh with an inverted hull outline
-    createPart(geometry, materialKey, parent, position = [0, 0, 0]) {
+    createPart(geometry, materialKey, parent, position = [0, 0, 0], name = "") {
         const group = new THREE.Group();
         group.position.set(...position);
         parent.add(group);
+        group.name = name;
 
         // Main Mesh
         const mesh = new THREE.Mesh(geometry, this.materials[materialKey]);
@@ -66,22 +67,46 @@ export class Character {
         this.root.add(this.hips);
 
         // 2. Torso
-        this.torso = this.createPart(torsoGeo, 'shirt', this.hips, [0, 0.35, 0]);
+        this.torso = this.createPart(torsoGeo, 'shirt', this.hips, [0, 0.35, 0], 'torso');
 
         // 3. Head
-        this.head = this.createPart(headGeo, 'skin', this.torso.group, [0, 0.5, 0]);
+        this.head = this.createPart(headGeo, 'skin', this.torso.group, [0, 0.5, 0], 'head');
 
         // 4. Arms (Upper Only for simplicity in this demo, parented to Torso)
         // Left Arm
-        this.lArm = this.createPart(limbGeo, 'shirt', this.torso.group, [-0.4, 0.3, 0]);
+        this.lArm = this.createPart(limbGeo, 'shirt', this.torso.group, [-0.4, 0.3, 0], 'lArm');
         // Right Arm
-        this.rArm = this.createPart(limbGeo, 'shirt', this.torso.group, [0.4, 0.3, 0]);
+        this.rArm = this.createPart(limbGeo, 'shirt', this.torso.group, [0.4, 0.3, 0], 'rArm');
 
         // 5. Legs (Parented to Hips)
         // Left Leg
-        this.lLeg = this.createPart(limbGeo, 'pants', this.hips, [-0.2, -0.1, 0]);
+        this.lLeg = this.createPart(limbGeo, 'pants', this.hips, [-0.2, -0.1, 0], 'lLeg');
         // Right Leg
-        this.rLeg = this.createPart(limbGeo, 'pants', this.hips, [0.2, -0.1, 0]);
+        this.rLeg = this.createPart(limbGeo, 'pants', this.hips, [0.2, -0.1, 0], 'rLeg');
+
+        this.severedParts = new Set();
+    }
+
+    severPart(name) {
+        const parts = {
+            'head': this.head,
+            'lArm': this.lArm,
+            'rArm': this.rArm,
+            'lLeg': this.lLeg,
+            'rLeg': this.rLeg
+        };
+
+        const part = parts[name];
+        if (part && !this.severedParts.has(name)) {
+            part.group.visible = false;
+            this.severedParts.add(name);
+            return {
+                geometry: part.mesh.geometry,
+                material: part.mesh.material,
+                worldPosition: part.group.getWorldPosition(new THREE.Vector3())
+            };
+        }
+        return null;
     }
 
     updateAppearance() {

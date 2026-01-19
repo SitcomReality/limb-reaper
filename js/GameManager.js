@@ -1,5 +1,9 @@
+import * as THREE from 'three';
 import { WaveManager } from './WaveManager.js';
 import { SpawnManager } from './SpawnManager.js';
+import { AttackManager } from './AttackManager.js';
+import { ParticleManager } from './ParticleManager.js';
+import { PhysicsLimb } from './PhysicsLimb.js';
 
 export class GameManager {
     constructor(scene) {
@@ -13,6 +17,34 @@ export class GameManager {
         
         this.waveManager = new WaveManager();
         this.spawnManager = new SpawnManager(scene);
+        this.attackManager = new AttackManager(scene);
+        this.particleManager = new ParticleManager(scene);
+        this.limbs = [];
+
+        this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        this.sounds = {};
+        this.loadSounds();
+    }
+
+    async loadSounds() {
+        const soundFiles = ['hit.mp3', 'sever.mp3', 'explode.mp3'];
+        for (const file of soundFiles) {
+            try {
+                const response = await fetch(file);
+                const arrayBuffer = await response.arrayBuffer();
+                this.sounds[file] = await this.audioContext.decodeAudioData(arrayBuffer);
+            } catch (e) {
+                console.warn(`Failed to load sound: ${file}`);
+            }
+        }
+    }
+
+    playSound(name) {
+        if (!this.sounds[name]) return;
+        const source = this.audioContext.createBufferSource();
+        source.buffer = this.sounds[name];
+        source.connect(this.audioContext.destination);
+        source.start(0);
     }
 
     setState(newState) {
@@ -48,17 +80,72 @@ export class GameManager {
         this.killCount++;
     }
 
-    update(delta, playerPos) {
+    update(delta, player, time) {
         if (this.state !== 'PLAYING') return;
         
+        const playerPos = player.root.position;
+
         // Update spawn manager
         this.spawnManager.update(delta, playerPos);
+        
+        // Update attacks
+        this.attackManager.update(delta, this.spawnManager.enemies, player, (enemy, attack) => {
+            const result = enemy.takeDamage(attack.damage);
+            this.particleManager.spawnBlood(attack.position, 5);
+            this.playSound('hit.mp3');
+
+            if (result.severed) {
+                this.spawnLimb(result.severed);
+                this.playSound('sever.mp3');
+            }
+
+            if (result.isDead) {
+                this.onEnemyKilled(enemy);
+            }
+        });
+
+        // Update particles
+        this.particleManager.update(delta);
+
+        // Update limbs
+        for (let i = this.limbs.length - 1; i >= 0; i--) {
+            if (!this.limbs[i].update(delta)) {
+                this.limbs[i].dispose();
+                this.limbs.splice(i, 1);
+            }
+        }
         
         // Check wave completion
         const activeEnemies = this.spawnManager.getActiveEnemies();
         if (activeEnemies.length === 0 && this.spawnManager.spawnQueue.length === 0) {
             this.completeWave();
         }
+    }
+
+    spawnLimb(limbData) {
+        const force = new THREE.Vector3(
+            (Math.random() - 0.5) * 10,
+            Math.random() * 10 + 5,
+            (Math.random() - 0.5) * 10
+        );
+        const limb = new PhysicsLimb(this.scene, limbData.geometry, limbData.material, limbData.worldPosition, force);
+        this.limbs.push(limb);
+    }
+
+    onEnemyKilled(enemy) {
+        this.killCount++;
+        this.playSound('explode.mp3');
+        this.particleManager.spawnBlood(enemy.root.position.clone().add(new THREE.Vector3(0, 0.5, 0)), 15);
+        
+        // Sever all remaining parts
+        ['head', 'lArm', 'rArm', 'lLeg', 'rLeg'].forEach(partName => {
+            const data = enemy.severPart(partName);
+            if (data) this.spawnLimb(data);
+        });
+
+        setTimeout(() => {
+            this.spawnManager.removeEnemy(enemy);
+        }, 100);
     }
 
     getEnemies() {

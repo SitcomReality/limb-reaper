@@ -200,12 +200,21 @@ export class EnemyCharacter extends Character {
         
         // Visual feedback
         this.root.position.y += 0.1;
+
+        // Chance to sever limb
+        let severed = null;
+        if (amount > 5 && Math.random() < 0.3) {
+            const limbs = ['lArm', 'rArm', 'lLeg', 'rLeg'].filter(l => !this.severedParts.has(l));
+            if (limbs.length > 0) {
+                severed = this.severPart(limbs[Math.floor(Math.random() * limbs.length)]);
+            }
+        }
         
         if (this.currentHealth <= 0) {
             this.state = 'DYING';
-            return true; // isDead
+            return { isDead: true, severed: severed };
         }
-        return false;
+        return { isDead: false, severed: severed };
     }
 
     updateEnemy(time, delta, playerPos) {

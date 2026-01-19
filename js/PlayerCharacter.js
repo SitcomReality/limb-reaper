@@ -14,6 +14,9 @@ export class PlayerCharacter extends Character {
         this.velocity = new THREE.Vector3();
         this.moveDirection = new THREE.Vector2();
         this.targetRotation = 0;
+
+        // Combat
+        this.attackTimer = 0;
     }
 
     static CHARACTER_TYPES = {
@@ -128,8 +131,31 @@ export class PlayerCharacter extends Character {
         this.currentHealth = Math.min(this.stats.maxHealth, this.currentHealth + amount);
     }
 
-    updateCharacter(time, delta) {
+    updateCharacter(time, delta, attackManager, enemies) {
         this.updateMovement(delta);
         this.update(time);
+
+        // Auto Attack
+        this.attackTimer += delta;
+        const cooldown = 1.0 / this.stats.attackSpeed;
+        if (this.attackTimer >= cooldown) {
+            // Find nearest enemy
+            let nearest = null;
+            let minDist = Infinity;
+            
+            enemies.forEach(enemy => {
+                if (enemy.state !== 'ACTIVE') return;
+                const d = this.root.position.distanceTo(enemy.root.position);
+                if (d < this.stats.attackRange * 5 && d < minDist) {
+                    minDist = d;
+                    nearest = enemy;
+                }
+            });
+
+            if (nearest) {
+                attackManager.spawnAttack(this, nearest, this.type);
+                this.attackTimer = 0;
+            }
+        }
     }
 }

@@ -115,16 +115,24 @@ function animate() {
         const moveDir = inputManager.getMoveDirection();
         player.setMoveDirection(moveDir.x, moveDir.y);
         
-        // Update player
-        player.updateCharacter(time, delta);
+        // Update player (movement + auto-attack)
+        player.updateCharacter(time, delta, gameManager.attackManager, gameManager.spawnManager.enemies);
         
-        // Update game manager (spawns, waves)
-        gameManager.update(delta, player.root.position);
+        // Update game manager (spawns, waves, attacks, particles, gore)
+        gameManager.update(delta, player, time);
         
         // Update enemies
         const enemies = gameManager.getEnemies();
         enemies.forEach(enemy => {
             enemy.updateEnemy(time, delta, player.root.position);
+            
+            // Basic melee damage to player
+            const dist = enemy.root.position.distanceTo(player.root.position);
+            if (enemy.state === 'ACTIVE' && dist < 1.2) {
+                if (player.takeDamage(enemy.stats.damage * delta)) {
+                    gameManager.gameOver();
+                }
+            }
         });
         
         // Update camera
