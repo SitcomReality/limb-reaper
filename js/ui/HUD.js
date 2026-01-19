@@ -81,7 +81,60 @@ export class HUD {
         topBar.appendChild(rightSide);
         
         this.element.appendChild(topBar);
+
+        // Indicator container for off-screen heads
+        this.indicatorContainer = document.createElement('div');
+        this.indicatorContainer.style.cssText = `
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        `;
+        this.element.appendChild(this.indicatorContainer);
+        this.indicators = [];
+
         parent.appendChild(this.element);
+    }
+
+    updateIndicators(offscreenHeads) {
+        // Reuse or create arrow elements
+        while (this.indicators.length < offscreenHeads.length) {
+            const arrow = document.createElement('div');
+            arrow.style.cssText = `
+                position: absolute;
+                width: 0; 
+                height: 0; 
+                border-left: 10px solid transparent;
+                border-right: 10px solid transparent;
+                border-bottom: 20px solid #ff4444;
+                filter: drop-shadow(0 0 5px rgba(255, 0, 0, 0.5));
+                pointer-events: none;
+                z-index: 5;
+            `;
+            this.indicatorContainer.appendChild(arrow);
+            this.indicators.push(arrow);
+        }
+
+        // Hide unused arrows
+        for (let i = 0; i < this.indicators.length; i++) {
+            this.indicators[i].style.display = i < offscreenHeads.length ? 'block' : 'none';
+        }
+
+        // Position active arrows
+        offscreenHeads.forEach((head, i) => {
+            const arrow = this.indicators[i];
+            const { x, y, angle } = head;
+            
+            // Map NDC (-1 to 1) to screen percentage (0 to 100)
+            const screenX = (x * 0.5 + 0.5) * 100;
+            const screenY = ((-y) * 0.5 + 0.5) * 100; // Invert Y for screen space
+
+            arrow.style.left = `${screenX}%`;
+            arrow.style.top = `${screenY}%`;
+            arrow.style.transform = `translate(-50%, -50%) rotate(${angle}rad)`;
+        });
     }
 
     show() {

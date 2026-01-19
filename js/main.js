@@ -223,6 +223,56 @@ function animate() {
         ui.updateWave(gameManager.waveNumber); 
         ui.updateHeads(gameManager.headsCollected, gameManager.headsRequired);
         
+        // Handle off-screen head indicators
+        const offscreenHeads = [];
+        const padding = 0.05; // Screen edge padding in NDC
+        
+        gameManager.limbs.forEach(limb => {
+            if (limb.isCollectible && !limb.isCollected) {
+                const pos = limb.mesh.position.clone().project(camera);
+                
+                // Check if behind camera or outside viewport
+                const isOffscreen = pos.z > 1 || Math.abs(pos.x) > 1 || Math.abs(pos.y) > 1;
+                
+                if (isOffscreen) {
+                    let dx = pos.x;
+                    let dy = pos.y;
+                    
+                    // If behind camera, the projection is inverted
+                    if (pos.z > 1) {
+                        dx *= -1;
+                        dy *= -1;
+                    }
+                    
+                    // Calculate angle for the arrow
+                    const angle = Math.atan2(dx, dy);
+                    
+                    // Clamp to edges with padding
+                    const slope = dx / dy;
+                    let edgeX, edgeY;
+                    
+                    if (Math.abs(dx) > Math.abs(dy)) {
+                        edgeX = dx > 0 ? 1 - padding : -1 + padding;
+                        edgeY = edgeX / slope;
+                    } else {
+                        edgeY = dy > 0 ? 1 - padding : -1 + padding;
+                        edgeX = edgeY * slope;
+                    }
+
+                    // Secondary clamp to ensure it doesn't leak
+                    edgeX = Math.max(-1 + padding, Math.min(1 - padding, edgeX));
+                    edgeY = Math.max(-1 + padding, Math.min(1 - padding, edgeY));
+
+                    offscreenHeads.push({
+                        x: edgeX,
+                        y: edgeY,
+                        angle: -angle + Math.PI // Offset to point outwards
+                    });
+                }
+            }
+        });
+        ui.updateIndicators(offscreenHeads);
+        
     } else {
         // When paused or in menu, still allow camera orbit but no character movement
         inputManager.consumeDeltas();
