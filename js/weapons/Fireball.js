@@ -1,0 +1,62 @@
+import * as THREE from 'three';
+import { Weapon } from './Weapon.js';
+
+export class Fireball extends Weapon {
+    constructor(owner, scene) {
+        super(owner, scene);
+        this.id = 'fireball';
+        this.name = 'Fireball';
+        this.type = 'projectile';
+    }
+
+    getStats() {
+        return {
+            damage: 15 + (this.level * 5),
+            cooldown: Math.max(0.3, 1.5 - (this.level * 0.1)),
+            range: 15,
+            speed: 15,
+            count: this.level >= 3 ? 2 : 1,
+            explode: this.level >= 4,
+            color: '#ff4400'
+        };
+    }
+
+    getLevelDescription(level) {
+        if (level === 2) return '+5 Damage';
+        if (level === 3) return 'Double Shot';
+        if (level === 4) return 'Explosive Impact';
+        if (level === 5) return 'Rapid Fire';
+        return 'Stats Increased';
+    }
+
+    needsTarget() { return true; }
+
+    fire(attackManager, target, stats) {
+        const count = stats.count;
+        const dirToTarget = new THREE.Vector3().subVectors(target.root.position, this.owner.root.position).normalize();
+
+        for (let i = 0; i < count; i++) {
+            const geo = new THREE.SphereGeometry(0.3, 8, 8);
+            const mat = new THREE.MeshStandardMaterial({ color: stats.color, emissive: '#ff2200' });
+            const mesh = new THREE.Mesh(geo, mat);
+
+            // Spread logic
+            const angleOffset = count > 1 ? (i - 0.5) * 0.3 : 0;
+            const dir = dirToTarget.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), angleOffset);
+
+            const velocity = dir.multiplyScalar(stats.speed);
+
+            attackManager.addAttack({
+                mesh: mesh,
+                position: this.owner.root.position.clone().add(new THREE.Vector3(0, 1, 0)),
+                velocity: velocity,
+                life: 2.0,
+                damage: stats.damage,
+                owner: this.owner,
+                piercing: false,
+                explode: stats.explode,
+                radius: 0.5
+            });
+        }
+    }
+}

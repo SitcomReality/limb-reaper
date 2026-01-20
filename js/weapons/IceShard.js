@@ -1,0 +1,65 @@
+import * as THREE from 'three';
+import { Weapon } from './Weapon.js';
+
+export class IceShard extends Weapon {
+    constructor(owner, scene) {
+        super(owner, scene);
+        this.id = 'ice_shard';
+        this.name = 'Ice Shard';
+        this.type = 'projectile';
+    }
+
+    getStats() {
+        return {
+            damage: 12 + (this.level * 4),
+            cooldown: Math.max(0.2, 0.8 - (this.level * 0.05)),
+            range: 12,
+            speed: 12,
+            pierce: this.level >= 4,
+            count: this.level >= 3 ? 2 : 1,
+            color: '#aaffff'
+        };
+    }
+
+    getLevelDescription(level) {
+        if (level === 2) return '+Damage';
+        if (level === 3) return 'Double Shard';
+        if (level === 4) return 'Piercing';
+        if (level === 5) return 'Shatter (Bonus Dmg)';
+        return 'Stats Increased';
+    }
+
+    needsTarget() { return true; }
+
+    fire(attackManager, target, stats) {
+        const count = stats.count;
+        const dirToTarget = new THREE.Vector3().subVectors(target.root.position, this.owner.root.position).normalize();
+
+        for (let i = 0; i < count; i++) {
+            const geo = new THREE.ConeGeometry(0.1, 0.5, 8);
+            geo.rotateX(Math.PI / 2);
+            const mat = new THREE.MeshStandardMaterial({ color: stats.color, emissive: '#004488' });
+            const mesh = new THREE.Mesh(geo, mat);
+
+            const angleOffset = count > 1 ? (i - 0.5) * 0.2 : 0;
+            const dir = dirToTarget.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), angleOffset);
+            const velocity = dir.multiplyScalar(stats.speed);
+
+            attackManager.addAttack({
+                mesh: mesh,
+                position: this.owner.root.position.clone().add(new THREE.Vector3(0, 1, 0)),
+                velocity: velocity,
+                life: 1.5,
+                damage: stats.damage,
+                owner: this.owner,
+                piercing: stats.pierce,
+                radius: 0.3,
+                rotation: {
+                    x: 0,
+                    y: Math.atan2(dir.x, dir.z),
+                    z: 0
+                }
+            });
+        }
+    }
+}
