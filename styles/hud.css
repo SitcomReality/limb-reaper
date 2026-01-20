@@ -77,3 +77,35 @@
   border-left-width: 12px;
   border-right-width: 12px;
 }
+
+/* Floating Damage Text */
+.floating-text {
+    position: absolute;
+    pointer-events: none;
+    user-select: none;
+    font-weight: 900;
+    font-family: 'Noto Sans', sans-serif;
+    text-shadow: 
+        -2px -2px 0 #000,  
+         2px -2px 0 #000,
+        -2px  2px 0 #000,
+         2px  2px 0 #000;
+    white-space: nowrap;
+    z-index: 100;
+    text-align: center;
+    transform: translate(-50%, -50%);
+    will-change: transform, opacity;
+}
+
+.floating-text.damage-player {
+    color: #ff4444;
+}
+
+.floating-text.damage-enemy {
+    color: #ffffff;
+}
+
+.floating-text.damage-crit {
+    color: #ffff00;
+    font-size: 1.5em;
+}

@@ -4,6 +4,7 @@ import { CharacterSelectScreen } from './ui/CharacterSelectScreen.js';
 import { HUD } from './ui/HUD.js';
 import { UpgradeScreen } from './ui/UpgradeScreen.js';
 import { GameOverScreen } from './ui/GameOverScreen.js';
+import { FloatingTextManager } from './ui/FloatingText.js';
 
 export class UI {
     constructor(gameManager, audioManager) {
@@ -23,6 +24,7 @@ export class UI {
         this.upgradeScreen = new UpgradeScreen(this.container, (id) => this.onUpgradeSelect?.(id));
         this.pauseMenu = new PauseMenu(this.container, this.gameManager, this.audioManager);
         this.gameOver = new GameOverScreen(this.container);
+        this.floatingText = new FloatingTextManager(this.container);
     }
 
     // removed createStartScreen() {}
@@ -80,4 +82,20 @@ export class UI {
     updateKills(kills) { this.hud.updateKills(kills); }
     updateHeads(collected) { this.hud.updateHeads(collected); }
     updateTimer(time) { this.hud.updateTimer(time); }
+
+    showDamage(amount, position, isPlayer, isCrit = false) {
+        const text = Math.ceil(amount).toString();
+        let className = isPlayer ? 'damage-player' : 'damage-enemy';
+        if (isCrit) className = 'damage-crit';
+        
+        this.floatingText.spawn(text, position, {
+            className,
+            duration: 0.8,
+            size: isCrit ? '1.8em' : '1.2em'
+        });
+    }
+
+    updateFloatingText(delta, camera) {
+        this.floatingText.update(delta, camera);
+    }
 }

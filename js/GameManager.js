@@ -11,6 +11,7 @@ export class GameManager {
         this.scene = scene;
         this.audioManager = audioManager;
         this.saveManager = saveManager;
+        this.ui = null; // Set via main.js
         
         this.state = 'START_MENU'; // START_MENU, CHARACTER_SELECT, PLAYING, PAUSED, WAVE_COMPLETE, UPGRADING, GAME_OVER
         this.waveNumber = 0;
@@ -236,6 +237,11 @@ export class GameManager {
 
         const result = enemy.takeDamage(damage);
         
+        // Spawn Floating Damage Text
+        if (this.ui) {
+            this.ui.showDamage(damage, enemy.root.position.clone().add(new THREE.Vector3(0, 2, 0)), false, isCrit);
+        }
+
         // Spawn Particles based on attack type
         this.particleManager.spawnBlood(attack.position, 5);
         if (attack.hitColor) {

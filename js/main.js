@@ -64,6 +64,7 @@ const audioManager = new AudioManager();
 const saveManager = new SaveManager();
 const gameManager = new GameManager(scene, audioManager, saveManager);
 const ui = new UI(gameManager, audioManager);
+gameManager.ui = ui; // Connect UI to manager for damage feedback
 const inputManager = new InputManager();
 
 let player = null;
@@ -216,8 +217,15 @@ function animate() {
             enemy.updateEnemy(time, delta, player.root.position);
             const dist = enemy.root.position.distanceTo(player.root.position);
             if (enemy.state === 'ACTIVE' && dist < 1.2) {
-                if (player.takeDamage(enemy.stats.damage * delta)) {
+                const dmg = enemy.stats.damage * delta;
+                if (player.takeDamage(dmg)) {
                     gameManager.gameOver();
+                }
+                
+                // Show player damage occasionally (as it's per-frame/DoT-style collision)
+                if (!player._lastDamageTextTime || time - player._lastDamageTextTime > 0.5) {
+                    ui.showDamage(enemy.stats.damage, player.root.position.clone().add(new THREE.Vector3(0, 2, 0)), true);
+                    player._lastDamageTextTime = time;
                 }
             }
         });
@@ -289,6 +297,9 @@ function animate() {
             updateCamera(delta, player ? player.root.position : null);
         }
     }
+
+    // Update damage text projections
+    ui.updateFloatingText(delta, camera);
 
     renderer.render(scene, camera);
 }
