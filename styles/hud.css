@@ -68,4 +68,12 @@
   filter: drop-shadow(0 0 5px rgba(255, 0, 0, 0.5));
   pointer-events: none;
   z-index: 5;
+  transition: opacity 0.1s;
+}
+
+.hud-arrow.boss {
+  border-bottom-color: #ffaa00;
+  border-bottom-width: 25px;
+  border-left-width: 12px;
+  border-right-width: 12px;
 }

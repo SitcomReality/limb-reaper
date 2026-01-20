@@ -166,8 +166,10 @@ export class GameManager {
 
         // Update limbs
         for (let i = this.limbs.length - 1; i >= 0; i--) {
-            if (!this.limbs[i].update(delta)) {
-                this.limbs[i].dispose();
+            const limb = this.limbs[i];
+            if (!limb.update(delta, playerPos)) {
+                // If it was being collected, we already counted it in collectHead call
+                limb.dispose();
                 this.limbs.splice(i, 1);
             }
         }
@@ -175,11 +177,13 @@ export class GameManager {
         // Check for head collection
         for (let i = this.limbs.length - 1; i >= 0; i--) {
             const limb = this.limbs[i];
-            if (limb.isCollectible && !limb.isCollected) {
+            if (limb.isCollectible && !limb.isCollected && limb.life > 0) {
                 const dist = playerPos.distanceTo(limb.mesh.position);
-                if (dist < 2.0) { // Increased pickup range
+                if (dist < 2.5) { // Magnetic pickup range
                     limb.isCollected = true;
                     this.collectHead(limb);
+                    // Spawn collection burst
+                    this.particleManager.spawnImpact(playerPos, limb.limbType === 'boss_head' ? '#ffaa00' : '#ff4444', 10);
                 }
             }
         }

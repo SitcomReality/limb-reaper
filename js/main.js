@@ -273,7 +273,9 @@ function animate() {
                     offscreenHeads.push({
                         x: edgeX,
                         y: edgeY,
-                        angle: -angle + Math.PI // Offset to point outwards
+                        angle: -angle + Math.PI, // Offset to point outwards
+                        lifePercent: limb.life / limb.maxLife,
+                        isBoss: limb.limbType === 'boss_head'
                     });
                 }
             }

@@ -85,7 +85,7 @@ export class HUD {
         // Position active arrows
         offscreenHeads.forEach((head, i) => {
             const arrow = this.indicators[i];
-            const { x, y, angle } = head;
+            const { x, y, angle, lifePercent, isBoss } = head;
             
             // Map NDC (-1 to 1) to screen percentage (0 to 100)
             const screenX = (x * 0.5 + 0.5) * 100;
@@ -93,7 +93,25 @@ export class HUD {
 
             arrow.style.left = `${screenX}%`;
             arrow.style.top = `${screenY}%`;
-            arrow.style.transform = `translate(-50%, -50%) rotate(${angle}rad)`;
+            
+            // Show expiration state on the arrow
+            const scale = 0.5 + (lifePercent * 0.5);
+            const opacity = 0.4 + (lifePercent * 0.6);
+            
+            // Handle blinking if very low life
+            let blink = 1;
+            if (lifePercent < 0.3) {
+                blink = (Math.sin(Date.now() * 0.015) * 0.5 + 0.5);
+            }
+
+            arrow.style.transform = `translate(-50%, -50%) rotate(${angle}rad) scale(${scale})`;
+            arrow.style.opacity = opacity * blink;
+            
+            if (isBoss) {
+                arrow.classList.add('boss');
+            } else {
+                arrow.classList.remove('boss');
+            }
         });
     }
 
