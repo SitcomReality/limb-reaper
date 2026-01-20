@@ -1,0 +1,121 @@
+/* screens.css — full-screen overlays: start, pause, upgrade, character select, game over */
+
+/* Start Screen */
+#start-screen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(10, 10, 15, 0.95);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  color: white;
+}
+#start-screen h1 {
+  font-size: 4em;
+  margin-bottom: 60px;
+  color: #e74c3c;
+  text-shadow: 0 0 20px #c0392b;
+  letter-spacing: 5px;
+  text-align: center;
+}
+
+/* Character Select */
+#character-select {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.9);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+}
+#character-select h1 {
+  color: white;
+  font-size: 2.5em;
+  margin-bottom: 40px;
+  text-align: center;
+}
+#character-select button {
+  background: white;
+  border: none;
+  padding: 30px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform 0.2s;
+  min-width: 200px;
+  pointer-events: auto;
+  font-family: inherit;
+}
+
+/* Pause Menu */
+#pause-menu {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(5px);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  color: white;
+  z-index: 100;
+}
+#pause-menu h2 {
+  font-size: 3em;
+  margin-bottom: 40px;
+  letter-spacing: 3px;
+}
+
+/* Upgrade Screen */
+#upgrade-screen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.95);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+}
+#upgrade-screen h2 {
+  color: white;
+  font-size: 2em;
+  margin-bottom: 40px;
+}
+
+/* Game Over */
+#game-over {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.9);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  color: white;
+}
+#game-over h1 {
+  font-size: 3em;
+  margin-bottom: 20px;
+  color: #ff4444;
+}

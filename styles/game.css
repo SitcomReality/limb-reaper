@@ -1,0 +1,21 @@
+/* game.css — upgrade cards, small utilities and game-specific styles */
+
+/* Upgrade card style */
+.upgrade-card {
+  border: none;
+  padding: 30px 20px;
+  border-radius: 15px;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+  min-width: 250px;
+  max-width: 280px;
+  pointer-events: auto;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+  font-family: inherit;
+}
+.upgrade-card:hover {
+  transform: translateY(-5px) scale(1.02);
+  box-shadow: 0 8px 15px rgba(0,0,0,0.4);
+}
+
+/* Character select button hover handled by transition in button */

@@ -1,0 +1,67 @@
+/* hud.css — HUD layout, indicators and related visuals */
+#hud {
+  position: absolute;
+  top: 20px;
+  left: 0;
+  width: 100%;
+  padding: 0 20px;
+  box-sizing: border-box;
+  display: none;
+  pointer-events: none;
+}
+#hud > div {
+  pointer-events: none;
+}
+#hud .top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(0, 0, 0, 0.5);
+  padding: 15px 20px;
+  border-radius: 10px;
+  color: white;
+  pointer-events: auto;
+}
+
+.health-container { flex: 1; max-width: 300px; }
+.health-container .label { font-size: 0.8em; margin-bottom: 5px; }
+.health-bar-bg {
+  width: 100%; height: 20px; background: rgba(255, 255, 255, 0.2);
+  border-radius: 10px; overflow: hidden;
+}
+.health-bar {
+  width: 100%; height: 100%; background: #4CAF50;
+  transition: width 0.3s, background 0.3s;
+}
+
+/* HUD right side */
+.hud-right { display:flex; align-items:center; gap:20px; }
+.head-display { text-align: right; color: #ff8888; }
+.kill-display { text-align: right; }
+.pause-btn {
+  background: transparent; border: 2px solid rgba(255,255,255,0.5);
+  color: white; width: 40px; height: 40px; border-radius: 50%;
+  cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 12px;
+  pointer-events: auto;
+}
+
+/* Offscreen head indicators */
+#hud .indicator-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.hud-arrow {
+  position: absolute;
+  width: 0;
+  height: 0;
+  border-left: 10px solid transparent;
+  border-right: 10px solid transparent;
+  border-bottom: 20px solid #ff4444;
+  filter: drop-shadow(0 0 5px rgba(255, 0, 0, 0.5));
+  pointer-events: none;
+  z-index: 5;
+}

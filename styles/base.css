@@ -1,0 +1,40 @@
+/* base.css — resets, canvas and general layout */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background-color: #000;
+  font-family: 'Noto Sans', sans-serif;
+  touch-action: none;
+}
+
+/* Canvas behavior */
+canvas {
+  display: block;
+  touch-action: none;
+}
+
+/* UI container base */
+#ui-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  font-family: 'Noto Sans', sans-serif;
+  z-index: 10;
+}
+
+/* Utility visibility helpers */
+.hidden { display: none !important; }
