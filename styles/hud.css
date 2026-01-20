@@ -1,10 +1,10 @@
 /* hud.css — HUD layout, indicators and related visuals */
 #hud {
   position: absolute;
-  top: 20px;
+  top: 0;
   left: 0;
   width: 100%;
-  padding: 0 20px;
+  height: 100%;
   box-sizing: border-box;
   display: none;
   pointer-events: none;
@@ -21,6 +21,7 @@
   border-radius: 10px;
   color: white;
   pointer-events: auto;
+  margin: 20px;
 }
 
 .health-container { flex: 1; max-width: 300px; }
