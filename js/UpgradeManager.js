@@ -137,6 +137,14 @@ export class UpgradeManager {
         return selected;
     }
 
+    reapplyUpgrades(player) {
+        const history = [...this.appliedUpgrades];
+        this.appliedUpgrades = []; // Re-populate during re-application
+        history.forEach(u => {
+            this.applyUpgrade(player, u.id);
+        });
+    }
+
     applyUpgrade(player, upgradeId) {
         const upgrade = this.availableUpgrades[upgradeId];
         if (!upgrade) return null;

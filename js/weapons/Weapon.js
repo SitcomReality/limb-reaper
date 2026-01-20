@@ -33,6 +33,11 @@ export class Weapon {
         
         // Calculate effective cooldown based on player stats
         const baseStats = this.getStats();
+        
+        // Apply global player damage modifier
+        const modifier = this.owner.stats.damageModifier || 1.0;
+        baseStats.damage *= modifier;
+
         // Player attack speed acts as a multiplier (higher is faster)
         // Cooldown = Base / (PlayerMultiplier)
         const effectiveCooldown = baseStats.cooldown / (this.owner.stats.attackSpeed || 1);

@@ -131,6 +131,9 @@ ui.onContinue = () => {
     const data = gameManager.loadGame();
     if (data) {
         initPlayer(data.characterType, data);
+        // Re-apply all upgrade history to reconstruct weapons/stats
+        gameManager.upgradeManager.reapplyUpgrades(player);
+        
         gameManager.startWave(); // Will start next wave based on loaded number
         ui.showHUD();
         ui.updateWave(gameManager.waveNumber);

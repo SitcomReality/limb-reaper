@@ -18,7 +18,30 @@ export class PlayerCharacter extends Character {
 
         // Combat
         this.weapons = [];
+        this.abilities = {};
         this.initWeapons();
+    }
+
+    initWeapons() {
+        const weaponClass = this.type === 'brawler' ? MeleePummel : Fireball;
+        this.addWeapon(weaponClass);
+    }
+
+    addWeapon(WeaponClass) {
+        if (this.weapons.length >= 2) return false;
+        const weapon = new WeaponClass(this, this.scene);
+        this.weapons.push(weapon);
+        return true;
+    }
+
+    getWeapon(id) {
+        return this.weapons.find(w => w.id === id);
+    }
+
+    replaceWeapon(index, WeaponClass) {
+        if (index < 0 || index >= 2) return;
+        const weapon = new WeaponClass(this, this.scene);
+        this.weapons[index] = weapon;
     }
 
     static CHARACTER_TYPES = {
@@ -141,35 +164,14 @@ export class PlayerCharacter extends Character {
     heal(amount) {
         this.currentHealth = Math.min(this.stats.maxHealth, this.currentHealth + amount);
     }
-    
-    // Initialize abilities object
-    abilities = {};
 
     updateCharacter(time, delta, attackManager, enemies, cameraAzimuth = 0) {
         this.updateMovement(delta, cameraAzimuth);
         this.update(time);
 
-        // Auto Attack
-        this.attackTimer += delta;
-        const cooldown = 1.0 / this.stats.attackSpeed;
-        if (this.attackTimer >= cooldown) {
-            // Find nearest enemy
-            let nearest = null;
-            let minDist = Infinity;
-            
-            enemies.forEach(enemy => {
-                if (enemy.state !== 'ACTIVE') return;
-                const d = this.root.position.distanceTo(enemy.root.position);
-                if (d < this.stats.attackRange * 5 && d < minDist) {
-                    minDist = d;
-                    nearest = enemy;
-                }
-            });
-
-            if (nearest) {
-                attackManager.spawnAttack(this, nearest, this.type);
-                this.attackTimer = 0;
-            }
-        }
+        // Update all active weapons
+        this.weapons.forEach(weapon => {
+            weapon.update(delta, attackManager, enemies);
+        });
     }
 }
