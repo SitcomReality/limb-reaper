@@ -32,7 +32,7 @@ export class PhysicsLimb {
             Math.random() * 10
         );
         
-        this.life = 5.0;
+        this.life = this.isCollectible ? 15.0 : 5.0;
         this.isCollected = false;
         this.scene.add(this.mesh);
     }
@@ -40,10 +40,8 @@ export class PhysicsLimb {
     update(delta) {
         if (this.isCollected) return false;
 
-        // Collectibles persist longer
-        if (!this.isCollectible) {
-            this.life -= delta;
-        }
+        // Decrease lifetime for all limbs; collectible heads start with a longer life
+        this.life -= delta;
         
         if (this.mesh.position.y > 0.1 || Math.abs(this.velocity.y) > 0.1) {
             this.velocity.y -= 15 * delta; // Gravity
@@ -65,7 +63,8 @@ export class PhysicsLimb {
             this.mesh.scale.setScalar(this.life);
         }
 
-        return this.isCollectible || this.life > 0;
+        // Keep updating while not collected and while life remains
+        return !this.isCollected && this.life > 0;
     }
 
     dispose() {
