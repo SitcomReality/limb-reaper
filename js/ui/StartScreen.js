@@ -4,39 +4,14 @@ export class StartScreen {
     constructor(parent, onNewGame, onContinue, gameManager) {
         this.element = document.createElement('div');
         this.element.id = 'start-screen';
-        this.element.style.cssText = `
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(10, 10, 15, 0.95);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            pointer-events: auto;
-            color: white;
-        `;
+        this.element.className = 'start-screen';
 
         const title = document.createElement('h1');
         title.textContent = 'LIMB REAPER';
-        title.style.cssText = `
-            font-size: 4em;
-            margin-bottom: 60px;
-            color: #e74c3c;
-            text-shadow: 0 0 20px #c0392b;
-            letter-spacing: 5px;
-            text-align: center;
-        `;
+        title.className = 'main-title';
 
         const menuContainer = document.createElement('div');
-        menuContainer.style.cssText = `
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-            width: 250px;
-        `;
+        menuContainer.className = 'menu-container';
 
         this.continueBtn = createButton('CONTINUE', onContinue);
         this.continueBtn.style.display = 'none'; 

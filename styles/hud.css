@@ -12,7 +12,7 @@
 #hud > div {
   pointer-events: none;
 }
-#hud .top-bar {
+#hud .hud-top-bar {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -24,7 +24,7 @@
 }
 
 .health-container { flex: 1; max-width: 300px; }
-.health-container .label { font-size: 0.8em; margin-bottom: 5px; }
+.health-label { font-size: 0.8em; margin-bottom: 5px; }
 .health-bar-bg {
   width: 100%; height: 20px; background: rgba(255, 255, 255, 0.2);
   border-radius: 10px; overflow: hidden;
@@ -33,6 +33,8 @@
   width: 100%; height: 100%; background: #4CAF50;
   transition: width 0.3s, background 0.3s;
 }
+
+.wave-display { font-size: 1.5em; font-weight: bold; margin: 0 20px; }
 
 /* HUD right side */
 .hud-right { display:flex; align-items:center; gap:20px; }

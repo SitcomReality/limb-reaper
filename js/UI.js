@@ -15,10 +15,6 @@ export class UI {
     createUI() {
         this.container = document.createElement('div');
         this.container.id = 'ui-container';
-        this.container.style.cssText = `
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            pointer-events: none; font-family: 'Noto Sans', sans-serif; z-index: 10;
-        `;
         document.body.appendChild(this.container);
 
         this.startScreen = new StartScreen(this.container, () => this.onNewGame?.(), () => this.onContinue?.(), this.gameManager);

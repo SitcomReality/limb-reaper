@@ -2,38 +2,15 @@ export class CharacterSelectScreen {
     constructor(parent, onSelect) {
         this.element = document.createElement('div');
         this.element.id = 'character-select';
-        this.element.style.cssText = `
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.9);
-            display: none;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            pointer-events: auto;
-        `;
+        this.element.className = 'character-select';
 
         const title = document.createElement('h1');
         title.textContent = 'Choose Your Fighter';
-        title.style.cssText = `
-            color: white;
-            font-size: 2.5em;
-            margin-bottom: 40px;
-            text-align: center;
-        `;
+        title.className = 'screen-title';
         this.element.appendChild(title);
 
         const buttonContainer = document.createElement('div');
-        buttonContainer.style.cssText = `
-            display: flex;
-            gap: 30px;
-            flex-wrap: wrap;
-            justify-content: center;
-            max-width: 600px;
-        `;
+        buttonContainer.className = 'char-grid';
 
         const characters = [
             { id: 'brawler', name: 'Brawler', description: 'High damage, slow attacks, single target' },
@@ -42,34 +19,15 @@ export class CharacterSelectScreen {
 
         characters.forEach(char => {
             const button = document.createElement('button');
-            button.style.cssText = `
-                background: white;
-                border: none;
-                padding: 30px;
-                border-radius: 10px;
-                cursor: pointer;
-                transition: transform 0.2s;
-                min-width: 200px;
-                pointer-events: auto;
-                font-family: inherit;
-            `;
-            button.onmouseenter = () => button.style.transform = 'scale(1.05)';
-            button.onmouseleave = () => button.style.transform = 'scale(1)';
+            button.className = 'char-card';
             
             const name = document.createElement('div');
             name.textContent = char.name;
-            name.style.cssText = `
-                font-size: 1.5em;
-                font-weight: bold;
-                margin-bottom: 10px;
-            `;
+            name.className = 'char-name';
             
             const desc = document.createElement('div');
             desc.textContent = char.description;
-            desc.style.cssText = `
-                font-size: 0.9em;
-                color: #666;
-            `;
+            desc.className = 'char-desc';
             
             button.appendChild(name);
             button.appendChild(desc);

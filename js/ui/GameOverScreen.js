@@ -4,19 +4,13 @@ export class GameOverScreen {
     constructor(parent) {
         this.element = document.createElement('div');
         this.element.id = 'game-over';
-        this.element.style.cssText = `
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0, 0, 0, 0.9); display: none;
-            flex-direction: column; align-items: center; justify-content: center;
-            pointer-events: auto; color: white;
-        `;
+        this.element.className = 'game-over';
 
         const title = document.createElement('h1');
         title.textContent = 'GAME OVER';
-        title.style.cssText = `font-size: 3em; margin-bottom: 20px; color: #ff4444;`;
 
         this.statsDisplay = document.createElement('div');
-        this.statsDisplay.style.cssText = `font-size: 1.2em; margin-bottom: 40px; text-align: center;`;
+        this.statsDisplay.className = 'stats-display';
 
         const restartButton = createButton('RESTART', () => location.reload());
         restartButton.style.padding = '15px 40px';

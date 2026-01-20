@@ -2,74 +2,46 @@ export class HUD {
     constructor(parent, onPause) {
         this.element = document.createElement('div');
         this.element.id = 'hud';
-        this.element.style.cssText = `
-            position: absolute;
-            top: 20px;
-            left: 0;
-            width: 100%;
-            padding: 0 20px;
-            box-sizing: border-box;
-            display: none;
-            pointer-events: none; 
-        `;
+        this.element.className = 'hud';
 
         const topBar = document.createElement('div');
-        topBar.style.cssText = `
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background: rgba(0, 0, 0, 0.5);
-            padding: 15px 20px;
-            border-radius: 10px;
-            color: white;
-            pointer-events: auto; 
-        `;
+        topBar.className = 'hud-top-bar';
 
         const healthContainer = document.createElement('div');
-        healthContainer.style.cssText = `flex: 1; max-width: 300px;`;
+        healthContainer.className = 'health-container';
         
         const healthLabel = document.createElement('div');
         healthLabel.textContent = 'HEALTH';
-        healthLabel.style.cssText = `font-size: 0.8em; margin-bottom: 5px;`;
+        healthLabel.className = 'health-label';
         
         const healthBarBg = document.createElement('div');
-        healthBarBg.style.cssText = `
-            width: 100%; height: 20px; background: rgba(255, 255, 255, 0.2);
-            border-radius: 10px; overflow: hidden;
-        `;
+        healthBarBg.className = 'health-bar-bg';
         
         this.healthBar = document.createElement('div');
-        this.healthBar.style.cssText = `
-            width: 100%; height: 100%; background: #4CAF50;
-            transition: width 0.3s, background 0.3s;
-        `;
+        this.healthBar.className = 'health-bar';
         
         healthBarBg.appendChild(this.healthBar);
         healthContainer.appendChild(healthLabel);
         healthContainer.appendChild(healthBarBg);
 
         this.waveDisplay = document.createElement('div');
-        this.waveDisplay.style.cssText = `font-size: 1.5em; font-weight: bold; margin: 0 20px;`;
+        this.waveDisplay.className = 'wave-display';
         this.waveDisplay.textContent = 'Wave 1';
 
         const rightSide = document.createElement('div');
-        rightSide.style.cssText = 'display: flex; align-items: center; gap: 20px;';
+        rightSide.className = 'hud-right';
 
         this.headDisplay = document.createElement('div');
-        this.headDisplay.style.cssText = `text-align: right; color: #ff8888;`;
-        this.headDisplay.innerHTML = `<div style="font-size: 0.8em;">HEADS</div><div style="font-size: 1.5em; font-weight: bold;">0/0</div>`;
+        this.headDisplay.className = 'head-display';
+        this.headDisplay.innerHTML = `<div class="health-label">HEADS</div><div class="wave-display" style="margin:0">0/0</div>`;
 
         this.killDisplay = document.createElement('div');
-        this.killDisplay.style.cssText = `text-align: right;`;
-        this.killDisplay.innerHTML = `<div style="font-size: 0.8em;">KILLS</div><div style="font-size: 1.5em; font-weight: bold;">0</div>`;
+        this.killDisplay.className = 'kill-display';
+        this.killDisplay.innerHTML = `<div class="health-label">KILLS</div><div class="wave-display" style="margin:0">0</div>`;
 
         const pauseBtn = document.createElement('button');
         pauseBtn.innerHTML = '&#10074;&#10074;';
-        pauseBtn.style.cssText = `
-            background: transparent; border: 2px solid rgba(255,255,255,0.5);
-            color: white; width: 40px; height: 40px; border-radius: 50%;
-            cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 12px;
-        `;
+        pauseBtn.className = 'pause-btn';
         pauseBtn.onclick = onPause;
 
         rightSide.appendChild(this.headDisplay);
@@ -84,14 +56,7 @@ export class HUD {
 
         // Indicator container for off-screen heads
         this.indicatorContainer = document.createElement('div');
-        this.indicatorContainer.style.cssText = `
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            pointer-events: none;
-        `;
+        this.indicatorContainer.className = 'indicator-container';
         this.element.appendChild(this.indicatorContainer);
         this.indicators = [];
 
@@ -102,17 +67,7 @@ export class HUD {
         // Reuse or create arrow elements
         while (this.indicators.length < offscreenHeads.length) {
             const arrow = document.createElement('div');
-            arrow.style.cssText = `
-                position: absolute;
-                width: 0; 
-                height: 0; 
-                border-left: 10px solid transparent;
-                border-right: 10px solid transparent;
-                border-bottom: 20px solid #ff4444;
-                filter: drop-shadow(0 0 5px rgba(255, 0, 0, 0.5));
-                pointer-events: none;
-                z-index: 5;
-            `;
+            arrow.className = 'hud-arrow';
             this.indicatorContainer.appendChild(arrow);
             this.indicators.push(arrow);
         }
@@ -162,7 +117,7 @@ export class HUD {
     }
 
     updateHeads(collected, required) {
-        this.headDisplay.innerHTML = `<div style="font-size: 0.8em;">HEADS</div><div style="font-size: 1.5em; font-weight: bold;">${collected}/${required}</div>`;
+        this.headDisplay.innerHTML = `<div class="health-label">HEADS</div><div class="wave-display" style="margin:0">${collected}/${required}</div>`;
         // Pulse effect if we have enough
         if (collected >= required && required > 0) {
             this.headDisplay.style.color = '#ffff00';

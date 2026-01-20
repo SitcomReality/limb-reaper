@@ -4,38 +4,13 @@ export class PauseMenu {
     constructor(parent, gameManager, audioManager) {
         this.element = document.createElement('div');
         this.element.id = 'pause-menu';
-        this.element.style.cssText = `
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.8);
-            backdrop-filter: blur(5px);
-            display: none;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            pointer-events: auto;
-            color: white;
-            z-index: 100;
-        `;
+        this.element.className = 'pause-menu';
 
         const title = document.createElement('h2');
         title.textContent = 'PAUSED';
-        title.style.cssText = `
-            font-size: 3em;
-            margin-bottom: 40px;
-            letter-spacing: 3px;
-        `;
 
         const menuContainer = document.createElement('div');
-        menuContainer.style.cssText = `
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-            width: 250px;
-        `;
+        menuContainer.className = 'menu-container';
 
         const resumeBtn = createButton('RESUME', () => gameManager.resumeGame());
         

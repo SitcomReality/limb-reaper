@@ -12,10 +12,29 @@ button { font-family: inherit; }
   transition: all 0.2s;
   font-family: inherit;
   pointer-events: auto;
+  display: block;
+  width: 100%;
+  text-align: center;
 }
 .ui-btn:hover {
   background: white;
   color: black;
+}
+
+/* Global Screen Title */
+.screen-title {
+  color: white;
+  font-size: 2.5em;
+  margin-bottom: 40px;
+  text-align: center;
+}
+
+/* Menu container for layout */
+.menu-container {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 250px;
 }
 
 /* Joystick container */
