@@ -25,6 +25,7 @@ export class GameManager {
         this.upgradeManager = new UpgradeManager();
         this.limbs = [];
         this.headsCollected = 0; // Total currency
+        this.waitingForNextWave = false;
         this.waveTimer = 0;
         this.waveDuration = 90;
     }
@@ -103,15 +104,17 @@ export class GameManager {
     }
 
     completeWave(player) {
-        this.setState('WAVE_COMPLETE');
         this.saveGame(player);
         this.spawnManager.clear();
         this.limbs = []; 
         
-        // Auto-advance after delay
-        setTimeout(() => {
-            this.startWave();
-        }, 3000);
+        // Flag that we are between waves so the upgrade selection starts the next one
+        this.waitingForNextWave = true;
+        
+        // Show stat upgrades (not abilities)
+        this.setState('UPGRADING');
+        const upgrades = this.upgradeManager.getRandomUpgrades(3, false);
+        this.onShowUpgrades?.(upgrades, false);
     }
     
     selectUpgrade(upgradeId, player) {
@@ -120,9 +123,13 @@ export class GameManager {
         this.audioManager.playSound('level_up');
         this.saveGame(player);
         
-        // Resume game from where we left off (shop pauses time)
-        // If shop was triggered by boss head, we resume the current wave
-        this.setState('PLAYING');
+        if (this.waitingForNextWave) {
+            this.waitingForNextWave = false;
+            this.startWave();
+        } else {
+            // This was a mid-wave shop (from a boss head), just resume
+            this.setState('PLAYING');
+        }
         
         return result;
     }
