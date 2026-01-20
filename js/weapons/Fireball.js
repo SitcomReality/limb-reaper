@@ -34,6 +34,12 @@ export class Fireball extends Weapon {
     fire(attackManager, target, stats) {
         const count = stats.count;
         const dirToTarget = new THREE.Vector3().subVectors(target.root.position, this.owner.root.position).normalize();
+        
+        // Play cast sound
+        // We need access to audioManager, but Weapon currently doesn't have it explicitly stored? 
+        // We can pass it, or just rely on GameManager for impact sounds. 
+        // Ideally weapons trigger their own cast sounds.
+        // For now, we'll leave cast sounds for a future refactor or adding to Weapon class.
 
         for (let i = 0; i < count; i++) {
             const geo = new THREE.SphereGeometry(0.3, 8, 8);
@@ -55,7 +61,9 @@ export class Fireball extends Weapon {
                 owner: this.owner,
                 piercing: false,
                 explode: stats.explode,
-                radius: 0.5
+                radius: 0.5,
+                hitColor: '#ffaa00',
+                hitSound: 'explode' 
             });
         }
     }

@@ -58,7 +58,9 @@ export class IceShard extends Weapon {
                     x: 0,
                     y: Math.atan2(dir.x, dir.z),
                     z: 0
-                }
+                },
+                hitColor: '#aaffff',
+                hitSound: 'shoot_ice'
             });
         }
     }

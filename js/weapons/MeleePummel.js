@@ -47,7 +47,9 @@ export class MeleePummel extends Weapon {
             owner: this.owner,
             piercing: true, // Hits everything in the swing
             isPersistent: false,
-            radius: stats.radius
+            radius: stats.radius,
+            hitColor: '#ffffff',
+            hitSound: 'impact_heavy'
         });
     }
 }

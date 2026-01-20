@@ -10,20 +10,40 @@ export class ParticleManager {
     }
 
     spawnBlood(position, count = 5) {
+        this.spawnGeneric(position, count, '#aa0000', 0.1, 1.0);
+    }
+
+    spawnImpact(position, color = '#ffffff', count = 5) {
+        this.spawnGeneric(position, count, color, 0.15, 0.5, true);
+    }
+
+    spawnGeneric(position, count, color, size, lifeTime, emissive = false) {
+        const material = new THREE.MeshStandardMaterial({ 
+            color: color,
+            emissive: emissive ? color : '#000000',
+            emissiveIntensity: emissive ? 2.0 : 0
+        });
+
         for (let i = 0; i < count; i++) {
-            const p = new THREE.Mesh(this.geometry, this.material);
+            const p = new THREE.Mesh(this.geometry, material);
             p.position.copy(position);
+            // Random small offset
+            p.position.x += (Math.random() - 0.5) * 0.2;
+            p.position.y += (Math.random() - 0.5) * 0.2;
+            p.position.z += (Math.random() - 0.5) * 0.2;
             
             const velocity = new THREE.Vector3(
-                (Math.random() - 0.5) * 5,
-                Math.random() * 5 + 2,
-                (Math.random() - 0.5) * 5
+                (Math.random() - 0.5) * 6,
+                Math.random() * 6 + 2,
+                (Math.random() - 0.5) * 6
             );
 
             this.particles.push({
                 mesh: p,
                 velocity: velocity,
-                life: 1.0 + Math.random()
+                life: lifeTime + Math.random() * 0.5,
+                maxLife: lifeTime + 0.5,
+                isEmissive: emissive
             });
             this.scene.add(p);
         }
@@ -45,9 +65,13 @@ export class ParticleManager {
 
             if (p.life <= 0) {
                 this.scene.remove(p.mesh);
+                if (p.mesh.material) p.mesh.material.dispose();
                 this.particles.splice(i, 1);
-            } else if (p.life < 0.5) {
-                p.mesh.scale.setScalar(p.life * 2);
+            } else {
+                const scale = (p.life / p.maxLife);
+                p.mesh.scale.setScalar(scale);
+                p.mesh.rotation.x += delta * 5;
+                p.mesh.rotation.z += delta * 5;
             }
         }
     }

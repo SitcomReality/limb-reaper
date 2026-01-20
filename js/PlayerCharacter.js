@@ -167,7 +167,7 @@ export class PlayerCharacter extends Character {
 
     updateCharacter(time, delta, attackManager, enemies, cameraAzimuth = 0) {
         this.updateMovement(delta, cameraAzimuth);
-        this.update(time);
+        this.update(time, delta);
 
         // Update all active weapons
         this.weapons.forEach(weapon => {

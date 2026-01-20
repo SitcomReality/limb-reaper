@@ -46,6 +46,8 @@ export class LightningNova extends Weapon {
             piercing: true,
             isPersistent: false,
             radius: stats.radius,
+            hitColor: '#00ffff',
+            hitSound: 'shoot_lightning',
             onUpdate: (att, dt) => {
                 att.mesh.material.opacity -= dt * 3;
                 att.mesh.scale.multiplyScalar(1.0 + dt * 2);

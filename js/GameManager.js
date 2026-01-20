@@ -116,6 +116,8 @@ export class GameManager {
     
     selectUpgrade(upgradeId, player) {
         const result = this.upgradeManager.applyUpgrade(player, upgradeId);
+        
+        this.audioManager.playSound('level_up');
         this.saveGame(player);
         
         // Resume game from where we left off (shop pauses time)
@@ -212,14 +214,27 @@ export class GameManager {
     handleAttackHit(player, enemy, attack) {
         // Crit Check
         let damage = attack.damage;
+        let isCrit = false;
         if (player.abilities?.critChance && Math.random() < player.abilities.critChance) {
             damage *= 2;
-            // Could add critical hit sound/visual here
+            isCrit = true;
         }
         
+        // Visual Reaction
+        enemy.triggerHitEffect();
+
         const result = enemy.takeDamage(damage);
+        
+        // Spawn Particles based on attack type
         this.particleManager.spawnBlood(attack.position, 5);
-        this.audioManager.playSound('hit', 0.2);
+        if (attack.hitColor) {
+            this.particleManager.spawnImpact(attack.position, attack.hitColor, 4);
+        }
+
+        // Sound based on attack type
+        const hitSound = attack.hitSound || 'hit';
+        this.audioManager.playSound(hitSound, 0.2);
+        if (isCrit) this.audioManager.playSound('hit', 0.5); // Double impact sound for crit
 
         // Life leech
         if (player.abilities?.lifeLeech) {

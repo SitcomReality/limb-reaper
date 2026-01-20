@@ -28,7 +28,12 @@ export class AudioManager {
         const soundFiles = {
             'hit': 'hit.mp3',
             'sever': 'sever.mp3',
-            'explode': 'explode.mp3'
+            'explode': 'explode.mp3',
+            'shoot_fire': 'shoot_fire.mp3',
+            'shoot_ice': 'shoot_ice.mp3',
+            'shoot_lightning': 'shoot_lightning.mp3',
+            'impact_heavy': 'impact_heavy.mp3',
+            'level_up': 'level_up.mp3'
         };
 
         for (const [name, file] of Object.entries(soundFiles)) {

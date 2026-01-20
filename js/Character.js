@@ -23,6 +23,12 @@ export class Character {
 
         // Build the Skeleton Rig
         this.initRig();
+
+        // Animation / FX State
+        this.baseScale = new THREE.Vector3(1, 1, 1);
+        this.hitScale = new THREE.Vector3(1, 1, 1);
+        this.flashTimer = 0;
+        this.originalMaterials = {};
     }
 
     // Helper to create a mesh with an inverted hull outline
@@ -109,14 +115,42 @@ export class Character {
         return null;
     }
 
+    triggerHitEffect() {
+        // Squash
+        this.hitScale.set(1.3, 0.6, 1.3);
+        this.flashTimer = 0.15; // Flash white for 150ms
+    }
+
+    updateFx(delta) {
+        // Recover scale (Elastic bounce)
+        this.hitScale.x = THREE.MathUtils.lerp(this.hitScale.x, 1, delta * 15);
+        this.hitScale.y = THREE.MathUtils.lerp(this.hitScale.y, 1, delta * 15);
+        this.hitScale.z = THREE.MathUtils.lerp(this.hitScale.z, 1, delta * 15);
+
+        // Handle flash
+        if (this.flashTimer > 0) {
+            this.flashTimer -= delta;
+            const flashColor = new THREE.Color(10, 10, 10); // Super bright white
+            this.materials.skin.emissive.set(flashColor);
+            this.materials.shirt.emissive.set(flashColor);
+            this.materials.pants.emissive.set(flashColor);
+        } else {
+            this.materials.skin.emissive.setHex(0x000000);
+            this.materials.shirt.emissive.setHex(0x000000);
+            this.materials.pants.emissive.setHex(0x000000);
+        }
+    }
+
     updateAppearance() {
         const p = this.params;
 
-        // Update Colors
-        this.materials.skin.color.set(p.skinColor);
-        this.materials.shirt.color.set(p.shirtColor);
-        this.materials.pants.color.set(p.pantsColor);
-        this.materials.outline.color.set(p.outlineColor);
+        // Update Colors (only if not flashing)
+        if (this.flashTimer <= 0) {
+            this.materials.skin.color.set(p.skinColor);
+            this.materials.shirt.color.set(p.shirtColor);
+            this.materials.pants.color.set(p.pantsColor);
+            this.materials.outline.color.set(p.outlineColor);
+        }
 
         // Update Geometry Scales
         // Head
@@ -142,9 +176,15 @@ export class Character {
         });
     }
 
-    update(time) {
+    update(time, delta) {
         // Make sure geometry matches UI
         this.updateAppearance();
+        
+        if (delta) this.updateFx(delta);
+        
+        // Apply global scale (including hit effects)
+        // Note: subclasses might override root.scale, so we multiply
+        this.root.scale.copy(this.baseScale).multiply(this.hitScale);
 
         const p = this.params;
         const t = time + this.timeOffset;

@@ -224,6 +224,13 @@ export class EnemyCharacter extends Character {
             this.moveToward(playerPos, delta);
         }
         
-        this.update(time);
+        // Apply base scale from spawn/state logic, then let Character.js apply hit fx
+        if (this.state === 'SPAWNING') {
+             // Spawning handles scale manually
+        } else {
+             this.baseScale.setScalar(1.0); 
+        }
+
+        this.update(time, delta);
     }
 }
