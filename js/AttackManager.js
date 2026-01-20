@@ -4,75 +4,88 @@ export class AttackManager {
     constructor(scene) {
         this.scene = scene;
         this.attacks = [];
-        this.projectileGeo = new THREE.SphereGeometry(0.2, 8, 8);
-        this.brawlerMat = new THREE.MeshStandardMaterial({ color: '#ffaa00', emissive: '#ff5500' });
-        this.pyroMat = new THREE.MeshStandardMaterial({ color: '#ff4400', emissive: '#ff2200' });
     }
 
-    spawnAttack(owner, target, type) {
-        const numShots = owner.abilities?.multishot || 1;
-        
-        for (let i = 0; i < numShots; i++) {
-            const attack = {
-                owner: owner,
-                type: type,
-                position: owner.root.position.clone().add(new THREE.Vector3(0, 1, 0)),
-                velocity: new THREE.Vector3(),
-                life: 2.0,
-                damage: owner.stats.damage,
-                mesh: new THREE.Mesh(this.projectileGeo, type === 'brawler' ? this.brawlerMat : this.pyroMat),
-                piercing: owner.abilities?.piercing || false
-            };
+    // New generic spawn method
+    // config: { mesh, position, velocity, life, damage, owner, piercing, onUpdate, hitInterval }
+    addAttack(config) {
+        const attack = {
+            ...config,
+            hitCooldowns: new Map(), // For persistent/piercing attacks: Map<Enemy, timestamp>
+            age: 0
+        };
 
-            if (target) {
-                const dir = new THREE.Vector3().subVectors(target.root.position, attack.position).normalize();
-                
-                // Spread for multishot
-                if (numShots > 1) {
-                    const spreadAngle = ((i - (numShots - 1) / 2) * 0.3);
-                    const rotatedDir = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), spreadAngle);
-                    attack.velocity.copy(rotatedDir).multiplyScalar(type === 'brawler' ? 15 : 10);
-                } else {
-                    attack.velocity.copy(dir).multiplyScalar(type === 'brawler' ? 15 : 10);
-                }
-            } else {
-                const dir = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), owner.root.rotation.y);
-                attack.velocity.copy(dir).multiplyScalar(10);
-            }
-
+        if (attack.mesh) {
             attack.mesh.position.copy(attack.position);
             this.scene.add(attack.mesh);
-            this.attacks.push(attack);
         }
+
+        this.attacks.push(attack);
+        return attack;
     }
 
-    update(delta, enemies, player, onHit, piercing = false) {
+    update(delta, enemies, player, onHit) {
+        const now = performance.now();
+
         for (let i = this.attacks.length - 1; i >= 0; i--) {
             const attack = this.attacks[i];
             attack.life -= delta;
+            attack.age += delta;
 
-            attack.position.add(attack.velocity.clone().multiplyScalar(delta));
-            attack.mesh.position.copy(attack.position);
+            // Optional custom update logic (for orbitals, homing, etc)
+            if (attack.onUpdate) {
+                attack.onUpdate(attack, delta);
+            } else {
+                // Default projectile movement
+                if (attack.velocity) {
+                    attack.position.add(attack.velocity.clone().multiplyScalar(delta));
+                }
+            }
+
+            // Update mesh position
+            if (attack.mesh) {
+                attack.mesh.position.copy(attack.position);
+                if (attack.rotation) {
+                    attack.mesh.rotation.x = attack.rotation.x;
+                    attack.mesh.rotation.y = attack.rotation.y;
+                    attack.mesh.rotation.z = attack.rotation.z;
+                }
+            }
 
             // Collision check
-            let hitEnemy = false;
-            if (attack.owner instanceof player.constructor) {
+            if (attack.owner === player) { // Assuming player is the only one attacking for now
                 for (const enemy of enemies) {
                     if (enemy.state !== 'ACTIVE') continue;
+                    
+                    // Simple sphere collision
+                    // Adjust hit radius based on attack scale/type if needed
+                    const hitRadius = attack.radius || 1.0;
                     const dist = attack.position.distanceTo(enemy.root.position.clone().add(new THREE.Vector3(0, 1, 0)));
-                    if (dist < 1.0) {
-                        onHit(enemy, attack);
-                        hitEnemy = true;
-                        if (!attack.piercing) {
-                            attack.life = 0;
-                            break;
+                    
+                    if (dist < hitRadius) {
+                        // Check cooldown for this specific enemy
+                        const lastHit = attack.hitCooldowns.get(enemy) || 0;
+                        const cooldown = attack.hitInterval || 0.5; // Default 0.5s re-hit for persistent
+                        
+                        // If it's a one-shot (velocity > 0 usually) with piercing=false, it hits once then dies
+                        // If piercing=true, it hits once per enemy
+                        // If persistent (velocity=0 or orbital), it hits every X seconds
+
+                        if (now - lastHit > cooldown * 1000) {
+                            onHit(enemy, attack);
+                            attack.hitCooldowns.set(enemy, now);
+                            
+                            if (!attack.piercing && !attack.isPersistent) {
+                                attack.life = 0;
+                                break; // Stop checking other enemies if bullet destroyed
+                            }
                         }
                     }
                 }
             }
 
             if (attack.life <= 0) {
-                this.scene.remove(attack.mesh);
+                if (attack.mesh) this.scene.remove(attack.mesh);
                 this.attacks.splice(i, 1);
             }
         }

@@ -1,3 +1,5 @@
+import { Fireball, SpinningBlades, LightningNova, IceShard } from './Weapons.js';
+
 export class UpgradeManager {
     constructor() {
         this.availableUpgrades = this.initializeUpgrades();
@@ -5,8 +7,8 @@ export class UpgradeManager {
     }
 
     initializeUpgrades() {
-        return {
-            // Stat upgrades
+        // Base stat upgrades
+        const stats = {
             maxHealth: {
                 id: 'maxHealth',
                 name: 'Max Health',
@@ -22,115 +24,97 @@ export class UpgradeManager {
             },
             damage: {
                 id: 'damage',
-                name: 'Damage',
-                description: 'Increase attack damage',
+                name: 'Global Damage',
+                description: 'Increase damage of all weapons',
                 type: 'stat',
                 rarity: 'common',
                 apply: (player) => {
-                    const increase = player.stats.damage * 0.25;
-                    player.stats.damage += increase;
-                    return `+${Math.round(increase)} Damage`;
-                }
-            },
-            moveSpeed: {
-                id: 'moveSpeed',
-                name: 'Movement Speed',
-                description: 'Move faster',
-                type: 'stat',
-                rarity: 'common',
-                apply: (player) => {
-                    const increase = player.stats.moveSpeed * 0.2;
-                    player.stats.moveSpeed += increase;
-                    return `+${increase.toFixed(1)} Speed`;
+                    player.stats.damageModifier = (player.stats.damageModifier || 1.0) + 0.1;
+                    return `+10% Damage`;
                 }
             },
             attackSpeed: {
                 id: 'attackSpeed',
                 name: 'Attack Speed',
-                description: 'Attack more frequently',
+                description: 'All weapons attack faster',
                 type: 'stat',
                 rarity: 'common',
                 apply: (player) => {
-                    const increase = player.stats.attackSpeed * 0.3;
-                    player.stats.attackSpeed += increase;
-                    return `+${increase.toFixed(1)} Attack Speed`;
-                }
-            },
-            attackRange: {
-                id: 'attackRange',
-                name: 'Attack Range',
-                description: 'Increase attack range',
-                type: 'stat',
-                rarity: 'uncommon',
-                apply: (player) => {
-                    const increase = 1.0;
-                    player.stats.attackRange += increase;
-                    return `+${increase} Range`;
-                }
-            },
-            // Ability upgrades
-            multishot: {
-                id: 'multishot',
-                name: 'Multishot',
-                description: 'Fire 2 additional projectiles',
-                type: 'ability',
-                rarity: 'rare',
-                requires: [],
-                apply: (player) => {
-                    player.abilities = player.abilities || {};
-                    player.abilities.multishot = (player.abilities.multishot || 1) + 2;
-                    return 'Multishot +2';
-                }
-            },
-            piercing: {
-                id: 'piercing',
-                name: 'Piercing Shots',
-                description: 'Attacks pass through enemies',
-                type: 'ability',
-                rarity: 'rare',
-                apply: (player) => {
-                    player.abilities = player.abilities || {};
-                    player.abilities.piercing = true;
-                    return 'Piercing Enabled';
-                }
-            },
-            explosion: {
-                id: 'explosion',
-                name: 'Explosive Impact',
-                description: 'Attacks explode on hit',
-                type: 'ability',
-                rarity: 'rare',
-                apply: (player) => {
-                    player.abilities = player.abilities || {};
-                    player.abilities.explosionRadius = 2.5;
-                    return 'Explosion Radius: 2.5';
-                }
-            },
-            lifeLeech: {
-                id: 'lifeLeech',
-                name: 'Life Leech',
-                description: 'Heal for 10% of damage dealt',
-                type: 'ability',
-                rarity: 'uncommon',
-                apply: (player) => {
-                    player.abilities = player.abilities || {};
-                    player.abilities.lifeLeech = 0.1;
-                    return 'Life Leech: 10%';
+                    const increase = 0.15;
+                    player.stats.attackSpeed = (player.stats.attackSpeed || 1.0) + increase;
+                    return `+15% Attack Speed`;
                 }
             },
             critChance: {
                 id: 'critChance',
                 name: 'Critical Chance',
-                description: '15% chance to deal double damage',
-                type: 'ability',
+                description: '10% chance to deal double damage',
+                type: 'stat',
                 rarity: 'uncommon',
                 apply: (player) => {
-                    player.abilities = player.abilities || {};
-                    player.abilities.critChance = (player.abilities.critChance || 0) + 0.15;
-                    return 'Crit Chance +15%';
+                    player.abilities.critChance = (player.abilities.critChance || 0) + 0.10;
+                    return 'Crit Chance +10%';
                 }
             }
         };
+
+        // Weapon upgrades
+        const weapons = {
+            spinning_blades: {
+                id: 'spinning_blades',
+                name: 'Spinning Blades',
+                description: 'Orbital blades that damage enemies',
+                type: 'ability',
+                rarity: 'rare',
+                weaponClass: SpinningBlades,
+                apply: (player) => this.applyWeapon(player, SpinningBlades, 'spinning_blades')
+            },
+            lightning_nova: {
+                id: 'lightning_nova',
+                name: 'Lightning Nova',
+                description: 'Periodic area damage around you',
+                type: 'ability',
+                rarity: 'rare',
+                weaponClass: LightningNova,
+                apply: (player) => this.applyWeapon(player, LightningNova, 'lightning_nova')
+            },
+            ice_shard: {
+                id: 'ice_shard',
+                name: 'Ice Shard',
+                description: 'Shoots piercing ice shards',
+                type: 'ability',
+                rarity: 'rare',
+                weaponClass: IceShard,
+                apply: (player) => this.applyWeapon(player, IceShard, 'ice_shard')
+            },
+            fireball: {
+                id: 'fireball',
+                name: 'Fireball',
+                description: 'Hurl explosive fireballs',
+                type: 'ability',
+                rarity: 'rare',
+                weaponClass: Fireball,
+                apply: (player) => this.applyWeapon(player, Fireball, 'fireball')
+            }
+        };
+
+        return { ...stats, ...weapons };
+    }
+
+    applyWeapon(player, WeaponClass, id) {
+        const existing = player.getWeapon(id);
+        if (existing) {
+            return existing.upgrade();
+        } else {
+            // Try to add
+            if (player.addWeapon(WeaponClass)) {
+                return 'Equipped New Weapon!';
+            } else {
+                // Slots full - replace slot 2
+                player.replaceWeapon(1, WeaponClass);
+                return 'Replaced Weapon in Slot 2';
+            }
+        }
     }
 
     getRandomUpgrades(count = 3, isBossWave = false) {

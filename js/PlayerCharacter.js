@@ -1,5 +1,6 @@
 import { Character } from './Character.js';
 import * as THREE from 'three';
+import { MeleePummel, Fireball } from './Weapons.js';
 
 export class PlayerCharacter extends Character {
     constructor(scene, characterType) {
@@ -16,7 +17,8 @@ export class PlayerCharacter extends Character {
         this.targetRotation = 0;
 
         // Combat
-        this.attackTimer = 0;
+        this.weapons = [];
+        this.initWeapons();
     }
 
     static CHARACTER_TYPES = {

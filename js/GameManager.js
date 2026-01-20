@@ -151,7 +151,7 @@ export class GameManager {
         
         this.attackManager.update(delta, this.spawnManager.enemies, player, (enemy, attack) => {
             this.handleAttackHit(player, enemy, attack);
-        }, player.abilities?.piercing);
+        });
 
         this.particleManager.update(delta);
 
