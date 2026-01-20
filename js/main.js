@@ -171,8 +171,11 @@ gameManager.onStateChange = (state) => {
             ui.showPauseMenu();
             break;
         case 'WAVE_COMPLETE':
-            // Handled via onShowUpgrades
+            // Show wave complete visual?
             break;
+        case 'UPGRADING':
+             // Handled via onShowUpgrades
+             break;
         case 'GAME_OVER':
             ui.showGameOver({
                 waves: gameManager.waveNumber,
@@ -221,7 +224,8 @@ function animate() {
         ui.updateHealth(player.currentHealth, player.stats.maxHealth);
         ui.updateKills(gameManager.killCount);
         ui.updateWave(gameManager.waveNumber); 
-        ui.updateHeads(gameManager.headsCollected, gameManager.headsRequired);
+        ui.updateHeads(gameManager.headsCollected);
+        ui.updateTimer(gameManager.waveTimer);
         
         // Handle off-screen head indicators
         const offscreenHeads = [];

@@ -1,16 +1,27 @@
 import * as THREE from 'three';
 
 export class PhysicsLimb {
-    constructor(scene, geometry, material, position, force, isCollectible = false) {
+    constructor(scene, geometry, material, position, force, options = {}) {
         this.scene = scene;
-        this.isCollectible = isCollectible;
+        // Support old signature or new options object
+        if (typeof options === 'boolean') {
+            this.isCollectible = options;
+            this.limbType = 'basic';
+        } else {
+            this.isCollectible = options.isCollectible || false;
+            this.limbType = options.type || 'basic';
+        }
+
         this.mesh = new THREE.Mesh(geometry.clone(), material.clone());
         this.mesh.position.copy(position);
         this.mesh.castShadow = true;
         
         // Add a highlight if it's a collectible head
-        if (isCollectible) {
-            const glow = new THREE.PointLight(0xff0000, 2, 2);
+        if (this.isCollectible) {
+            const color = this.limbType === 'boss_head' ? 0xffaa00 : 0xff0000;
+            const intensity = this.limbType === 'boss_head' ? 5 : 2;
+            const dist = this.limbType === 'boss_head' ? 5 : 2;
+            const glow = new THREE.PointLight(color, intensity, dist);
             this.mesh.add(glow);
         }
 

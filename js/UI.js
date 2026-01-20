@@ -78,5 +78,6 @@ export class UI {
     updateIndicators(heads) { this.hud.updateIndicators(heads); }
     updateWave(wave) { this.hud.updateWave(wave); }
     updateKills(kills) { this.hud.updateKills(kills); }
-    updateHeads(collected, required) { this.hud.updateHeads(collected, required); }
+    updateHeads(collected) { this.hud.updateHeads(collected); }
+    updateTimer(time) { this.hud.updateTimer(time); }
 }

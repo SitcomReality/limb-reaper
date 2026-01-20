@@ -28,12 +28,16 @@ export class HUD {
         this.waveDisplay.className = 'wave-display';
         this.waveDisplay.textContent = 'Wave 1';
 
+        this.timerDisplay = document.createElement('div');
+        this.timerDisplay.className = 'timer-display';
+        this.timerDisplay.textContent = '90';
+
         const rightSide = document.createElement('div');
         rightSide.className = 'hud-right';
 
         this.headDisplay = document.createElement('div');
         this.headDisplay.className = 'head-display';
-        this.headDisplay.innerHTML = `<div class="health-label">HEADS</div><div class="wave-display" style="margin:0">0/0</div>`;
+        this.headDisplay.innerHTML = `<div class="health-label">HEADS</div><div class="wave-display" style="margin:0">0</div>`;
 
         this.killDisplay = document.createElement('div');
         this.killDisplay.className = 'kill-display';
@@ -50,6 +54,7 @@ export class HUD {
 
         topBar.appendChild(healthContainer);
         topBar.appendChild(this.waveDisplay);
+        topBar.appendChild(this.timerDisplay);
         topBar.appendChild(rightSide);
         
         this.element.appendChild(topBar);
@@ -116,13 +121,23 @@ export class HUD {
         this.killDisplay.innerHTML = `<div style="font-size: 0.8em;">KILLS</div><div style="font-size: 1.5em; font-weight: bold;">${kills}</div>`;
     }
 
-    updateHeads(collected, required) {
-        this.headDisplay.innerHTML = `<div class="health-label">HEADS</div><div class="wave-display" style="margin:0">${collected}/${required}</div>`;
-        // Pulse effect if we have enough
-        if (collected >= required && required > 0) {
-            this.headDisplay.style.color = '#ffff00';
+    updateHeads(collected) {
+        this.headDisplay.innerHTML = `<div class="health-label">HEADS</div><div class="wave-display" style="margin:0">${collected}</div>`;
+    }
+
+    updateTimer(timeRemaining) {
+        const seconds = Math.ceil(timeRemaining);
+        this.timerDisplay.textContent = seconds;
+        
+        if (seconds <= 10) {
+            this.timerDisplay.style.color = '#ff4444';
+            this.timerDisplay.style.transform = `scale(${1 + Math.sin(Date.now() * 0.01) * 0.1})`;
+        } else if (seconds <= 30) {
+            this.timerDisplay.style.color = '#FFA500';
+            this.timerDisplay.style.transform = 'scale(1)';
         } else {
-            this.headDisplay.style.color = '#ff8888';
+            this.timerDisplay.style.color = 'white';
+            this.timerDisplay.style.transform = 'scale(1)';
         }
     }
 }

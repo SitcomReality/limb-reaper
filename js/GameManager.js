@@ -24,8 +24,9 @@ export class GameManager {
         this.particleManager = new ParticleManager(scene);
         this.upgradeManager = new UpgradeManager();
         this.limbs = [];
-        this.headsCollected = 0;
-        this.headsRequired = 0;
+        this.headsCollected = 0; // Total currency
+        this.waveTimer = 0;
+        this.waveDuration = 90;
     }
 
     setState(newState) {
@@ -78,10 +79,9 @@ export class GameManager {
     startWave() {
         this.waveNumber++;
         this.waveStartTime = performance.now();
-        this.headsCollected = 0;
+        this.waveTimer = this.waveDuration;
         
         const waveConfig = this.waveManager.startWave(this.waveNumber);
-        this.headsRequired = waveConfig.length;
 
         waveConfig.forEach(spawn => {
             this.spawnManager.queueSpawn(spawn.type, spawn.delay);
@@ -105,20 +105,23 @@ export class GameManager {
     completeWave(player) {
         this.setState('WAVE_COMPLETE');
         this.saveGame(player);
+        this.spawnManager.clear();
+        this.limbs = []; 
         
-        const isBossWave = this.waveNumber % 3 === 0;
-        const upgrades = this.upgradeManager.getRandomUpgrades(3, isBossWave);
-        this.onShowUpgrades?.(upgrades, isBossWave);
+        // Auto-advance after delay
+        setTimeout(() => {
+            this.startWave();
+        }, 3000);
     }
     
     selectUpgrade(upgradeId, player) {
         const result = this.upgradeManager.applyUpgrade(player, upgradeId);
         this.saveGame(player);
         
-        // Show brief result then start next wave
-        setTimeout(() => {
-            this.startWave();
-        }, 500);
+        // Resume game from where we left off (shop pauses time)
+        // If shop was triggered by boss head, we resume the current wave
+        this.setState('PLAYING');
+        
         return result;
     }
 
@@ -133,6 +136,14 @@ export class GameManager {
     update(delta, player, time) {
         if (this.state !== 'PLAYING') return;
         
+        // Update Wave Timer
+        this.waveTimer -= delta;
+        if (this.waveTimer <= 0) {
+            this.waveTimer = 0;
+            this.completeWave(player);
+            return;
+        }
+
         const playerPos = player.root.position;
 
         // Update Managers
@@ -157,30 +168,44 @@ export class GameManager {
             const limb = this.limbs[i];
             if (limb.isCollectible && !limb.isCollected) {
                 const dist = playerPos.distanceTo(limb.mesh.position);
-                if (dist < 1.5) {
+                if (dist < 2.0) { // Increased pickup range
                     limb.isCollected = true;
-                    this.headsCollected++;
-                    this.audioManager.playSound('hit', 0.5); // Feedback sound
+                    this.collectHead(limb);
                 }
             }
         }
+    }
 
-        // Check wave completion: Enemies dead AND heads collected
-        const activeEnemies = this.spawnManager.getActiveEnemies();
-        if (activeEnemies.length === 0 && 
-            this.spawnManager.spawnQueue.length === 0 && 
-            this.headsCollected >= this.headsRequired) {
-            this.completeWave(player);
+    collectHead(limb) {
+        if (limb.limbType === 'boss_head') {
+            this.headsCollected += 10;
+            this.audioManager.playSound('hit', 0.1); // Pitch down for heavy item
+            this.triggerShop();
+        } else {
+            this.headsCollected++;
+            this.audioManager.playSound('hit', 2.0); // High pitch for small item
         }
     }
+
+    triggerShop() {
+        this.setState('UPGRADING');
+        const upgrades = this.upgradeManager.getRandomUpgrades(3, true);
+        this.onShowUpgrades?.(upgrades, true);
+    }
     
-    spawnLimb(limbData, isCollectible = false) {
+    spawnLimb(limbData, isCollectible = false, type = 'basic') {
         const force = new THREE.Vector3(
             (Math.random() - 0.5) * 10,
             Math.random() * 10 + 5,
             (Math.random() - 0.5) * 10
         );
-        const limb = new PhysicsLimb(this.scene, limbData.geometry, limbData.material, limbData.worldPosition, force, isCollectible);
+        
+        const options = {
+            isCollectible: isCollectible,
+            type: type
+        };
+
+        const limb = new PhysicsLimb(this.scene, limbData.geometry, limbData.material, limbData.worldPosition, force, options);
         this.limbs.push(limb);
     }
 
@@ -243,7 +268,10 @@ export class GameManager {
             if (data) {
                 // Only the head is a collectible
                 const isHead = (partName === 'head');
-                this.spawnLimb(data, isHead);
+                let type = 'basic';
+                if (isHead && enemy.type === 'boss') type = 'boss_head';
+                
+                this.spawnLimb(data, isHead, type);
             }
         });
 
