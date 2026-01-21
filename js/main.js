@@ -42,7 +42,8 @@ scene.add(dirLight);
  grassTex.wrapS = THREE.RepeatWrapping;
  grassTex.wrapT = THREE.RepeatWrapping;
  // Repeat fairly densely so it looks tiled across the plane; renderer can handle large tiling via repeat
- grassTex.repeat.set(50, 50);
+ // Reduce tiling so the texture appears larger on the ground (4x apparent scale)
+ grassTex.repeat.set(12.5, 12.5);
  grassTex.anisotropy = 4;
 
  const planeMat = new THREE.MeshStandardMaterial({
