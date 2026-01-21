@@ -308,7 +308,7 @@ export class EnemyCharacter extends Character {
                 const spawnProgress = this.state === 'SPAWNING' ? Math.min(this.spawnTimer / this.spawnDuration, 1) : 1;
                 
                 const shadowWidth = appearance.torsoWidth * 1.2 * spawnProgress;
-                const shadowLength = appearance.torsoHeight * 10.0 * spawnProgress;
+                const shadowLength = appearance.torsoHeight * 20.0 * spawnProgress;
                 this.fakeShadow.scale.set(shadowWidth, 1, shadowLength);
             } else {
                 this.fakeShadow.visible = false;
