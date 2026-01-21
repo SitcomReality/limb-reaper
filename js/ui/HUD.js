@@ -76,6 +76,8 @@ export class HUD {
         // Stats panel
         this.statsPanel = document.createElement('div');
         this.statsPanel.className = 'stats-panel';
+        // Cache to avoid unnecessary DOM churn every frame
+        this.lastStatsSignature = '';
         
         // Weapon slots
         this.weaponSlots = document.createElement('div');
@@ -188,25 +190,83 @@ export class HUD {
 
     updateStats(player) {
         if (!player || !player.stats) return;
-        const stats = player.stats;
+        const s = player.stats;
+
+        // Build a simple signature so we only touch the DOM when something actually changes
+        const signature = [
+            s.maxHealth,
+            s.damageMult,
+            s.luck,
+            s.moveSpeed,
+            s.attackSpeed,
+            s.dodge,
+            s.range,
+            s.critChance,
+            s.critDamage,
+            s.quantity,
+            s.piercing,
+            s.aoeRadius,
+            s.aoeDamage,
+            s.dotDamage,
+            s.dotDuration,
+            s.vampirism,
+            s.knockback
+        ].join('|');
+
+        if (signature === this.lastStatsSignature) return;
+        this.lastStatsSignature = signature;
+
         this.statsPanel.innerHTML = `
             <div class="stat-row">
-                <span>Health</span><span>${Math.floor(stats.maxHealth)}</span>
+                <span>Max Health</span><span>${Math.floor(s.maxHealth)}</span>
             </div>
             <div class="stat-row">
-                <span>Damage</span><span>${(stats.damageMult*100).toFixed(0)}%</span>
+                <span>Damage Mult</span><span>${(s.damageMult * 100).toFixed(0)}%</span>
             </div>
             <div class="stat-row">
-                <span>Speed</span><span>${(stats.moveSpeed).toFixed(1)}</span>
+                <span>Luck</span><span>${(s.luck * 100).toFixed(0)}%</span>
             </div>
             <div class="stat-row">
-                <span>Attack</span><span>${(stats.attackSpeed*100).toFixed(0)}%</span>
+                <span>Move Speed</span><span>${s.moveSpeed.toFixed(1)}</span>
             </div>
             <div class="stat-row">
-                <span>Crit</span><span>${(stats.critChance*100).toFixed(0)}%</span>
+                <span>Attack Speed</span><span>${(s.attackSpeed * 100).toFixed(0)}%</span>
             </div>
             <div class="stat-row">
-                <span>Range</span><span>${(stats.range*100).toFixed(0)}%</span>
+                <span>Dodge</span><span>${(s.dodge * 100).toFixed(0)}%</span>
+            </div>
+            <div class="stat-row">
+                <span>Range</span><span>${(s.range * 100).toFixed(0)}%</span>
+            </div>
+            <div class="stat-row">
+                <span>Crit Chance</span><span>${(s.critChance * 100).toFixed(0)}%</span>
+            </div>
+            <div class="stat-row">
+                <span>Crit Damage</span><span>${(s.critDamage * 100).toFixed(0)}%</span>
+            </div>
+            <div class="stat-row">
+                <span>Quantity</span><span>${s.quantity}</span>
+            </div>
+            <div class="stat-row">
+                <span>Piercing</span><span>${s.piercing}</span>
+            </div>
+            <div class="stat-row">
+                <span>AoE Radius</span><span>${(s.aoeRadius * 100).toFixed(0)}%</span>
+            </div>
+            <div class="stat-row">
+                <span>AoE Damage</span><span>${(s.aoeDamage * 100).toFixed(0)}%</span>
+            </div>
+            <div class="stat-row">
+                <span>DoT Damage</span><span>${(s.dotDamage * 100).toFixed(0)}%</span>
+            </div>
+            <div class="stat-row">
+                <span>DoT Duration</span><span>${(s.dotDuration * 100).toFixed(0)}%</span>
+            </div>
+            <div class="stat-row">
+                <span>Vampirism</span><span>${(s.vampirism * 100).toFixed(0)}%</span>
+            </div>
+            <div class="stat-row">
+                <span>Knockback</span><span>${s.knockback.toFixed(2)}</span>
             </div>
         `;
     }
