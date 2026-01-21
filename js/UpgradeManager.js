@@ -7,58 +7,61 @@ export class UpgradeManager {
     }
 
     initializeUpgrades() {
-        // Base stat upgrades
-        const stats = {
-            maxHealth: {
-                id: 'maxHealth',
-                name: 'Max Health',
-                description: 'Increase maximum health',
-                type: 'stat',
-                rarity: 'common',
-                apply: (player) => {
-                    const increase = 20;
-                    player.stats.maxHealth += increase;
-                    player.currentHealth += increase;
-                    return `+${increase} Max Health`;
-                }
-            },
-            damage: {
-                id: 'damage',
-                name: 'Global Damage',
-                description: 'Increase damage of all weapons',
-                type: 'stat',
-                rarity: 'common',
-                apply: (player) => {
-                    player.stats.damageModifier = (player.stats.damageModifier || 1.0) + 0.1;
-                    return `+10% Damage`;
-                }
-            },
-            attackSpeed: {
-                id: 'attackSpeed',
-                name: 'Attack Speed',
-                description: 'All weapons attack faster',
-                type: 'stat',
-                rarity: 'common',
-                apply: (player) => {
-                    const increase = 0.15;
-                    player.stats.attackSpeed = (player.stats.attackSpeed || 1.0) + increase;
-                    return `+15% Attack Speed`;
-                }
-            },
-            critChance: {
-                id: 'critChance',
-                name: 'Critical Chance',
-                description: '10% chance to deal double damage',
-                type: 'stat',
-                rarity: 'uncommon',
-                apply: (player) => {
-                    player.abilities.critChance = (player.abilities.critChance || 0) + 0.10;
-                    return 'Crit Chance +10%';
-                }
-            }
-        };
+        // Consolidated Stat Configurations
+        const statDefinitions = [
+            { key: 'maxHealth', name: 'Max Health', desc: 'Increase maximum health', baseIncr: 25 },
+            { key: 'damageMult', name: 'Global Damage', desc: 'Increase damage multiplier', baseIncr: 0.15 },
+            { key: 'moveSpeed', name: 'Move Speed', desc: 'Move faster across the arena', baseIncr: 0.4 },
+            { key: 'attackSpeed', name: 'Attack Speed', desc: 'Attack more frequently', baseIncr: 0.15 },
+            { key: 'dodge', name: 'Dodge Chance', desc: 'Chance to avoid incoming damage', baseIncr: 0.05 },
+            { key: 'range', name: 'Range Modifier', desc: 'Increase effective weapon range', baseIncr: 0.15 },
+            { key: 'critChance', name: 'Crit Chance', desc: 'Increase chance for double damage', baseIncr: 0.08 },
+            { key: 'critDamage', name: 'Crit Damage', desc: 'Increase critical hit damage multiplier', baseIncr: 0.4 },
+            { key: 'quantity', name: 'Projectiles', desc: 'Launch additional projectiles per attack', baseIncr: 1, type: 'flat' },
+            { key: 'piercing', name: 'Piercing', desc: 'Attacks pass through more enemies', baseIncr: 1, type: 'flat' },
+            { key: 'aoeRadius', name: 'Splash Radius', desc: 'Increase area of effect size', baseIncr: 0.2 },
+            { key: 'aoeDamage', name: 'Splash Damage', desc: 'Increase damage of area effects', baseIncr: 0.2 },
+            { key: 'dotDamage', name: 'DoT Potency', desc: 'Damage over time ticks harder', baseIncr: 0.2 },
+            { key: 'dotDuration', name: 'DoT Duration', desc: 'Damage over time lasts longer', baseIncr: 0.2 },
+            { key: 'vampirism', name: 'Life Leech', desc: 'Heal from damage dealt', baseIncr: 0.03 },
+            { key: 'knockback', name: 'Knockback', desc: 'Push enemies further back', baseIncr: 0.3 },
+            { key: 'luck', name: 'Luck', desc: 'Higher chance for rare upgrades', baseIncr: 0.2 }
+        ];
 
-        // Weapon upgrades
+        const rarities = [
+            { name: 'common', multiplier: 1.0, color: '#ffffff', weight: 100 },
+            { name: 'uncommon', multiplier: 1.5, color: '#1eff00', weight: 40 },
+            { name: 'rare', multiplier: 2.2, color: '#0070dd', weight: 15 },
+            { name: 'epic', multiplier: 3.5, color: '#a335ee', weight: 5 },
+            { name: 'legendary', multiplier: 6.0, color: '#ff8000', weight: 1 }
+        ];
+
+        const stats = {};
+        statDefinitions.forEach(def => {
+            rarities.forEach(rarity => {
+                const id = `${def.key}_${rarity.name}`;
+                const increase = def.type === 'flat' ? Math.round(def.baseIncr * rarity.multiplier) : (def.baseIncr * rarity.multiplier);
+                const displayIncr = def.type === 'flat' ? `+${increase}` : `+${Math.round(increase * 100)}%`;
+
+                stats[id] = {
+                    id: id,
+                    statKey: def.key,
+                    name: `${rarity.name.toUpperCase()} ${def.name}`,
+                    description: `${def.desc} (${displayIncr})`,
+                    type: 'stat',
+                    rarity: rarity.name,
+                    rarityColor: rarity.color,
+                    weight: rarity.weight,
+                    apply: (player) => {
+                        player.stats[def.key] += increase;
+                        if (def.key === 'maxHealth') player.currentHealth += increase;
+                        return `${displayIncr} ${def.name}`;
+                    }
+                };
+            });
+        });
+
+        // Ability pool (Weapons)
         const weapons = {
             spinning_blades: {
                 id: 'spinning_blades',
@@ -117,7 +120,7 @@ export class UpgradeManager {
         }
     }
 
-    getRandomUpgrades(count = 3, isBossWave = false) {
+    getRandomUpgrades(count = 3, isBossWave = false, player = null) {
         const pool = Object.values(this.availableUpgrades);
         const filtered = isBossWave 
             ? pool.filter(u => u.type === 'ability')
@@ -125,9 +128,29 @@ export class UpgradeManager {
         
         const selected = [];
         const used = new Set();
+
+        const luck = player ? player.stats.luck : 1.0;
         
         while (selected.length < count && selected.length < filtered.length) {
-            const upgrade = filtered[Math.floor(Math.random() * filtered.length)];
+            // Weighted selection for rarities
+            let totalWeight = 0;
+            const weightMap = filtered.map(u => {
+                // Luck significantly impacts the weights of high-rarity items
+                let w = u.weight || 10;
+                if (u.rarity === 'uncommon') w *= (1 + (luck - 1) * 0.5);
+                if (u.rarity === 'rare') w *= (1 + (luck - 1) * 1.5);
+                if (u.rarity === 'epic') w *= (1 + (luck - 1) * 3.0);
+                if (u.rarity === 'legendary') w *= (1 + (luck - 1) * 6.0);
+                
+                totalWeight += w;
+                return { item: u, w: totalWeight };
+            });
+
+            const rnd = Math.random() * totalWeight;
+            const upgrade = weightMap.find(entry => rnd <= entry.w).item;
+
+            // Don't repeat identical stats in one offer (though different rarities might appear if pool is small)
+            // Actually, let's just avoid duplicate IDs.
             if (!used.has(upgrade.id)) {
                 selected.push(upgrade);
                 used.add(upgrade.id);

@@ -8,7 +8,29 @@ export class PlayerCharacter extends Character {
         super(scene, config.appearance, 0, 0);
         
         this.type = characterType;
-        this.stats = { ...config.stats };
+        
+        // Initialize Expanded Stats System
+        this.stats = {
+            maxHealth: 100,
+            damageMult: 1.0,
+            moveSpeed: 4.0,
+            attackSpeed: 1.0,
+            dodge: 0,
+            range: 1.0,
+            critChance: 0.05,
+            critDamage: 2.0,
+            quantity: 0,
+            piercing: 0,
+            aoeRadius: 1.0,
+            aoeDamage: 1.0,
+            dotDamage: 1.0,
+            dotDuration: 1.0,
+            vampirism: 0,
+            knockback: 1.0,
+            luck: 1.0,
+            ...config.stats
+        };
+
         this.currentHealth = this.stats.maxHealth;
         
         // Movement
@@ -18,7 +40,6 @@ export class PlayerCharacter extends Character {
 
         // Combat
         this.weapons = [];
-        this.abilities = {};
         this.initWeapons();
     }
 
@@ -47,7 +68,7 @@ export class PlayerCharacter extends Character {
     static CHARACTER_TYPES = {
         brawler: {
             name: 'Brawler',
-            description: 'High damage, slow attacks, single target',
+            description: 'High damage, heavy impact, resilient.',
             appearance: {
                 skinColor: '#ffccaa',
                 shirtColor: '#8B4513',
@@ -71,16 +92,19 @@ export class PlayerCharacter extends Character {
                 walkStepHeight: 0.5
             },
             stats: {
-                maxHealth: 100,
-                damage: 25,
-                moveSpeed: 3.5,
-                attackSpeed: 1.0,
-                attackRange: 2.0
+                maxHealth: 120,
+                damageMult: 1.2,
+                moveSpeed: 3.8,
+                attackSpeed: 0.9,
+                range: 1.0,
+                knockback: 1.5,
+                critChance: 0.1,
+                critDamage: 2.2
             }
         },
         pyromancer: {
             name: 'Pyromancer',
-            description: 'Fast attacks, AoE and DoT focused',
+            description: 'Fast magic, explosive impacts, high range.',
             appearance: {
                 skinColor: '#ffccaa',
                 shirtColor: '#ff4500',
@@ -104,11 +128,14 @@ export class PlayerCharacter extends Character {
                 walkStepHeight: 0.5
             },
             stats: {
-                maxHealth: 75,
-                damage: 15,
+                maxHealth: 80,
+                damageMult: 0.8,
                 moveSpeed: 4.5,
-                attackSpeed: 2.0,
-                attackRange: 4.0
+                attackSpeed: 1.3,
+                range: 1.2,
+                aoeRadius: 1.4,
+                dotDamage: 1.5,
+                luck: 1.2
             }
         }
     };

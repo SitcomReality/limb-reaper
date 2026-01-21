@@ -22,6 +22,12 @@ export class UpgradeScreen {
         upgrades.forEach(upgrade => {
             const card = document.createElement('button');
             card.classList.add('upgrade-card', upgrade.type);
+            if (upgrade.rarity) {
+                card.setAttribute('rarity', upgrade.rarity);
+                if (upgrade.rarityColor) {
+                    card.style.borderColor = upgrade.rarityColor;
+                }
+            }
             
             const name = document.createElement('div');
             name.textContent = upgrade.name;

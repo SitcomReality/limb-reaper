@@ -218,8 +218,12 @@ function animate() {
             const dist = enemy.root.position.distanceTo(player.root.position);
             if (enemy.state === 'ACTIVE' && dist < 1.2) {
                 const dmg = enemy.stats.damage * delta;
-                if (player.takeDamage(dmg)) {
-                    gameManager.gameOver();
+                // Dodge Check
+                const dodgeChance = player.stats.dodge || 0;
+                if (Math.random() >= dodgeChance) {
+                    if (player.takeDamage(dmg)) {
+                        gameManager.gameOver();
+                    }
                 }
                 
                 // Show player damage occasionally (as it's per-frame/DoT-style collision)

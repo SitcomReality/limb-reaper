@@ -18,7 +18,13 @@
   box-shadow: 0 8px 15px rgba(0,0,0,0.4);
 }
 
-.upgrade-card.stat { background: white; color: black; }
+.upgrade-card.stat { background: white; color: black; border: 4px solid #ccc; }
+.upgrade-card[rarity="uncommon"] { border-color: #1eff00; box-shadow: 0 0 10px rgba(30, 255, 0, 0.3); }
+.upgrade-card[rarity="rare"] { border-color: #0070dd; box-shadow: 0 0 15px rgba(0, 112, 221, 0.4); }
+.upgrade-card[rarity="epic"] { border-color: #a335ee; box-shadow: 0 0 20px rgba(163, 53, 238, 0.5); }
+.upgrade-card[rarity="legendary"] { border-color: #ff8000; box-shadow: 0 0 25px rgba(255, 128, 0, 0.6); }
+
+.upgrade-card.stat .upgrade-rarity { font-weight: bold; }
 .upgrade-card.ability { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
 
 .upgrade-card .upgrade-name { font-size: 1.4em; font-weight: bold; margin-bottom: 15px; }

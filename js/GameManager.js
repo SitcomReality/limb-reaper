@@ -125,7 +125,7 @@ export class GameManager {
         
         // Show stat upgrades (not abilities)
         this.setState('UPGRADING');
-        const upgrades = this.upgradeManager.getRandomUpgrades(3, false);
+        const upgrades = this.upgradeManager.getRandomUpgrades(3, false, player);
         this.onShowUpgrades?.(upgrades, false);
     }
     
@@ -228,7 +228,7 @@ export class GameManager {
 
     triggerShop() {
         this.setState('UPGRADING');
-        const upgrades = this.upgradeManager.getRandomUpgrades(3, true);
+        const upgrades = this.upgradeManager.getRandomUpgrades(3, true, window.playerRef);
         this.onShowUpgrades?.(upgrades, true);
     }
     
@@ -252,8 +252,10 @@ export class GameManager {
         // Crit Check
         let damage = attack.damage;
         let isCrit = false;
-        if (player.abilities?.critChance && Math.random() < player.abilities.critChance) {
-            damage *= 2;
+        const pStats = player.stats;
+
+        if (pStats.critChance && Math.random() < pStats.critChance) {
+            damage *= (pStats.critDamage || 2.0);
             isCrit = true;
         }
         
@@ -278,10 +280,14 @@ export class GameManager {
         this.audioManager.playSound(hitSound, 0.2);
         if (isCrit) this.audioManager.playSound('hit', 0.5); // Double impact sound for crit
 
-        // Life leech
-        if (player.abilities?.lifeLeech) {
-            player.heal(damage * player.abilities.lifeLeech);
+        // Life leech / Vampirism
+        if (pStats.vampirism > 0) {
+            player.heal(damage * pStats.vampirism);
         }
+
+        // Knockback (Simplified direction check)
+        const knockDir = enemy.root.position.clone().sub(player.root.position).normalize().setY(0);
+        enemy.root.position.add(knockDir.multiplyScalar(pStats.knockback * 0.15));
 
         // Explosion ability
         if (player.abilities?.explosionRadius && result.isDead) {

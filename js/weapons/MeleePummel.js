@@ -30,12 +30,13 @@ export class MeleePummel extends Weapon {
     needsTarget() { return true; }
 
     fire(attackManager, target, stats) {
+        const pStats = this.owner.stats;
         // Create a short-lived hitbox in front of player
-        const offset = new THREE.Vector3(0, 1, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.owner.root.rotation.y);
+        const offset = new THREE.Vector3(0, 1, stats.range * 0.5).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.owner.root.rotation.y);
         const pos = this.owner.root.position.clone().add(offset);
         
-        // Visuals
-        const geo = new THREE.BoxGeometry(1, 1, 1);
+        // Visuals scaled by player range
+        const geo = new THREE.BoxGeometry(stats.radius, 1, stats.radius);
         const mat = new THREE.MeshStandardMaterial({ color: stats.color, transparent: true, opacity: 0.5 });
         const mesh = new THREE.Mesh(geo, mat);
         

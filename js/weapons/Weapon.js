@@ -31,16 +31,19 @@ export class Weapon {
     update(delta, attackManager, enemies) {
         this.cooldownTimer -= delta;
         
-        // Calculate effective cooldown based on player stats
+        // Calculate effective stats based on player system
         const baseStats = this.getStats();
+        const pStats = this.owner.stats;
         
-        // Apply global player damage modifier
-        const modifier = this.owner.stats.damageModifier || 1.0;
-        baseStats.damage *= modifier;
-
-        // Player attack speed acts as a multiplier (higher is faster)
-        // Cooldown = Base / (PlayerMultiplier)
-        const effectiveCooldown = baseStats.cooldown / (this.owner.stats.attackSpeed || 1);
+        // Apply global modifiers
+        baseStats.damage *= (pStats.damageMult || 1.0);
+        baseStats.range = (baseStats.range || 5) * (pStats.range || 1.0);
+        baseStats.radius = (baseStats.radius || 1) * (pStats.aoeRadius || 1.0);
+        baseStats.count = (baseStats.count || 1) + (pStats.quantity || 0);
+        baseStats.piercing = (baseStats.pierce || false) || (pStats.piercing > 0);
+        
+        // Attack speed multiplier
+        const effectiveCooldown = baseStats.cooldown / (pStats.attackSpeed || 1);
         
         if (this.cooldownTimer <= 0) {
             // Find target if needed

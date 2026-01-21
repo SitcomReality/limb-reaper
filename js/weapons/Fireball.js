@@ -17,7 +17,8 @@ export class Fireball extends Weapon {
             speed: 15,
             count: this.level >= 3 ? 2 : 1,
             explode: this.level >= 4,
-            color: '#ff4400'
+            color: '#ff4400',
+            radius: 1.5
         };
     }
 
@@ -33,6 +34,7 @@ export class Fireball extends Weapon {
 
     fire(attackManager, target, stats) {
         const count = stats.count;
+        const pStats = this.owner.stats;
         const dirToTarget = new THREE.Vector3().subVectors(target.root.position, this.owner.root.position).normalize();
         
         // Play cast sound
@@ -59,9 +61,9 @@ export class Fireball extends Weapon {
                 life: 2.0,
                 damage: stats.damage,
                 owner: this.owner,
-                piercing: false,
+                piercing: pStats.piercing > 0,
                 explode: stats.explode,
-                radius: 0.5,
+                radius: 0.5 * pStats.aoeRadius,
                 hitColor: '#ffaa00',
                 hitSound: 'explode' 
             });
