@@ -29,14 +29,17 @@ export class EnemyCharacter extends Character {
 
         shadowGeo.translate(0, 0.5, 0); // Pivot at bottom center (near end)
         shadowGeo.rotateX(-Math.PI / 2); // Lay flat
+        // Use a transparent black material that writes depth and renders at normal order
+        // so the fake shadow properly layers on top of the ground and is visible.
         this.fakeShadow = new THREE.Mesh(shadowGeo, new THREE.MeshBasicMaterial({
             color: 0x000000,
-            transparent: false,
+            transparent: true,
             opacity: 1.0,
             side: THREE.DoubleSide,
-            depthWrite: false // Avoid z-fighting issues
+            depthWrite: true
         }));
-        this.fakeShadow.renderOrder = -1; // Render behind most things
+        // Ensure normal render ordering so the plane blends with the ground rather than being skipped
+        this.fakeShadow.renderOrder = 0;
         this.scene.add(this.fakeShadow);
     }
 
