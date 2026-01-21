@@ -69,6 +69,22 @@ export class HUD {
         this.resizeCanvas();
         window.addEventListener('resize', () => this.resizeCanvas());
 
+        // Bottom bar for stats and weapon slots
+        this.bottomBar = document.createElement('div');
+        this.bottomBar.className = 'hud-bottom-bar';
+        
+        // Stats panel
+        this.statsPanel = document.createElement('div');
+        this.statsPanel.className = 'stats-panel';
+        
+        // Weapon slots
+        this.weaponSlots = document.createElement('div');
+        this.weaponSlots.className = 'weapon-slots';
+        
+        this.bottomBar.appendChild(this.statsPanel);
+        this.bottomBar.appendChild(this.weaponSlots);
+        this.element.appendChild(this.bottomBar);
+
         parent.appendChild(this.element);
     }
 
@@ -168,6 +184,44 @@ export class HUD {
 
     updateHeads(collected) {
         this.headDisplay.innerHTML = `<div class="health-label">HEADS</div><div class="wave-display" style="margin:0">${collected}</div>`;
+    }
+
+    updateStats(player) {
+        if (!player || !player.stats) return;
+        const stats = player.stats;
+        this.statsPanel.innerHTML = `
+            <div class="stat-row">
+                <span>Health</span><span>${Math.floor(stats.maxHealth)}</span>
+            </div>
+            <div class="stat-row">
+                <span>Damage</span><span>${(stats.damageMult*100).toFixed(0)}%</span>
+            </div>
+            <div class="stat-row">
+                <span>Speed</span><span>${(stats.moveSpeed).toFixed(1)}</span>
+            </div>
+            <div class="stat-row">
+                <span>Attack</span><span>${(stats.attackSpeed*100).toFixed(0)}%</span>
+            </div>
+            <div class="stat-row">
+                <span>Crit</span><span>${(stats.critChance*100).toFixed(0)}%</span>
+            </div>
+            <div class="stat-row">
+                <span>Range</span><span>${(stats.range*100).toFixed(0)}%</span>
+            </div>
+        `;
+    }
+
+    updateWeapons(weapons) {
+        this.weaponSlots.innerHTML = '';
+        weapons.forEach((w, i) => {
+            const slot = document.createElement('div');
+            slot.className = 'weapon-slot';
+            slot.innerHTML = `
+                <div class="weapon-title">${w.name} (Lvl ${w.level})</div>
+                <div class="weapon-desc">${w.getLevelDescription(w.level)}</div>
+            `;
+            this.weaponSlots.appendChild(slot);
+        });
     }
 
     updateTimer(timeRemaining) {

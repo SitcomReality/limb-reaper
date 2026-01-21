@@ -63,6 +63,58 @@
     z-index: 5;
 }
 
+/* Bottom bar for stats and weapons */
+.hud-bottom-bar {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    right: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    pointer-events: none;
+}
+
+.stats-panel {
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(5px);
+    padding: 12px 16px;
+    border-radius: 8px;
+    color: white;
+    font-size: 0.85em;
+    min-width: 180px;
+}
+
+.stat-row {
+    display: flex;
+    justify-content: space-between;
+    margin: 4px 0;
+}
+
+.weapon-slots {
+    display: flex;
+    gap: 12px;
+}
+
+.weapon-slot {
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(5px);
+    padding: 12px 16px;
+    border-radius: 8px;
+    color: white;
+    min-width: 140px;
+}
+
+.weapon-title {
+    font-weight: bold;
+    margin-bottom: 4px;
+}
+
+.weapon-desc {
+    font-size: 0.75em;
+    opacity: 0.9;
+}
+
 /* Floating Damage Text */
 .floating-text {
     position: absolute;

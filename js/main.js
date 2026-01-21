@@ -248,6 +248,8 @@ function animate() {
         ui.updateWave(gameManager.waveNumber); 
         ui.updateHeads(gameManager.headsCollected);
         ui.updateTimer(gameManager.waveTimer);
+        ui.updateStats(player);
+        ui.updateWeapons(player.weapons);
         
         // Handle off-screen head indicators
         const offscreenHeads = [];
