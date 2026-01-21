@@ -19,16 +19,22 @@ export class EnemyCharacter extends Character {
         this.root.position.y = -2;
         this.root.scale.set(0.1, 0.1, 0.1);
 
-        // Fake shadow setup
-        const shadowGeo = new THREE.PlaneGeometry(1, 1);
-        shadowGeo.translate(0, 0.5, 0); // Pivot at bottom center
+        // Fake shadow setup - Cartoony trapezoid shadow
+        const shadowGeo = new THREE.PlaneGeometry(1, 1, 1, 1);
+        const posAttr = shadowGeo.attributes.position;
+        // Flare out the 'far' end of the shadow (vertices 0 and 1 in PlaneGeometry)
+        posAttr.setX(0, -1.8); // Top Left (far)
+        posAttr.setX(1, 1.8);  // Top Right (far)
+        posAttr.needsUpdate = true;
+
+        shadowGeo.translate(0, 0.5, 0); // Pivot at bottom center (near end)
         shadowGeo.rotateX(-Math.PI / 2); // Lay flat
         this.fakeShadow = new THREE.Mesh(shadowGeo, new THREE.MeshBasicMaterial({
             color: 0x000000,
-            transparent: false, // fully opaque
+            transparent: false,
             opacity: 1.0,
             side: THREE.DoubleSide,
-            depthWrite: true // allow proper occlusion
+            depthWrite: false // Avoid z-fighting issues
         }));
         this.fakeShadow.renderOrder = -1; // Render behind most things
         this.scene.add(this.fakeShadow);
@@ -298,20 +304,8 @@ export class EnemyCharacter extends Character {
                 const appearance = EnemyCharacter.ENEMY_TYPES[this.type].appearance;
                 const spawnProgress = this.state === 'SPAWNING' ? Math.min(this.spawnTimer / this.spawnDuration, 1) : 1;
                 
-                // Even longer shadows: base length multiplied by 10x
-                const baseLength = appearance.torsoHeight * 10.0 * spawnProgress;
-                const distance = Math.hypot(dx, dz);
-                // Closer enemies get a stronger taper: distance factor now 0-1 range with sharper falloff
-                const distFactor = THREE.MathUtils.clamp(distance / 8.0, 0, 1);
-                // Length increases with distance but with a steeper curve
-                const shadowLength = baseLength * (1 + distFactor * 0.8);
-
-                // Tapered width: narrow at the enemy, flaring out further away
-                const baseWidth = appearance.torsoWidth * 0.6 * spawnProgress; // start narrower
-                // Flare increases with distance; use a power curve so close enemies stay thin
-                const flareAmount = 1 + Math.pow(distFactor, 1.8) * 0.8;
-                const shadowWidth = baseWidth * flareAmount;
-
+                const shadowWidth = appearance.torsoWidth * 1.2 * spawnProgress;
+                const shadowLength = appearance.torsoHeight * 10.0 * spawnProgress;
                 this.fakeShadow.scale.set(shadowWidth, 1, shadowLength);
             } else {
                 this.fakeShadow.visible = false;
