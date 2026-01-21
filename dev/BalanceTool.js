@@ -72,37 +72,44 @@ export class BalanceTool {
             return;
         }
 
+        const totalDPS = this.calculateTotalDPS(player);
+
         const html = `
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
                 <div>
-                    <h2>📊 Character Stats</h2>
+                    <h2 style="color: #00ffff;">📊 Character Stats</h2>
                     ${this.renderCharacterStats(player)}
                 </div>
                 <div>
-                    <h2>⚔️ Weapon Analysis</h2>
+                    <h2 style="color: #ffff00;">⚔️ Weapon Analysis</h2>
                     ${this.renderWeaponAnalysis(player)}
                 </div>
             </div>
             <div style="margin-top: 20px;">
-                <h2>🎯 DPS & Time-to-Kill</h2>
-                ${this.renderDPSAnalysis(player, gameManager)}
+                <h2 style="color: #ff00ff;">💎 Potential Upgrade Impact</h2>
+                ${this.renderUpgradeImpact(player, gameManager, totalDPS)}
             </div>
             <div style="margin-top: 20px;">
-                <h2>📈 Balance Recommendations</h2>
-                ${this.renderRecommendations(player, gameManager)}
+                <h2 style="color: #ff8800;">🎯 DPS & Time-to-Kill (Wave ${gameManager ? gameManager.waveNumber : 1})</h2>
+                ${this.renderDPSAnalysis(player, gameManager, totalDPS)}
             </div>
             <div style="margin-top: 20px;">
-                <h2>📋 Export Data</h2>
+                <h2 style="color: #ff4444;">📈 Balance Recommendations</h2>
+                ${this.renderRecommendations(player, gameManager, totalDPS)}
+            </div>
+            <div style="margin-top: 20px; background: rgba(0,0,0,0.3); padding: 15px; border-radius: 5px; border: 1px solid #444;">
+                <h2 style="color: #ffffff;">📋 Export & Debug</h2>
                 <button id="copy-balance-json" 
-                        style="padding: 10px 20px; background: #0066ff; border: none; color: white; cursor: pointer;">
-                    Copy JSON to Clipboard
+                        style="padding: 12px 24px; background: #0066ff; border: none; color: white; cursor: pointer; font-weight: bold; border-radius: 4px;">
+                    Copy Build JSON to Clipboard
                 </button>
+                <p style="font-size: 0.8em; margin-top: 10px; color: #888;">Use this JSON to report balance bugs or save player builds for regression testing.</p>
             </div>
         `;
 
         this.contentArea.innerHTML = html;
 
-        // Attach clipboard handler safely (avoid embedding large JSON into inline HTML)
+        // Attach clipboard handler safely
         const btn = document.getElementById('copy-balance-json');
         if (btn) {
             btn.addEventListener('click', () => {
@@ -164,53 +171,70 @@ export class BalanceTool {
         }).join('');
     }
 
-    renderDPSAnalysis(player, gameManager) {
-        const enemyTypes = ['basic', 'fast', 'tank', 'boss'];
-        const wave = gameManager ? gameManager.waveNumber : 1;
-
-        let totalDPS = 0;
+    calculateTotalDPS(player) {
+        let rawDPS = 0;
         player.weapons.forEach(w => {
             const stats = w.getStats();
             const effectiveCooldown = (stats.cooldown || 1) / player.stats.attackSpeed;
             const effectiveDamage = (stats.damage || 0) * player.stats.damageMult;
             const count = stats.count || 1;
-            totalDPS += (effectiveDamage * count) / effectiveCooldown;
+            rawDPS += (effectiveDamage * count) / effectiveCooldown;
         });
 
-        // Adjust for crit
         const critMultiplier = 1 + (player.stats.critChance * (player.stats.critDamage - 1));
-        totalDPS *= critMultiplier;
+        return rawDPS * critMultiplier;
+    }
+
+    renderDPSAnalysis(player, gameManager, totalDPS) {
+        const enemyTypes = ['basic', 'fast', 'tank', 'boss'];
+        const wave = gameManager ? gameManager.waveNumber : 1;
 
         const rows = enemyTypes.map(type => {
             const enemyConfig = this.getEnemyConfig(type);
-            const ttk = enemyConfig.maxHealth / totalDPS;
+            // Health scales with wave (conceptual scaling if not already implemented)
+            const health = enemyConfig.maxHealth * (1 + (wave - 1) * 0.2); 
+            const ttk = health / totalDPS;
             const enemySpeed = enemyConfig.moveSpeed;
-            const engagementTime = 10 / enemySpeed; // Assume 10 unit approach distance
-            const willSurvive = ttk > engagementTime;
+            const engagementTime = 10 / enemySpeed; 
+            
+            let status = '✅ SAFE';
+            let bgColor = 'rgba(0,255,0,0.15)';
+            
+            if (ttk > engagementTime) {
+                status = '💀 LETHAL';
+                bgColor = 'rgba(255,0,0,0.3)';
+            } else if (ttk > engagementTime * 0.7) {
+                status = '⚠️ TENSE';
+                bgColor = 'rgba(255,165,0,0.2)';
+            } else if (ttk < engagementTime * 0.1) {
+                status = '⚡ OVERKILL';
+                bgColor = 'rgba(0,180,255,0.2)';
+            }
 
             return `
-                <tr style="background: ${willSurvive ? 'rgba(255,0,0,0.2)' : 'rgba(0,255,0,0.2)'};">
-                    <td style="padding: 8px;">${type.toUpperCase()}</td>
-                    <td>${enemyConfig.maxHealth}</td>
+                <tr style="background: ${bgColor}; border-bottom: 1px solid #333;">
+                    <td style="padding: 10px;">${type.toUpperCase()}</td>
+                    <td>${health.toFixed(0)}</td>
                     <td>${enemySpeed}</td>
                     <td>${ttk.toFixed(2)}s</td>
                     <td>${engagementTime.toFixed(2)}s</td>
-                    <td>${willSurvive ? '⚠️ DANGEROUS' : '✅ SAFE'}</td>
+                    <td style="font-weight: bold;">${status}</td>
                 </tr>
             `;
         }).join('');
 
         return `
-            <p><strong>Total Theoretical DPS:</strong> ${totalDPS.toFixed(1)} (with ${(critMultiplier * 100).toFixed(0)}% crit mult)</p>
+            <p><strong>Combined Theoretical DPS:</strong> <span style="font-size: 1.2em; color: #fff;">${totalDPS.toFixed(1)}</span></p>
+            <p style="font-size: 0.85em; opacity: 0.8; margin-bottom: 10px;">(Calculated based on 10 unit engagement distance and current wave scaling)</p>
             <table style="width: 100%; border-collapse: collapse; margin-top: 10px;">
                 <thead>
-                    <tr style="background: rgba(255,255,255,0.1);">
-                        <th style="padding: 8px; text-align: left;">Enemy Type</th>
-                        <th>Health</th>
-                        <th>Speed</th>
-                        <th>Time to Kill</th>
-                        <th>Approach Time</th>
-                        <th>Assessment</th>
+                    <tr style="background: rgba(255,255,255,0.15);">
+                        <th style="padding: 10px; text-align: left;">Enemy</th>
+                        <th style="text-align: left;">Health</th>
+                        <th style="text-align: left;">Speed</th>
+                        <th style="text-align: left;">TTK</th>
+                        <th style="text-align: left;">Approach</th>
+                        <th style="text-align: left;">Assessment</th>
                     </tr>
                 </thead>
                 <tbody>${rows}</tbody>
@@ -218,35 +242,72 @@ export class BalanceTool {
         `;
     }
 
-    renderRecommendations(player, gameManager) {
+    renderUpgradeImpact(player, gameManager, currentDPS) {
+        if (!gameManager || !gameManager.upgradeManager) return '<p>Upgrade data unavailable.</p>';
+        
+        // We look specifically at Common vs Legendary Damage to show the "magnitude problem"
+        const baseDmgIncr = 0.15; // From UpgradeManager
+        const legendaryMult = 6.0;
+        
+        const nextCommonDPS = currentDPS * (1 + baseDmgIncr);
+        const nextLegendaryDPS = currentDPS * (1 + baseDmgIncr * legendaryMult);
+        
+        const commonGain = nextCommonDPS - currentDPS;
+        const legendaryGain = nextLegendaryDPS - currentDPS;
+
+        return `
+            <div style="background: rgba(255,255,255,0.03); padding: 15px; border-radius: 8px; border: 1px solid #444;">
+                <p><strong>Damage Upgrade Analysis:</strong></p>
+                <div style="display: flex; gap: 20px; margin-top: 10px;">
+                    <div style="flex: 1; border-left: 3px solid #fff; padding-left: 10px;">
+                        <span style="color: #fff;">Common (+15%):</span><br/>
+                        <span style="font-size: 1.2em;">+${commonGain.toFixed(1)} DPS</span>
+                    </div>
+                    <div style="flex: 1; border-left: 3px solid #ff8000; padding-left: 10px;">
+                        <span style="color: #ff8000;">Legendary (+90%):</span><br/>
+                        <span style="font-size: 1.2em; color: #ff8000;">+${legendaryGain.toFixed(1)} DPS</span>
+                    </div>
+                </div>
+                <p style="margin-top: 15px; font-size: 0.9em; color: ${legendaryGain > currentDPS * 0.5 ? '#ff4444' : '#88ff88'};">
+                    ${legendaryGain > currentDPS * 0.5 
+                        ? '⚠️ ALERT: A single Legendary upgrade currently grants >50% power spike. This may cause sudden trivialization of content.' 
+                        : '✅ Balanced: Single upgrades provide meaningful but non-breaking power jumps.'}
+                </p>
+            </div>
+        `;
+    }
+
+    renderRecommendations(player, gameManager, totalDPS) {
         const recommendations = [];
         const s = player.stats;
+        const wave = gameManager ? gameManager.waveNumber : 1;
 
-        // DPS check
-        let totalDPS = 0;
-        player.weapons.forEach(w => {
-            const stats = w.getStats();
-            const effectiveCooldown = (stats.cooldown || 1) / s.attackSpeed;
-            const effectiveDamage = (stats.damage || 0) * s.damageMult;
-            totalDPS += effectiveDamage / effectiveCooldown;
-        });
+        // Dynamic DPS Scaling check
+        const expectedDPS = 30 + (wave * 15);
+        if (totalDPS < expectedDPS * 0.5) recommendations.push('❌ CRITICAL: DPS is severely behind wave curve. Player likely to soft-lock.');
+        if (totalDPS < expectedDPS) recommendations.push('⚠️ LOW: DPS is slightly below curve for this wave.');
+        if (totalDPS > expectedDPS * 4) recommendations.push('🚨 OVERPOWERED: Player is shredding content. Consider reducing upgrade magnitudes.');
 
-        if (totalDPS < 50) recommendations.push('⚠️ DPS too low - increase base weapon damage or attack speed');
-        if (totalDPS > 300) recommendations.push('⚠️ DPS too high - reduce damage or increase cooldowns');
+        // Stat Cap & Bloat Checks
+        if (s.moveSpeed < 3) recommendations.push('⚠️ SLUGGISH: Movement speed is low. Arena navigation will feel frustrating.');
+        if (s.moveSpeed > 7) recommendations.push('⚠️ SPEED BLOAT: Movement speed is too high. Control precision will suffer.');
 
-        if (s.moveSpeed < 3) recommendations.push('⚠️ Movement too slow - increase base speed');
-        if (s.moveSpeed > 6) recommendations.push('⚠️ Movement too fast - reduce speed for better control');
+        if (s.critChance > 0.7) recommendations.push('⛔ CRIT BLOAT: Crit chance > 70% makes criticals predictable and boring.');
+        if (s.dodge > 0.4) recommendations.push('⛔ DODGE BLOAT: Dodge > 40% makes player effectively invincible. Cap suggested at 30%.');
+        
+        if (s.damageMult > 5.0) recommendations.push('🔺 MULTIPLIER BLOAT: Damage multiplier > 500% creates extreme scaling sensitivity.');
 
-        if (s.critChance > 0.5) recommendations.push('⚠️ Crit chance too high - cap at 50%');
-        if (s.dodge > 0.3) recommendations.push('⚠️ Dodge too high - cap at 30%');
-
-        if (player.weapons.length < 2) recommendations.push('💡 Consider adding a second weapon for variety');
+        if (player.weapons.length < 2 && wave > 3) recommendations.push('💡 VARIETY: Player still has only 1 weapon. Check drop rates/shop prices.');
 
         if (recommendations.length === 0) {
-            recommendations.push('✅ Balance looks reasonable - test in gameplay');
+            recommendations.push('✅ STABLE: Build is within acceptable bounds for current content.');
         }
 
-        return '<ul>' + recommendations.map(r => `<li style="margin: 5px 0;">${r}</li>`).join('') + '</ul>';
+        return '<ul style="padding-left: 20px;">' + recommendations.map(r => `
+            <li style="margin: 8px 0; color: ${r.includes('❌') || r.includes('🚨') || r.includes('⛔') ? '#ff4444' : '#ffcc00'};">
+                ${r}
+            </li>
+        `).join('') + '</ul>';
     }
 
     getEnemyConfig(type) {

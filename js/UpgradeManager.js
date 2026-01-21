@@ -30,10 +30,10 @@ export class UpgradeManager {
 
         const rarities = [
             { name: 'common', multiplier: 1.0, color: '#ffffff', weight: 100 },
-            { name: 'uncommon', multiplier: 1.5, color: '#1eff00', weight: 40 },
-            { name: 'rare', multiplier: 2.2, color: '#0070dd', weight: 15 },
-            { name: 'epic', multiplier: 3.5, color: '#a335ee', weight: 5 },
-            { name: 'legendary', multiplier: 6.0, color: '#ff8000', weight: 1 }
+            { name: 'uncommon', multiplier: 1.4, color: '#1eff00', weight: 40 },
+            { name: 'rare', multiplier: 1.8, color: '#0070dd', weight: 15 },
+            { name: 'epic', multiplier: 2.5, color: '#a335ee', weight: 5 },
+            { name: 'legendary', multiplier: 4.0, color: '#ff8000', weight: 1 }
         ];
 
         const stats = {};
