@@ -21,8 +21,9 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
  // --- Lighting ---
- // Keep a very dim ambient so corners aren't totally black, the player will be primary light source
- const ambientLight = new THREE.AmbientLight(0xffffff, 0.03);
+  // Keep a very dim ambient so corners aren't totally black, the player will be primary light source
+ // Reduce ambient almost to black so the player's local light dominates the scene
+ const ambientLight = new THREE.AmbientLight(0xffffff, 0.005);
  scene.add(ambientLight);
 
 // NOTE: Global directional "sun" light removed — player head will provide local illumination
