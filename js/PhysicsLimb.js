@@ -57,6 +57,8 @@ export class PhysicsLimb {
 
         this.life = this.isCollectible ? 15.0 : 5.0;
         this.maxLife = this.life;
+        this.settleTime = 0; // Track how long we've been grounded
+        this.isSettled = false;
 
         // Main boss heads should never expire
         if (this.limbType === 'boss_head') {
@@ -66,6 +68,9 @@ export class PhysicsLimb {
         this.isCollected = false;
         this.collectProgress = 0;
         this.scene.add(this.mesh);
+
+        // Track settling rotation targets
+        this.targetRotation = null;
 
         // ShadowManager integration
         this.shadowManager = shadowManager || null;
@@ -142,54 +147,13 @@ export class PhysicsLimb {
             return this.collectProgress < 1.0;
         }
 
-        // Physics integration
-        const isStillMoving = this.mesh.position.y > 0.11 || this.velocity.lengthSq() > 0.005 || this.rotationVelocity.lengthSq() > 0.005;
-
-        if (isStillMoving) {
-            this.velocity.y -= 15 * delta; // Gravity
-            this.mesh.position.add(this.velocity.clone().multiplyScalar(delta));
-            this.mesh.rotation.x += this.rotationVelocity.x * delta;
-            this.mesh.rotation.y += this.rotationVelocity.y * delta;
-            this.mesh.rotation.z += this.rotationVelocity.z * delta;
-
-            if (this.mesh.position.y <= 0.1) {
-                this.mesh.position.y = 0.1;
-                this.velocity.y *= -0.4; // Bounce
-                this.velocity.x *= 0.6;
-                this.velocity.z *= 0.6;
-                this.rotationVelocity.multiplyScalar(0.7); // Let it roll a bit more naturally
-            }
-            
-            // Refresh life until it stops moving
-            if (this.limbType !== 'boss_head') {
-                this.life = this.maxLife;
-            }
-        } else {
-            // Settle on ground lying flat
-            this.mesh.position.y = 0.1;
-            this.velocity.set(0, 0, 0);
-            this.rotationVelocity.set(0, 0, 0);
-
-            // Lerp rotation to a "flat" state (lying on back or side)
-            // For capsules, we want local Y to be perpendicular to world Y
-            const targetRotX = Math.round(this.mesh.rotation.x / (Math.PI / 2)) * (Math.PI / 2);
-            const targetRotZ = Math.round(this.mesh.rotation.z / (Math.PI / 2)) * (Math.PI / 2);
-            
-            // To ensure it's "flat" (Y axis on floor), we prefer X or Z to be +/- PI/2
-            // If both are near 0 or PI, it's standing up. We nudge it.
-            let finalTargetX = targetRotX;
-            if (Math.abs(Math.cos(finalTargetX)) > 0.9 && Math.abs(Math.cos(targetRotZ)) > 0.9) {
-                finalTargetX = Math.PI / 2;
-            }
-
-            this.mesh.rotation.x = THREE.MathUtils.lerp(this.mesh.rotation.x, finalTargetX, delta * 5);
-            this.mesh.rotation.z = THREE.MathUtils.lerp(this.mesh.rotation.z, targetRotZ, delta * 5);
-
-            // Decrease lifetime once settled
-            if (this.limbType !== 'boss_head') {
+        // Life logic: Only decrease lifetime for normal limbs and non-boss heads once they are settled
+        if (this.limbType !== 'boss_head') {
+            if (this.isSettled || this.settleTime > 5.0) { // Safety timeout of 5s to force expiration
                 this.life -= delta;
             }
         }
+        const lifeRatio = this.life / this.maxLife;
 
         // Expiration visual feedback for heads (legacy ring visuals)
         if (this.isCollectible) {
@@ -217,6 +181,62 @@ export class PhysicsLimb {
                 // Head itself pulses
                 const pulse = 1.0 + Math.sin(Date.now() * 0.001 * blinkSpeed) * 0.15;
                 this.mesh.scale.setScalar(pulse * Math.min(1.0, this.life * 2));
+            }
+        }
+
+        // Physics integration
+        const isGrounded = this.mesh.position.y <= 0.12;
+        
+        if (!isGrounded || Math.abs(this.velocity.y) > 0.1) {
+            this.velocity.y -= 18 * delta; // Gravity
+            this.mesh.position.add(this.velocity.clone().multiplyScalar(delta));
+            
+            // Apply air friction
+            this.velocity.x *= 0.99;
+            this.velocity.z *= 0.99;
+
+            this.mesh.rotation.x += this.rotationVelocity.x * delta;
+            this.mesh.rotation.y += this.rotationVelocity.y * delta;
+            this.mesh.rotation.z += this.rotationVelocity.z * delta;
+
+            if (this.mesh.position.y <= 0.1) {
+                this.mesh.position.y = 0.1;
+                this.velocity.y *= -0.45; // Bounce
+                this.velocity.x *= 0.7;
+                this.velocity.z *= 0.7;
+                this.rotationVelocity.multiplyScalar(0.6);
+            }
+        } else {
+            // Grounded friction and settling logic
+            this.settleTime += delta;
+            this.mesh.position.y = 0.1;
+            this.velocity.multiplyScalar(Math.max(0, 1 - delta * 5));
+            this.rotationVelocity.multiplyScalar(Math.max(0, 1 - delta * 5));
+
+            // Determine settle rotation if not already settled
+            if (!this.isSettled) {
+                // To lie "flat", the capsule spine (local Y) needs to be horizontal.
+                // We accomplish this by lerping rotation.x or rotation.z towards +/- PI/2.
+                // For a sphere (head), any side is fine, but we'll still dampen it.
+                
+                const curX = this.mesh.rotation.x;
+                const curZ = this.mesh.rotation.z;
+
+                // Pick the nearest flat angle (multiple of PI/2)
+                const targetX = Math.round(curX / (Math.PI / 2)) * (Math.PI / 2);
+                const targetZ = Math.round(curZ / (Math.PI / 2)) * (Math.PI / 2);
+
+                this.mesh.rotation.x = THREE.MathUtils.lerp(curX, targetX, delta * 4);
+                this.mesh.rotation.z = THREE.MathUtils.lerp(curZ, targetZ, delta * 4);
+
+                // If moving and rotating slowly enough, consider it settled
+                if (this.velocity.length() < 0.1 && this.rotationVelocity.length() < 0.1) {
+                    const diffX = Math.abs(this.mesh.rotation.x - targetX);
+                    const diffZ = Math.abs(this.mesh.rotation.z - targetZ);
+                    if (diffX < 0.05 && diffZ < 0.05) {
+                        this.isSettled = true;
+                    }
+                }
             }
         }
 
