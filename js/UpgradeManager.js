@@ -62,6 +62,7 @@ export class UpgradeManager {
         });
 
         // Ability pool (Weapons)
+        // Provide explicit weight for abilities so weighted selection always has a numeric weight
         const weapons = {
             spinning_blades: {
                 id: 'spinning_blades',
@@ -69,6 +70,7 @@ export class UpgradeManager {
                 description: 'Orbital blades that damage enemies',
                 type: 'ability',
                 rarity: 'rare',
+                weight: 15,
                 weaponClass: SpinningBlades,
                 apply: (player) => this.applyWeapon(player, SpinningBlades, 'spinning_blades')
             },
@@ -78,6 +80,7 @@ export class UpgradeManager {
                 description: 'Periodic area damage around you',
                 type: 'ability',
                 rarity: 'rare',
+                weight: 15,
                 weaponClass: LightningNova,
                 apply: (player) => this.applyWeapon(player, LightningNova, 'lightning_nova')
             },
@@ -87,6 +90,7 @@ export class UpgradeManager {
                 description: 'Shoots piercing ice shards',
                 type: 'ability',
                 rarity: 'rare',
+                weight: 15,
                 weaponClass: IceShard,
                 apply: (player) => this.applyWeapon(player, IceShard, 'ice_shard')
             },
@@ -96,6 +100,7 @@ export class UpgradeManager {
                 description: 'Hurl explosive fireballs',
                 type: 'ability',
                 rarity: 'rare',
+                weight: 15,
                 weaponClass: Fireball,
                 apply: (player) => this.applyWeapon(player, Fireball, 'fireball')
             }
@@ -123,37 +128,56 @@ export class UpgradeManager {
     getRandomUpgrades(count = 3, isBossWave = false, player = null) {
         const pool = Object.values(this.availableUpgrades);
         const filtered = isBossWave 
-            ? pool.filter(u => u.type === 'ability')
-            : pool.filter(u => u.type === 'stat');
+            ? pool.filter(u => u && u.type === 'ability')
+            : pool.filter(u => u && u.type === 'stat');
         
         const selected = [];
         const used = new Set();
 
-        const luck = player ? player.stats.luck : 1.0;
+        const luck = player ? (player.stats.luck || 1.0) : 1.0;
         
         while (selected.length < count && selected.length < filtered.length) {
-            // Weighted selection for rarities
+            // Weighted selection for rarities (with safe defaults)
             let totalWeight = 0;
-            const weightMap = filtered.map(u => {
-                // Luck significantly impacts the weights of high-rarity items
-                let w = u.weight || 10;
-                if (u.rarity === 'uncommon') w *= (1 + (luck - 1) * 0.5);
-                if (u.rarity === 'rare') w *= (1 + (luck - 1) * 1.5);
-                if (u.rarity === 'epic') w *= (1 + (luck - 1) * 3.0);
-                if (u.rarity === 'legendary') w *= (1 + (luck - 1) * 6.0);
-                
+            const weightEntries = filtered.map(u => {
+                const baseWeight = (typeof u.weight === 'number') ? u.weight : 10;
+                let w = baseWeight;
+
+                const rarity = u.rarity || 'common';
+                if (rarity === 'uncommon') w *= (1 + (luck - 1) * 0.5);
+                if (rarity === 'rare') w *= (1 + (luck - 1) * 1.5);
+                if (rarity === 'epic') w *= (1 + (luck - 1) * 3.0);
+                if (rarity === 'legendary') w *= (1 + (luck - 1) * 6.0);
+
                 totalWeight += w;
-                return { item: u, w: totalWeight };
+                return { item: u, cumulative: totalWeight };
             });
 
-            const rnd = Math.random() * totalWeight;
-            const upgrade = weightMap.find(entry => rnd <= entry.w).item;
+            // If totalWeight is zero for any reason, fallback to uniform random pick
+            let upgrade = null;
+            if (totalWeight <= 0 || weightEntries.length === 0) {
+                // pick first unused or any
+                const fallback = filtered.find(u => u && !used.has(u.id));
+                upgrade = fallback || filtered[0];
+            } else {
+                const rnd = Math.random() * totalWeight;
+                const found = weightEntries.find(entry => rnd <= entry.cumulative);
+                upgrade = found ? found.item : null;
+            }
 
-            // Don't repeat identical stats in one offer (though different rarities might appear if pool is small)
-            // Actually, let's just avoid duplicate IDs.
+            // If weighted selection failed, pick a random unused item as fallback
+            if (!upgrade) {
+                const remaining = filtered.filter(u => u && !used.has(u.id));
+                if (remaining.length === 0) break;
+                upgrade = remaining[Math.floor(Math.random() * remaining.length)];
+            }
+
             if (!used.has(upgrade.id)) {
                 selected.push(upgrade);
                 used.add(upgrade.id);
+            } else {
+                // All remaining are duplicates; break to avoid infinite loop
+                break;
             }
         }
         
