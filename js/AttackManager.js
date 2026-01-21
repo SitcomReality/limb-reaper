@@ -6,7 +6,13 @@ export class AttackManager {
         this.attacks = [];
     }
 
-    // New generic spawn method
+    clear() {
+        this.attacks.forEach(attack => {
+            if (attack.mesh) this.scene.remove(attack.mesh);
+        });
+        this.attacks = [];
+    }
+
     // config: { mesh, position, velocity, life, damage, owner, piercing, onUpdate, hitInterval }
     addAttack(config) {
         const attack = {
