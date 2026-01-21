@@ -11,7 +11,8 @@ export class PlayerCharacter extends Character {
         
         // Create a localized light attached to the head so the player becomes the primary light source
         // Uses a warm slightly dim light with limited radius/falloff to create eerie darkness outside range
-        this.headLight = new THREE.PointLight(0xfff1e0, 1.6, 10, 2.0);
+        // Stronger localized light on player head for eerie darkness outside radius
+        this.headLight = new THREE.PointLight(0xfff1e0, 2.2, 18, 2.0);
         // Slight vertical offset so head geometry doesn't self-occlude the light
         this.headLight.position.set(0, 0.1, 0);
         // Add light to head group so it follows the head precisely
