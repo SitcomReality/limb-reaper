@@ -307,9 +307,9 @@ export class EnemyCharacter extends Character {
                 const shadowLength = baseLength * (1 + distFactor * 0.8);
 
                 // Tapered width: narrow at the enemy, flaring out further away
-                const baseWidth = appearance.torsoWidth * 0.8 * spawnProgress; // start narrower
+                const baseWidth = appearance.torsoWidth * 0.6 * spawnProgress; // start narrower
                 // Flare increases with distance; use a power curve so close enemies stay thin
-                const flareAmount = 1 + Math.pow(distFactor, 1.5) * 0.6;
+                const flareAmount = 1 + Math.pow(distFactor, 1.8) * 0.8;
                 const shadowWidth = baseWidth * flareAmount;
 
                 this.fakeShadow.scale.set(shadowWidth, 1, shadowLength);
