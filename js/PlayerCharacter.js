@@ -2,6 +2,11 @@ import { Character } from './Character.js';
 import * as THREE from 'three';
 import { MeleePummel, Fireball } from './Weapons.js';
 
+// Head light tuning constants
+const HEAD_LIGHT_INTENSITY = 4.5;
+const HEAD_LIGHT_DISTANCE = 200;
+const HEAD_LIGHT_DECAY = 4.0;
+
 export class PlayerCharacter extends Character {
     constructor(scene, characterType) {
         const config = PlayerCharacter.CHARACTER_TYPES[characterType];
@@ -14,7 +19,7 @@ export class PlayerCharacter extends Character {
         // Stronger localized light on player head for eerie darkness outside radius
         // Larger radius but sharper falloff (higher decay) to create an abrupt light-to-dark transition
         // Increase intensity and range so player light reaches farther and reads as brighter
-        this.headLight = new THREE.PointLight(0xfff1e0, 4.5, 200, 4.0);
+        this.headLight = new THREE.PointLight(0xfff1e0, HEAD_LIGHT_INTENSITY, HEAD_LIGHT_DISTANCE, HEAD_LIGHT_DECAY);
         // Slight vertical offset so head geometry doesn't self-occlude the light
         this.headLight.position.set(0, 0.1, 0);
         // Add light to head group so it follows the head precisely
