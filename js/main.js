@@ -5,6 +5,7 @@ import { InputManager } from './InputManager.js';
 import { UI } from './UI.js';
 import { AudioManager } from './AudioManager.js';
 import { SaveManager } from './SaveManager.js';
+import { BalanceTool } from '../dev/BalanceTool.js';
 
 // --- Scene Setup ---
 const scene = new THREE.Scene();
@@ -65,8 +66,13 @@ const gameManager = new GameManager(scene, audioManager, saveManager);
 const ui = new UI(gameManager, audioManager);
 gameManager.ui = ui; // Connect UI to manager for damage feedback
 const inputManager = new InputManager();
+const balanceTool = new BalanceTool();
 
 let player = null;
+
+// Global refs for debugging
+window.gameManagerRef = gameManager;
+window.balanceToolRef = balanceTool;
 
 // Camera configuration
 let cameraAzimuth = 0;
@@ -193,6 +199,13 @@ inputManager.onEscape = () => {
     if (gameManager.state === 'PLAYING') gameManager.pauseGame();
     else if (gameManager.state === 'PAUSED') gameManager.resumeGame();
 };
+
+// Balance tool hotkey (B key)
+window.addEventListener('keydown', (e) => {
+    if (e.key.toLowerCase() === 'b' && player) {
+        balanceTool.toggle(player, gameManager);
+    }
+});
 
 // --- Main Loop ---
 const clock = new THREE.Clock();

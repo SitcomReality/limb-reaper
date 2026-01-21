@@ -1,0 +1,72 @@
+import * as THREE from 'three';
+import { Weapon } from './Weapon.js';
+
+export class Whirlwind extends Weapon {
+    constructor(owner, scene) {
+        super(owner, scene);
+        this.id = 'whirlwind';
+        this.name = 'Whirlwind';
+        this.type = 'area';
+        this.activeAttack = null;
+        this.rotationSpeed = 0;
+    }
+
+    getStats() {
+        return {
+            damage: 8 + (this.level * 3),
+            cooldown: 0.1,
+            radius: 2.5 + (this.level * 0.3),
+            duration: 3.0,
+            color: '#ff8844'
+        };
+    }
+
+    getLevelDescription(level) {
+        if (level === 2) return '+Damage, +Radius';
+        if (level === 3) return 'Longer Duration';
+        if (level === 4) return '+Damage, Faster Spin';
+        if (level === 5) return 'Massive Radius';
+        return 'Stats Increased';
+    }
+
+    update(delta, attackManager, enemies) {
+        const stats = this.getStats();
+        
+        if (!this.activeAttack || this.activeAttack.life <= 0) {
+            this.cooldownTimer -= delta;
+            
+            if (this.cooldownTimer <= 0) {
+                this.fire(attackManager, null, stats);
+                this.cooldownTimer = 5.0;
+            }
+        } else {
+            this.rotationSpeed += delta * 10;
+            this.activeAttack.rotation = { x: 0, y: this.rotationSpeed, z: 0 };
+            this.activeAttack.position.copy(this.owner.root.position).add(new THREE.Vector3(0, 0.5, 0));
+        }
+    }
+
+    fire(attackManager, target, stats) {
+        const geo = new THREE.TorusGeometry(stats.radius, 0.3, 8, 16);
+        geo.rotateX(Math.PI / 2);
+        const mat = new THREE.MeshStandardMaterial({ 
+            color: stats.color, 
+            emissive: '#ff4400',
+            transparent: true,
+            opacity: 0.7
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+
+        this.activeAttack = attackManager.addAttack({
+            mesh: mesh,
+            position: this.owner.root.position.clone().add(new THREE.Vector3(0, 0.5, 0)),
+            life: stats.duration,
+            damage: stats.damage,
+            owner: this.owner,
+            piercing: true,
+            isPersistent: true,
+            hitInterval: 0.2,
+            radius: stats.radius
+        });
+    }
+}

@@ -1,4 +1,4 @@
-import { Fireball, SpinningBlades, LightningNova, IceShard } from './Weapons.js';
+import { Fireball, SpinningBlades, LightningNova, IceShard, Whirlwind, SoulBolt, PoisonCloud, ChainLightning } from './Weapons.js';
 
 export class UpgradeManager {
     constructor() {
@@ -112,6 +112,54 @@ export class UpgradeManager {
                 upgradeCost: 8,
                 weaponClass: Fireball,
                 apply: (player) => this.applyWeapon(player, Fireball, 'fireball')
+            },
+            whirlwind: {
+                id: 'whirlwind',
+                name: 'Whirlwind',
+                description: 'Spinning area damage around you',
+                type: 'ability',
+                rarity: 'rare',
+                weight: 15,
+                cost: 18,
+                upgradeCost: 9,
+                weaponClass: Whirlwind,
+                apply: (player) => this.applyWeapon(player, Whirlwind, 'whirlwind')
+            },
+            soul_bolt: {
+                id: 'soul_bolt',
+                name: 'Soul Bolt',
+                description: 'Rapid homing projectiles',
+                type: 'ability',
+                rarity: 'rare',
+                weight: 15,
+                cost: 20,
+                upgradeCost: 10,
+                weaponClass: SoulBolt,
+                apply: (player) => this.applyWeapon(player, SoulBolt, 'soul_bolt')
+            },
+            poison_cloud: {
+                id: 'poison_cloud',
+                name: 'Poison Cloud',
+                description: 'Deploy toxic area denial',
+                type: 'ability',
+                rarity: 'rare',
+                weight: 15,
+                cost: 22,
+                upgradeCost: 11,
+                weaponClass: PoisonCloud,
+                apply: (player) => this.applyWeapon(player, PoisonCloud, 'poison_cloud')
+            },
+            chain_lightning: {
+                id: 'chain_lightning',
+                name: 'Chain Lightning',
+                description: 'Bolts that jump between enemies',
+                type: 'ability',
+                rarity: 'epic',
+                weight: 8,
+                cost: 30,
+                upgradeCost: 15,
+                weaponClass: ChainLightning,
+                apply: (player) => this.applyWeapon(player, ChainLightning, 'chain_lightning')
             }
         };
 

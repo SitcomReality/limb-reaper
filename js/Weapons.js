@@ -9,3 +9,7 @@ export { Fireball } from './weapons/Fireball.js';
 export { SpinningBlades } from './weapons/SpinningBlades.js';
 export { LightningNova } from './weapons/LightningNova.js';
 export { IceShard } from './weapons/IceShard.js';
+export { Whirlwind } from './weapons/Whirlwind.js';
+export { SoulBolt } from './weapons/SoulBolt.js';
+export { PoisonCloud } from './weapons/PoisonCloud.js';
+export { ChainLightning } from './weapons/ChainLightning.js';

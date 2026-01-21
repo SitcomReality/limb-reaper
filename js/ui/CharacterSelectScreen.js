@@ -13,8 +13,11 @@ export class CharacterSelectScreen {
         buttonContainer.className = 'char-grid';
 
         const characters = [
-            { id: 'brawler', name: 'Brawler', description: 'High damage, slow attacks, single target' },
-            { id: 'pyromancer', name: 'Pyromancer', description: 'Fast attacks, AoE and DoT focused' }
+            { id: 'slaughterer', name: 'Slaughterer', description: 'Brutal melee. Close-range dominance.' },
+            { id: 'inferno_witch', name: 'Inferno Witch', description: 'Relentless fire magic. Burns everything.' },
+            { id: 'frost_reaper', name: 'Frost Reaper', description: 'Freezing projectiles. Slows and shatters.' },
+            { id: 'berserker', name: 'Berserker', description: 'Rage-fueled attacks. Risk and reward.' },
+            { id: 'necromancer', name: 'Necromancer', description: 'Summons the dead. Overwhelming numbers.' }
         ];
 
         characters.forEach(char => {

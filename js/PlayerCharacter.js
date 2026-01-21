@@ -1,6 +1,6 @@
 import { Character } from './Character.js';
 import * as THREE from 'three';
-import { MeleePummel, Fireball } from './Weapons.js';
+import { MeleePummel, Fireball, IceShard, Whirlwind, SoulBolt } from './Weapons.js';
 
 // Head light tuning constants
 const HEAD_LIGHT_INTENSITY = 50;
@@ -67,8 +67,16 @@ export class PlayerCharacter extends Character {
     }
 
     initWeapons() {
-        const weaponClass = this.type === 'brawler' ? MeleePummel : Fireball;
-        this.addWeapon(weaponClass);
+        const weaponMap = {
+            slaughterer: MeleePummel,
+            inferno_witch: Fireball,
+            frost_reaper: IceShard,
+            berserker: Whirlwind,
+            necromancer: SoulBolt
+        };
+        
+        const WeaponClass = weaponMap[this.type] || Fireball;
+        this.addWeapon(WeaponClass);
     }
 
     addWeapon(WeaponClass) {
@@ -89,9 +97,9 @@ export class PlayerCharacter extends Character {
     }
 
     static CHARACTER_TYPES = {
-        brawler: {
-            name: 'Brawler',
-            description: 'High damage, heavy impact, resilient.',
+        slaughterer: {
+            name: 'Slaughterer',
+            description: 'Brutal melee combat. Close-range dominance.',
             appearance: {
                 skinColor: '#ffccaa',
                 shirtColor: '#8B4513',
@@ -115,19 +123,19 @@ export class PlayerCharacter extends Character {
                 walkStepHeight: 0.5
             },
             stats: {
-                maxHealth: 120,
-                damageMult: 1.2,
-                moveSpeed: 3.8,
-                attackSpeed: 0.9,
+                maxHealth: 150,
+                damageMult: 1.5,
+                moveSpeed: 4.2,
+                attackSpeed: 1.0,
                 range: 1.0,
-                knockback: 1.5,
-                critChance: 0.1,
-                critDamage: 2.2
+                knockback: 2.0,
+                critChance: 0.15,
+                critDamage: 2.5
             }
         },
-        pyromancer: {
-            name: 'Pyromancer',
-            description: 'Fast magic, explosive impacts, high range.',
+        inferno_witch: {
+            name: 'Inferno Witch',
+            description: 'Relentless fire magic. Burns everything.',
             appearance: {
                 skinColor: '#ffccaa',
                 shirtColor: '#ff4500',
@@ -152,13 +160,120 @@ export class PlayerCharacter extends Character {
             },
             stats: {
                 maxHealth: 80,
-                damageMult: 0.8,
-                moveSpeed: 4.5,
-                attackSpeed: 1.3,
-                range: 1.2,
-                aoeRadius: 1.4,
+                damageMult: 1.0,
+                moveSpeed: 4.0,
+                attackSpeed: 1.4,
+                range: 0.85,
+                aoeRadius: 1.3,
                 dotDamage: 1.5,
-                luck: 1.2
+                luck: 1.3
+            }
+        },
+        frost_reaper: {
+            name: 'Frost Reaper',
+            description: 'Freezing projectiles. Slows and shatters.',
+            appearance: {
+                skinColor: '#ccddff',
+                shirtColor: '#4488ff',
+                pantsColor: '#2244aa',
+                outlineColor: '#000000',
+                outlineThickness: 0.03,
+                headScale: 1.0,
+                torsoWidth: 0.95,
+                torsoHeight: 1.0,
+                limbWidth: 0.95,
+                limbLength: 1.05,
+                animationState: 'Idle',
+                walkSpeed: 5.0,
+                walkStride: 0.8,
+                walkArmSwing: 0.8,
+                walkHipBob: 0.1,
+                runSpeed: 10.0,
+                runStride: 1.2,
+                runArmSwing: 1.5,
+                runHipBob: 0.2,
+                walkStepHeight: 0.5
+            },
+            stats: {
+                maxHealth: 90,
+                damageMult: 0.9,
+                moveSpeed: 4.3,
+                attackSpeed: 1.5,
+                range: 1.1,
+                piercing: 1,
+                critChance: 0.12,
+                critDamage: 2.0
+            }
+        },
+        berserker: {
+            name: 'Berserker',
+            description: 'Rage-fueled attacks. Risk and reward.',
+            appearance: {
+                skinColor: '#ffccaa',
+                shirtColor: '#aa3333',
+                pantsColor: '#772222',
+                outlineColor: '#000000',
+                outlineThickness: 0.035,
+                headScale: 1.1,
+                torsoWidth: 1.25,
+                torsoHeight: 1.15,
+                limbWidth: 1.15,
+                limbLength: 1.05,
+                animationState: 'Idle',
+                walkSpeed: 5.0,
+                walkStride: 0.8,
+                walkArmSwing: 0.8,
+                walkHipBob: 0.1,
+                runSpeed: 11.0,
+                runStride: 1.3,
+                runArmSwing: 1.6,
+                runHipBob: 0.22,
+                walkStepHeight: 0.5
+            },
+            stats: {
+                maxHealth: 110,
+                damageMult: 1.3,
+                moveSpeed: 4.8,
+                attackSpeed: 1.1,
+                range: 1.0,
+                vampirism: 0.08,
+                critChance: 0.18,
+                critDamage: 2.8
+            }
+        },
+        necromancer: {
+            name: 'Necromancer',
+            description: 'Summons the dead. Overwhelming numbers.',
+            appearance: {
+                skinColor: '#aaaaaa',
+                shirtColor: '#2a2a2a',
+                pantsColor: '#1a1a1a',
+                outlineColor: '#000000',
+                outlineThickness: 0.03,
+                headScale: 1.05,
+                torsoWidth: 0.85,
+                torsoHeight: 1.05,
+                limbWidth: 0.85,
+                limbLength: 0.95,
+                animationState: 'Idle',
+                walkSpeed: 5.0,
+                walkStride: 0.8,
+                walkArmSwing: 0.8,
+                walkHipBob: 0.1,
+                runSpeed: 9.0,
+                runStride: 1.1,
+                runArmSwing: 1.4,
+                runHipBob: 0.18,
+                walkStepHeight: 0.5
+            },
+            stats: {
+                maxHealth: 70,
+                damageMult: 0.7,
+                moveSpeed: 3.8,
+                attackSpeed: 0.9,
+                range: 1.0,
+                quantity: 2,
+                luck: 1.1
             }
         }
     };

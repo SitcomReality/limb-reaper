@@ -31,24 +31,24 @@ export class MeleePummel extends Weapon {
 
     fire(attackManager, target, stats) {
         const pStats = this.owner.stats;
-        // Create a short-lived hitbox in front of player
-        const offset = new THREE.Vector3(0, 1, stats.range * 0.5).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.owner.root.rotation.y);
-        const pos = this.owner.root.position.clone().add(offset);
+        // Create a large hitbox centered on player that hits all around
+        const pos = this.owner.root.position.clone().add(new THREE.Vector3(0, 1, 0));
         
-        // Visuals scaled by player range
-        const geo = new THREE.BoxGeometry(stats.radius, 1, stats.radius);
-        const mat = new THREE.MeshStandardMaterial({ color: stats.color, transparent: true, opacity: 0.5 });
+        // Much larger radius to hit enemies around player easily
+        const radius = stats.radius * 2.5;
+        const geo = new THREE.SphereGeometry(radius, 8, 8);
+        const mat = new THREE.MeshStandardMaterial({ color: stats.color, transparent: true, opacity: 0.4 });
         const mesh = new THREE.Mesh(geo, mat);
         
         attackManager.addAttack({
             mesh: mesh,
             position: pos,
-            life: 0.2, // Very short life
+            life: 0.15,
             damage: stats.damage,
             owner: this.owner,
-            piercing: true, // Hits everything in the swing
+            piercing: true,
             isPersistent: false,
-            radius: stats.radius,
+            radius: radius,
             hitColor: '#ffffff',
             hitSound: 'impact_heavy'
         });
