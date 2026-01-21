@@ -261,7 +261,8 @@ export class GameManager {
             type: type
         };
 
-        const limb = new PhysicsLimb(this.scene, limbData.geometry, limbData.material, limbData.worldPosition, force, options);
+        // Pass current ShadowManager so limbs (especially collectible heads) register an instanced shadow
+        const limb = new PhysicsLimb(this.scene, limbData.geometry, limbData.material, limbData.worldPosition, force, options, this.shadowManager);
         this.limbs.push(limb);
     }
 
