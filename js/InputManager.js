@@ -166,8 +166,9 @@ export class InputManager {
     updateKeyboardMovement() {
         let x = 0;
         let y = 0;
-        if (this.keys['w']) y -= 1;
-        if (this.keys['s']) y += 1;
+        // Swap W/S so W produces a positive forward value (works with camera-relative mapping)
+        if (this.keys['w']) y += 1;
+        if (this.keys['s']) y -= 1;
         if (this.keys['a']) x -= 1;
         if (this.keys['d']) x += 1;
         
