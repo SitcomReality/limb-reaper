@@ -153,24 +153,29 @@ export class PlayerCharacter extends Character {
 
     updateMovement(delta, cameraAzimuth = 0) {
         if (this.moveDirection.length() > 0) {
-            // Input vector
+            // Input vector (x: left/right, y: forward/back where -1 = forward (W), +1 = back (S))
             const inputDir = this.moveDirection.clone().normalize();
-            
-            // Rotate input relative to camera azimuth
-            // cameraAzimuth is rotation around Y.
-            // We use the negative azimuth because the camera rotates CW, 
-            // so world movement needs to compensate CCW.
-            const angle = -cameraAzimuth;
-            const worldX = inputDir.x * Math.cos(angle) + inputDir.y * Math.sin(angle);
-            const worldZ = -inputDir.x * Math.sin(angle) + inputDir.y * Math.cos(angle);
-            
+
+            // Build camera-relative basis vectors
+            // Camera azimuth is rotation around Y; forward points where the camera faces
+            const forwardX = Math.sin(cameraAzimuth);
+            const forwardZ = Math.cos(cameraAzimuth);
+            // Right vector is perpendicular to forward (pointing to camera's right)
+            const rightX = Math.cos(cameraAzimuth);
+            const rightZ = -Math.sin(cameraAzimuth);
+
+            // Map input to world: right * input.x  + forward * (-input.y)
+            // Note: input.y is -1 for forward (W), so we invert it to move in forward direction
+            const worldX = rightX * inputDir.x + forwardX * (-inputDir.y);
+            const worldZ = rightZ * inputDir.x + forwardZ * (-inputDir.y);
+
             this.velocity.x = worldX * this.stats.moveSpeed;
             this.velocity.z = worldZ * this.stats.moveSpeed;
-            
+
             // Update position
             this.root.position.x += this.velocity.x * delta;
             this.root.position.z += this.velocity.z * delta;
-            
+
             // Rotate character to face movement direction
             this.targetRotation = Math.atan2(worldX, worldZ);
             this.root.rotation.y = THREE.MathUtils.lerp(
