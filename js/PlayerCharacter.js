@@ -20,8 +20,29 @@ export class PlayerCharacter extends Character {
         // Larger radius but sharper falloff (higher decay) to create an abrupt light-to-dark transition
         // Increase intensity and range so player light reaches farther and reads as brighter
         this.headLight = new THREE.PointLight(0xfff1e0, HEAD_LIGHT_INTENSITY, HEAD_LIGHT_DISTANCE, HEAD_LIGHT_DECAY);
+
+        // Enable shadow casting from the player's head light so scene objects (enemies, props) cast shadows
+        this.headLight.castShadow = true;
+
+        // Tuned shadow map size for decent quality without exploding memory
+        if (this.headLight.shadow && this.headLight.shadow.mapSize) {
+            this.headLight.shadow.mapSize.set(2048, 2048);
+        }
+
+        // Reduce common shadow acne and give a slightly softer edge
+        if (this.headLight.shadow) {
+            this.headLight.shadow.bias = -0.0005;
+            this.headLight.shadow.radius = 1.5;
+            // Ensure the shadow camera range covers the point light distance
+            if (this.headLight.shadow.camera) {
+                this.headLight.shadow.camera.near = 0.1;
+                this.headLight.shadow.camera.far = HEAD_LIGHT_DISTANCE;
+            }
+        }
+
         // Slight vertical offset so head geometry doesn't self-occlude the light
         this.headLight.position.set(0, 0.1, 0);
+
         // Add light to head group so it follows the head precisely
         if (this.head && this.head.group) {
             this.head.group.add(this.headLight);
