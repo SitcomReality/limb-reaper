@@ -79,6 +79,38 @@ export class GameManager {
     // --- Gameplay Flow ---
 
     startWave() {
+        // Clean up anything from the previous wave so nothing carries over
+        // Remove pending spawns and active enemies
+        this.spawnManager.clear();
+
+        // Remove active attacks and their meshes
+        if (this.attackManager && this.attackManager.attacks) {
+            for (const atk of this.attackManager.attacks) {
+                if (atk.mesh) this.scene.remove(atk.mesh);
+            }
+            this.attackManager.attacks = [];
+        }
+
+        // Dispose and remove any lingering limbs
+        for (let i = this.limbs.length - 1; i >= 0; i--) {
+            try {
+                this.limbs[i].dispose();
+            } catch (e) { /* ignore dispose errors */ }
+        }
+        this.limbs = [];
+
+        // Clear particle instances
+        if (this.particleManager && this.particleManager.particles) {
+            for (const p of this.particleManager.particles) {
+                if (p.mesh) {
+                    this.scene.remove(p.mesh);
+                    if (p.mesh.material) p.mesh.material.dispose();
+                }
+            }
+            this.particleManager.particles = [];
+        }
+
+        // Now start the new wave
         this.waveNumber++;
         this.waveStartTime = performance.now();
         this.waveTimer = this.waveDuration;
