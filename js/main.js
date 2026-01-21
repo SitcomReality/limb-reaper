@@ -38,7 +38,7 @@ scene.add(dirLight);
  // --- Ground (textured with repeating tiling grass) ---
  const planeGeo = new THREE.PlaneGeometry(100, 100);
  const textureLoader = new THREE.TextureLoader();
- const grassTex = textureLoader.load('/img/tiling_grass.jpg');
+ const grassTex = textureLoader.load('/img/texture_bluerock.jpg');
  grassTex.wrapS = THREE.RepeatWrapping;
  grassTex.wrapT = THREE.RepeatWrapping;
  // Repeat fairly densely so it looks tiled across the plane; renderer can handle large tiling via repeat
