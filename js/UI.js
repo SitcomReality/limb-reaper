@@ -83,6 +83,10 @@ export class UI {
     updateHeads(collected) { this.hud.updateHeads(collected); }
     updateTimer(time) { this.hud.updateTimer(time); }
 
+    // New convenience wrappers so external code can update HUD stats and weapon slots
+    updateStats(player) { this.hud.updateStats(player); }
+    updateWeapons(weapons) { this.hud.updateWeapons(weapons); }
+
     showDamage(amount, position, isPlayer, isCrit = false) {
         const text = Math.ceil(amount).toString();
         let className = isPlayer ? 'damage-player' : 'damage-enemy';
