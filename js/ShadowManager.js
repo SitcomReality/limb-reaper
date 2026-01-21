@@ -29,6 +29,9 @@ export class ShadowManager {
         this.instancedMesh = new THREE.InstancedMesh(shadowGeo, shadowMat, maxShadows);
         this.instancedMesh.renderOrder = 0;
         this.instancedMesh.count = 0;
+        // Disable frustum culling because Three.js culls the entire instanced mesh based on the origin
+        // rather than the individual instances, causing shadows to disappear at certain camera angles.
+        this.instancedMesh.frustumCulled = false;
         this.scene.add(this.instancedMesh);
         
         this.dummy = new THREE.Object3D();
