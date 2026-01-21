@@ -19,28 +19,8 @@ export class EnemyCharacter extends Character {
         this.root.position.y = -2;
         this.root.scale.set(0.1, 0.1, 0.1);
 
-        // Fake shadow setup - Cartoony trapezoid shadow
-        const shadowGeo = new THREE.PlaneGeometry(1, 1, 1, 1);
-        const posAttr = shadowGeo.attributes.position;
-        // Flare out the 'far' end of the shadow (vertices 0 and 1 in PlaneGeometry)
-        posAttr.setX(0, -1.8); // Top Left (far)
-        posAttr.setX(1, 1.8);  // Top Right (far)
-        posAttr.needsUpdate = true;
-
-        shadowGeo.translate(0, 0.5, 0); // Pivot at bottom center (near end)
-        shadowGeo.rotateX(-Math.PI / 2); // Lay flat
-        // Use a transparent black material that writes depth and renders at normal order
-        // so the fake shadow properly layers on top of the ground and is visible.
-        this.fakeShadow = new THREE.Mesh(shadowGeo, new THREE.MeshBasicMaterial({
-            color: 0x000000,
-            transparent: true,
-            opacity: 1.0,
-            side: THREE.DoubleSide,
-            depthWrite: true
-        }));
-        // Ensure normal render ordering so the plane blends with the ground rather than being skipped
-        this.fakeShadow.renderOrder = 0;
-        this.scene.add(this.fakeShadow);
+        // Shadow will be managed by ShadowManager
+        this.shadowId = null;
     }
 
     static ENEMY_TYPES = {
@@ -274,7 +254,7 @@ export class EnemyCharacter extends Character {
         return { isDead: false, severed: severed };
     }
 
-    updateEnemy(time, delta, playerPos) {
+    updateEnemy(time, delta, playerPos, shadowManager) {
         if (this.state === 'SPAWNING') {
             this.updateSpawning(delta);
         } else if (this.state === 'ACTIVE') {
@@ -290,38 +270,42 @@ export class EnemyCharacter extends Character {
 
         this.update(time, delta);
 
-        // Update fake shadow
-        if (this.fakeShadow) {
+        // Update shadow via ShadowManager
+        if (shadowManager) {
+            if (!this.shadowId) {
+                this.shadowId = shadowManager.addShadowCaster({ enemy: this });
+            }
+            
             if (this.state === 'ACTIVE' || this.state === 'SPAWNING') {
-                this.fakeShadow.visible = true;
-                this.fakeShadow.position.set(this.root.position.x, 0.005, this.root.position.z);
-                
-                // Vector away from player
                 const dx = this.root.position.x - playerPos.x;
                 const dz = this.root.position.z - playerPos.z;
-                // Flip direction by adding PI so shadows project away from the player
                 const angle = Math.atan2(dx, dz) + Math.PI;
-                this.fakeShadow.rotation.y = angle;
-
-                // Scale shadow based on enemy size and spawn progress
+                
                 const appearance = EnemyCharacter.ENEMY_TYPES[this.type].appearance;
                 const spawnProgress = this.state === 'SPAWNING' ? Math.min(this.spawnTimer / this.spawnDuration, 1) : 1;
                 
                 const shadowWidth = appearance.torsoWidth * 1.2 * spawnProgress;
                 const shadowLength = appearance.torsoHeight * 20.0 * spawnProgress;
-                this.fakeShadow.scale.set(shadowWidth, 1, shadowLength);
+                
+                shadowManager.updateShadow(
+                    this.shadowId,
+                    this.root.position,
+                    angle,
+                    shadowWidth,
+                    shadowLength,
+                    true
+                );
             } else {
-                this.fakeShadow.visible = false;
+                shadowManager.updateShadow(this.shadowId, this.root.position, 0, 1, 1, false);
             }
         }
     }
 
-    dispose() {
+    dispose(shadowManager) {
         this.scene.remove(this.root);
-        if (this.fakeShadow) {
-            this.scene.remove(this.fakeShadow);
-            this.fakeShadow.geometry.dispose();
-            this.fakeShadow.material.dispose();
+        if (this.shadowId !== null && shadowManager) {
+            shadowManager.removeShadowCaster(this.shadowId);
+            this.shadowId = null;
         }
     }
 }

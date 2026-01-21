@@ -52,16 +52,16 @@ export class SpawnManager {
         return this.enemies.filter(e => e.state !== 'DEAD');
     }
 
-    removeEnemy(enemy) {
+    removeEnemy(enemy, shadowManager) {
         const index = this.enemies.indexOf(enemy);
         if (index > -1) {
             this.enemies.splice(index, 1);
-            enemy.dispose();
+            enemy.dispose(shadowManager);
         }
     }
 
-    clear() {
-        this.enemies.forEach(enemy => enemy.dispose());
+    clear(shadowManager) {
+        this.enemies.forEach(enemy => enemy.dispose(shadowManager));
         this.enemies = [];
         this.spawnQueue = [];
     }

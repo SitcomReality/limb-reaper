@@ -5,6 +5,7 @@ import { AttackManager } from './AttackManager.js';
 import { ParticleManager } from './ParticleManager.js';
 import { PhysicsLimb } from './PhysicsLimb.js';
 import { UpgradeManager } from './UpgradeManager.js';
+import { ShadowManager } from './ShadowManager.js';
 
 export class GameManager {
     constructor(scene, audioManager, saveManager) {
@@ -24,6 +25,7 @@ export class GameManager {
         this.attackManager = new AttackManager(scene);
         this.particleManager = new ParticleManager(scene);
         this.upgradeManager = new UpgradeManager();
+        this.shadowManager = new ShadowManager(scene);
         this.limbs = [];
         this.headsCollected = 0; // Total currency
         this.waitingForNextWave = false;
@@ -128,6 +130,7 @@ export class GameManager {
         this.spawnManager.clear();
         this.attackManager.clear();
         this.particleManager.clear();
+        this.shadowManager.clear();
         
         // Properly dispose of all active limbs/heads
         this.limbs.forEach(limb => limb.dispose());
@@ -163,6 +166,7 @@ export class GameManager {
         this.setState('GAME_OVER');
         this.saveManager.deleteSave();
         this.spawnManager.clear();
+        this.shadowManager.clear();
     }
 
     // --- Updates ---
@@ -358,7 +362,7 @@ export class GameManager {
         });
 
         setTimeout(() => {
-            this.spawnManager.removeEnemy(enemy);
+            this.spawnManager.removeEnemy(enemy, this.shadowManager);
         }, 100);
     }
 
