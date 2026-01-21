@@ -57,6 +57,7 @@ export class ParticleManager {
         this.particles = [];
     }
 
+    update(delta) {
         for (let i = this.particles.length - 1; i >= 0; i--) {
             const p = this.particles[i];
             p.life -= delta;
