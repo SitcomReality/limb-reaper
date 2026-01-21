@@ -290,7 +290,8 @@ export class EnemyCharacter extends Character {
                 // Vector away from player
                 const dx = this.root.position.x - playerPos.x;
                 const dz = this.root.position.z - playerPos.z;
-                const angle = Math.atan2(dx, dz);
+                // Flip direction by adding PI so shadows project away from the player
+                const angle = Math.atan2(dx, dz) + Math.PI;
                 this.fakeShadow.rotation.y = angle;
 
                 // Scale shadow based on enemy size and spawn progress
