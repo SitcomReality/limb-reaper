@@ -278,11 +278,16 @@ function animate() {
                     edgeX = Math.max(-1 + padding, Math.min(1 - padding, edgeX));
                     edgeY = Math.max(-1 + padding, Math.min(1 - padding, edgeY));
 
+                    // For boss heads, ensure we supply a stable lifePercent (boss heads have infinite life)
+                    const lifePercent = (limb.limbType === 'boss_head') 
+                        ? 1.0 
+                        : Math.max(0, limb.life / limb.maxLife);
+
                     offscreenHeads.push({
                         x: edgeX,
                         y: edgeY,
                         angle: -angle + Math.PI, // Offset to point outwards
-                        lifePercent: Math.max(0, limb.life / limb.maxLife),
+                        lifePercent: lifePercent,
                         isBoss: limb.limbType === 'boss_head'
                     });
                 }
