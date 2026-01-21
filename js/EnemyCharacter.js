@@ -298,16 +298,18 @@ export class EnemyCharacter extends Character {
                 const appearance = EnemyCharacter.ENEMY_TYPES[this.type].appearance;
                 const spawnProgress = this.state === 'SPAWNING' ? Math.min(this.spawnTimer / this.spawnDuration, 1) : 1;
                 
-                // Exaggerate perspective: make shadows much longer and flare wider further from the enemy.
-                // Base length is boosted; also scale length with distance from player to accentuate perspective.
-                const baseLength = appearance.torsoHeight * 6.0 * spawnProgress; // much longer base
+                // Even longer shadows: base length multiplied by 10x
+                const baseLength = appearance.torsoHeight * 10.0 * spawnProgress;
                 const distance = Math.hypot(dx, dz);
-                const distFactor = THREE.MathUtils.clamp(distance / 5.0, 0, 3); // increases with distance but clamped
-                const shadowLength = baseLength * (1 + distFactor * 0.6); // lengthens with distance
+                // Closer enemies get a stronger taper: distance factor now 0-1 range with sharper falloff
+                const distFactor = THREE.MathUtils.clamp(distance / 8.0, 0, 1);
+                // Length increases with distance but with a steeper curve
+                const shadowLength = baseLength * (1 + distFactor * 0.8);
 
-                // Width should flare outward as shadow gets longer so it broadens further away
-                const baseWidth = appearance.torsoWidth * 1.4 * spawnProgress;
-                const flareAmount = 1 + (shadowLength * 0.08); // small multiplier based on length
+                // Tapered width: narrow at the enemy, flaring out further away
+                const baseWidth = appearance.torsoWidth * 0.8 * spawnProgress; // start narrower
+                // Flare increases with distance; use a power curve so close enemies stay thin
+                const flareAmount = 1 + Math.pow(distFactor, 1.5) * 0.6;
                 const shadowWidth = baseWidth * flareAmount;
 
                 this.fakeShadow.scale.set(shadowWidth, 1, shadowLength);
