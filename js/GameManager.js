@@ -29,6 +29,9 @@ export class GameManager {
         this.waitingForNextWave = false;
         this.waveTimer = 0;
         this.waveDuration = 90;
+        this.elapsedWaveTime = 0;
+        this.isBossWave = false;
+        this.bossTimeFrozen = false;
     }
 
     setState(newState) {
@@ -82,6 +85,9 @@ export class GameManager {
         this.waveNumber++;
         this.waveStartTime = performance.now();
         this.waveTimer = this.waveDuration;
+        this.elapsedWaveTime = 0;
+        this.isBossWave = this.waveNumber % 3 === 0;
+        this.bossTimeFrozen = false;
         
         const waveConfig = this.waveManager.startWave(this.waveNumber);
 
@@ -151,9 +157,20 @@ export class GameManager {
     update(delta, player, time) {
         if (this.state !== 'PLAYING') return;
         
-        // Update Wave Timer
-        this.waveTimer -= delta;
-        if (this.waveTimer <= 0) {
+        // Track elapsed wave time
+        this.elapsedWaveTime += delta;
+
+        // For non-boss waves, timer counts down and ends the wave
+        if (!this.isBossWave || !this.bossTimeFrozen) {
+            this.waveTimer -= delta;
+        }
+
+        // On boss waves, freeze the timer once the main boss should have spawned (60s)
+        if (this.isBossWave && !this.bossTimeFrozen && this.elapsedWaveTime >= 60) {
+            this.bossTimeFrozen = true;
+        }
+
+        if (!this.isBossWave && this.waveTimer <= 0) {
             this.waveTimer = 0;
             this.completeWave(player);
             return;
@@ -199,6 +216,9 @@ export class GameManager {
         if (limb.limbType === 'boss_head') {
             this.headsCollected += 10;
             this.audioManager.playSound('hit', 0.1); // Pitch down for heavy item
+
+            // Main boss head ends the wave and triggers the shop
+            this.waitingForNextWave = true;
             this.triggerShop();
         } else {
             this.headsCollected++;
@@ -296,6 +316,12 @@ export class GameManager {
 
     onEnemyKilled(enemy) {
         this.killCount++;
+
+        // When the main boss dies, stop any future spawns this wave
+        if (enemy.type === 'boss') {
+            this.spawnManager.stopSpawning();
+        }
+
         this.audioManager.playSound('explode', 0.3);
         this.particleManager.spawnBlood(enemy.root.position.clone().add(new THREE.Vector3(0, 0.5, 0)), 15);
         

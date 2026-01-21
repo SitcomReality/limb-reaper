@@ -65,4 +65,8 @@ export class SpawnManager {
         this.enemies = [];
         this.spawnQueue = [];
     }
+
+    stopSpawning() {
+        this.spawnQueue = [];
+    }
 }

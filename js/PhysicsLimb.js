@@ -53,6 +53,12 @@ export class PhysicsLimb {
         
         this.life = this.isCollectible ? 15.0 : 5.0;
         this.maxLife = this.life;
+
+        // Main boss heads should never expire
+        if (this.limbType === 'boss_head') {
+            this.life = Infinity;
+            this.maxLife = Infinity;
+        }
         this.isCollected = false;
         this.collectProgress = 0;
         this.scene.add(this.mesh);
@@ -72,8 +78,10 @@ export class PhysicsLimb {
             return this.collectProgress < 1.0;
         }
 
-        // Decrease lifetime for all limbs
-        this.life -= delta;
+        // Decrease lifetime for normal limbs and non-boss heads
+        if (this.limbType !== 'boss_head') {
+            this.life -= delta;
+        }
         const lifeRatio = this.life / this.maxLife;
         
         // Expiration visual feedback for heads
@@ -88,8 +96,8 @@ export class PhysicsLimb {
             const lifePercent = Math.max(0, this.life / this.maxLife);
             this.shadowInner.scale.setScalar(lifePercent);
             
-            // Blink when low on time
-            if (this.life < 5.0) {
+            // Blink when low on time (but boss heads never blink or expire)
+            if (this.limbType !== 'boss_head' && this.life < 5.0) {
                 const blinkSpeed = this.life < 2.0 ? 25 : 12;
                 const opacity = (Math.sin(Date.now() * 0.001 * blinkSpeed) * 0.4 + 0.6);
                 const color = this.limbType === 'boss_head' ? 0xffaa00 : 0xff3333;

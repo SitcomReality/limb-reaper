@@ -12,6 +12,7 @@ export class WaveManager {
         const enemies = [];
         const isBossWave = waveNumber % 3 === 0;
         const duration = 90;
+        const bossDelay = 60;
         
         // Calculate spawn rate based on wave number
         // Start slower, get faster
@@ -35,8 +36,8 @@ export class WaveManager {
                 currentInterval = baseInterval * 1.2; // Cooldown
             }
 
-            // If boss is active (30s+ on boss wave), reduce trash spawns
-            if (isBossWave && currentTime >= 30 && currentTime < 60) {
+            // If boss is active (after main boss arrival on boss wave), reduce trash spawns
+            if (isBossWave && currentTime >= bossDelay && currentTime < duration) {
                 currentInterval *= 2.0;
             }
 
@@ -54,10 +55,19 @@ export class WaveManager {
         // Add Boss on boss waves
         if (isBossWave) {
             const numBosses = 1 + Math.floor((waveNumber - 3) / 6);
-            for(let i=0; i<numBosses; i++) {
+
+            // Main boss at 60s
+            enemies.push({
+                type: 'boss',
+                delay: bossDelay
+            });
+
+            // Any additional bosses become weaker mini-bosses that arrive slightly earlier
+            for (let i = 1; i < numBosses; i++) {
+                const miniDelay = Math.max(10, bossDelay - 10 - (i - 1) * 5);
                 enemies.push({
-                    type: 'boss',
-                    delay: 30 + (i * 5) // Stagger if multiple
+                    type: 'boss_mini',
+                    delay: miniDelay
                 });
             }
         }

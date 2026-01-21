@@ -156,6 +156,40 @@ export class EnemyCharacter extends Character {
                 worth: 100
             },
             spawnDuration: 2.0
+        },
+        boss_mini: {
+            name: 'Mini-Boss',
+            appearance: {
+                skinColor: '#ffdd77',
+                shirtColor: '#bb5500',
+                pantsColor: '#884400',
+                outlineColor: '#000000',
+                outlineThickness: 0.045,
+                headScale: 1.3,
+                torsoWidth: 1.4,
+                torsoHeight: 1.3,
+                limbWidth: 1.3,
+                limbLength: 1.1,
+                animationState: 'Idle',
+                walkSpeed: 5.0,
+                walkStride: 0.8,
+                walkArmSwing: 0.8,
+                walkHipBob: 0.1,
+                runSpeed: 9.5,
+                runStride: 1.05,
+                runArmSwing: 1.3,
+                runHipBob: 0.18,
+                walkStepHeight: 0.5
+            },
+            stats: {
+                maxHealth: 120,
+                damage: 20,
+                moveSpeed: 2.3,
+                attackSpeed: 0.9,
+                attackRange: 1.8,
+                worth: 60
+            },
+            spawnDuration: 1.5
         }
     };
 
