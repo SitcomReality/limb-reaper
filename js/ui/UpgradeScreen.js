@@ -14,14 +14,21 @@ export class UpgradeScreen {
         parent.appendChild(this.element);
     }
 
-    show(upgrades, isBossWave) {
+    show(upgrades, isBossWave, headsAvailable = 0) {
         this.element.style.display = 'flex';
-        this.title.textContent = isBossWave ? 'Choose an Ability!' : 'Choose an Upgrade';
+        this.title.textContent = isBossWave ? `Shop - Heads: ${headsAvailable}` : `Upgrade - Heads: ${headsAvailable}`;
         this.container.innerHTML = '';
         
         upgrades.forEach(upgrade => {
+            const canAfford = headsAvailable >= upgrade.actualCost;
+            
             const card = document.createElement('button');
             card.classList.add('upgrade-card', upgrade.type);
+            if (!canAfford) {
+                card.classList.add('unaffordable');
+                card.disabled = true;
+            }
+            
             if (upgrade.rarity) {
                 card.setAttribute('rarity', upgrade.rarity);
                 if (upgrade.rarityColor) {
@@ -29,13 +36,19 @@ export class UpgradeScreen {
                 }
             }
             
+            const rarity = document.createElement('div');
+            rarity.textContent = upgrade.rarity ? upgrade.rarity.toUpperCase() : '';
+            rarity.className = 'upgrade-rarity';
+            
             const name = document.createElement('div');
             name.textContent = upgrade.name;
             name.className = 'upgrade-name';
             
-            const rarity = document.createElement('div');
-            rarity.textContent = upgrade.rarity.toUpperCase();
-            rarity.className = 'upgrade-rarity';
+            const cost = document.createElement('div');
+            cost.className = 'upgrade-cost';
+            const costText = upgrade.isUpgrade ? `Upgrade: ${upgrade.actualCost} heads` : `Cost: ${upgrade.actualCost} heads`;
+            cost.textContent = costText;
+            cost.style.cssText = 'font-weight: bold; margin: 8px 0; color: ' + (canAfford ? '#4CAF50' : '#ff4444');
             
             const desc = document.createElement('div');
             desc.textContent = upgrade.description;
@@ -43,8 +56,13 @@ export class UpgradeScreen {
             
             card.appendChild(rarity);
             card.appendChild(name);
+            card.appendChild(cost);
             card.appendChild(desc);
-            card.onclick = () => this.onUpgradeSelect?.(upgrade.id);
+            
+            if (canAfford) {
+                card.onclick = () => this.onUpgradeSelect?.(upgrade.id);
+            }
+            
             this.container.appendChild(card);
         });
     }

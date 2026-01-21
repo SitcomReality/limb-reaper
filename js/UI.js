@@ -66,9 +66,9 @@ export class UI {
         this.hud.show();
     }
 
-    showUpgrades(upgrades, isBossWave) {
+    showUpgrades(upgrades, isBossWave, headsAvailable) {
         this.hideAll();
-        this.upgradeScreen.show(upgrades, isBossWave);
+        this.upgradeScreen.show(upgrades, isBossWave, headsAvailable);
     }
 
     showGameOver(stats) {

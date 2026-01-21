@@ -141,11 +141,32 @@ export class GameManager {
         
         // Show stat upgrades (not abilities)
         this.setState('UPGRADING');
-        const upgrades = this.upgradeManager.getRandomUpgrades(3, false, player);
-        this.onShowUpgrades?.(upgrades, false);
+        const upgrades = this.upgradeManager.getRandomUpgrades(3, false, player, this.headsCollected);
+        this.onShowUpgrades?.(upgrades, false, this.headsCollected);
     }
     
     selectUpgrade(upgradeId, player) {
+        const upgrade = this.upgradeManager.availableUpgrades[upgradeId];
+        if (!upgrade) return null;
+        
+        // Calculate actual cost
+        let cost = upgrade.cost || 0;
+        if (upgrade.type === 'ability') {
+            const existing = player.getWeapon(upgrade.id);
+            if (existing) {
+                cost = upgrade.upgradeCost || Math.ceil(upgrade.cost * 0.5);
+            }
+        }
+        
+        // Check affordability
+        if (this.headsCollected < cost) {
+            this.audioManager.playSound('hit', 0.05); // Error sound
+            return null;
+        }
+        
+        // Deduct cost
+        this.headsCollected -= cost;
+        
         const result = this.upgradeManager.applyUpgrade(player, upgradeId);
         
         this.audioManager.playSound('level_up');
@@ -245,8 +266,8 @@ export class GameManager {
 
     triggerShop() {
         this.setState('UPGRADING');
-        const upgrades = this.upgradeManager.getRandomUpgrades(3, true, window.playerRef);
-        this.onShowUpgrades?.(upgrades, true);
+        const upgrades = this.upgradeManager.getRandomUpgrades(3, true, window.playerRef, this.headsCollected);
+        this.onShowUpgrades?.(upgrades, true, this.headsCollected);
     }
     
     spawnLimb(limbData, isCollectible = false, type = 'basic') {

@@ -27,8 +27,20 @@
 .upgrade-card.stat .upgrade-rarity { font-weight: bold; }
 .upgrade-card.ability { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
 
-.upgrade-card .upgrade-name { font-size: 1.4em; font-weight: bold; margin-bottom: 15px; }
+.upgrade-card.unaffordable {
+  opacity: 0.5;
+  cursor: not-allowed;
+  filter: grayscale(0.6);
+}
+
+.upgrade-card.unaffordable:hover {
+  transform: none;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+}
+
+.upgrade-card .upgrade-name { font-size: 1.4em; font-weight: bold; margin-bottom: 8px; }
 .upgrade-card .upgrade-rarity { font-size: 0.7em; opacity: 0.7; margin-bottom: 10px; letter-spacing: 1px; }
+.upgrade-card .upgrade-cost { font-size: 1.1em; margin: 8px 0; }
 .upgrade-card .upgrade-desc { font-size: 1em; line-height: 1.4; opacity: 0.9; }
 
 /* Character select button hover handled by transition in button */

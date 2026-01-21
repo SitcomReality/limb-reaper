@@ -150,8 +150,8 @@ ui.onCharacterSelect = (characterType) => {
     ui.updateWave(gameManager.waveNumber);
 };
 
-gameManager.onShowUpgrades = (upgrades, isBossWave) => {
-    ui.showUpgrades(upgrades, isBossWave);
+gameManager.onShowUpgrades = (upgrades, isBossWave, headsAvailable) => {
+    ui.showUpgrades(upgrades, isBossWave, headsAvailable);
 };
 
 ui.onUpgradeSelect = (upgradeId) => {

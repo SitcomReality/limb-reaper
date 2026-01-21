@@ -52,6 +52,7 @@ export class UpgradeManager {
                     rarity: rarity.name,
                     rarityColor: rarity.color,
                     weight: rarity.weight,
+                    cost: Math.round(5 * rarity.multiplier),
                     apply: (player) => {
                         player.stats[def.key] += increase;
                         if (def.key === 'maxHealth') player.currentHealth += increase;
@@ -71,6 +72,8 @@ export class UpgradeManager {
                 type: 'ability',
                 rarity: 'rare',
                 weight: 15,
+                cost: 20,
+                upgradeCost: 10,
                 weaponClass: SpinningBlades,
                 apply: (player) => this.applyWeapon(player, SpinningBlades, 'spinning_blades')
             },
@@ -81,6 +84,8 @@ export class UpgradeManager {
                 type: 'ability',
                 rarity: 'rare',
                 weight: 15,
+                cost: 25,
+                upgradeCost: 12,
                 weaponClass: LightningNova,
                 apply: (player) => this.applyWeapon(player, LightningNova, 'lightning_nova')
             },
@@ -91,6 +96,8 @@ export class UpgradeManager {
                 type: 'ability',
                 rarity: 'rare',
                 weight: 15,
+                cost: 15,
+                upgradeCost: 8,
                 weaponClass: IceShard,
                 apply: (player) => this.applyWeapon(player, IceShard, 'ice_shard')
             },
@@ -101,6 +108,8 @@ export class UpgradeManager {
                 type: 'ability',
                 rarity: 'rare',
                 weight: 15,
+                cost: 15,
+                upgradeCost: 8,
                 weaponClass: Fireball,
                 apply: (player) => this.applyWeapon(player, Fireball, 'fireball')
             }
@@ -125,7 +134,7 @@ export class UpgradeManager {
         }
     }
 
-    getRandomUpgrades(count = 3, isBossWave = false, player = null) {
+    getRandomUpgrades(count = 3, isBossWave = false, player = null, headsAvailable = 0) {
         const pool = Object.values(this.availableUpgrades);
         const filtered = isBossWave 
             ? pool.filter(u => u && u.type === 'ability')
@@ -136,10 +145,20 @@ export class UpgradeManager {
 
         const luck = player ? (player.stats.luck || 1.0) : 1.0;
         
-        while (selected.length < count && selected.length < filtered.length) {
+        // Calculate actual costs for weapons based on whether player owns them
+        const processedPool = filtered.map(u => {
+            if (u.type === 'ability') {
+                const existing = player ? player.getWeapon(u.id) : null;
+                const actualCost = existing ? (u.upgradeCost || Math.ceil(u.cost * 0.5)) : u.cost;
+                return { ...u, actualCost, isUpgrade: !!existing };
+            }
+            return { ...u, actualCost: u.cost, isUpgrade: false };
+        });
+        
+        while (selected.length < count && selected.length < processedPool.length) {
             // Weighted selection for rarities (with safe defaults)
             let totalWeight = 0;
-            const weightEntries = filtered.map(u => {
+            const weightEntries = processedPool.map(u => {
                 const baseWeight = (typeof u.weight === 'number') ? u.weight : 10;
                 let w = baseWeight;
 
@@ -157,8 +176,8 @@ export class UpgradeManager {
             let upgrade = null;
             if (totalWeight <= 0 || weightEntries.length === 0) {
                 // pick first unused or any
-                const fallback = filtered.find(u => u && !used.has(u.id));
-                upgrade = fallback || filtered[0];
+                const fallback = processedPool.find(u => u && !used.has(u.id));
+                upgrade = fallback || processedPool[0];
             } else {
                 const rnd = Math.random() * totalWeight;
                 const found = weightEntries.find(entry => rnd <= entry.cumulative);
@@ -167,7 +186,7 @@ export class UpgradeManager {
 
             // If weighted selection failed, pick a random unused item as fallback
             if (!upgrade) {
-                const remaining = filtered.filter(u => u && !used.has(u.id));
+                const remaining = processedPool.filter(u => u && !used.has(u.id));
                 if (remaining.length === 0) break;
                 upgrade = remaining[Math.floor(Math.random() * remaining.length)];
             }
