@@ -93,7 +93,7 @@ export class BalanceTool {
             </div>
             <div style="margin-top: 20px;">
                 <h2>📋 Export Data</h2>
-                <button onclick="navigator.clipboard.writeText(JSON.stringify(${JSON.stringify(this.exportData(player, gameManager))}, null, 2))" 
+                <button id="copy-balance-json" 
                         style="padding: 10px 20px; background: #0066ff; border: none; color: white; cursor: pointer;">
                     Copy JSON to Clipboard
                 </button>
@@ -101,6 +101,24 @@ export class BalanceTool {
         `;
 
         this.contentArea.innerHTML = html;
+
+        // Attach clipboard handler safely (avoid embedding large JSON into inline HTML)
+        const btn = document.getElementById('copy-balance-json');
+        if (btn) {
+            btn.addEventListener('click', () => {
+                try {
+                    const data = this.exportData(player, gameManager);
+                    const json = JSON.stringify(data, null, 2);
+                    navigator.clipboard.writeText(json).catch((err) => {
+                        console.error('Clipboard write failed', err);
+                        alert('Failed to copy to clipboard.');
+                    });
+                } catch (err) {
+                    console.error('Failed to prepare export JSON', err);
+                    alert('Failed to prepare JSON for copy.');
+                }
+            });
+        }
     }
 
     renderCharacterStats(player) {
