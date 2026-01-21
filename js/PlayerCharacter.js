@@ -13,7 +13,8 @@ export class PlayerCharacter extends Character {
         // Uses a warm slightly dim light with limited radius/falloff to create eerie darkness outside range
         // Stronger localized light on player head for eerie darkness outside radius
         // Larger radius but sharper falloff (higher decay) to create an abrupt light-to-dark transition
-        this.headLight = new THREE.PointLight(0xfff1e0, 2.6, 100, 4.0);
+        // Increase intensity and range so player light reaches farther and reads as brighter
+        this.headLight = new THREE.PointLight(0xfff1e0, 4.5, 200, 4.0);
         // Slight vertical offset so head geometry doesn't self-occlude the light
         this.headLight.position.set(0, 0.1, 0);
         // Add light to head group so it follows the head precisely
