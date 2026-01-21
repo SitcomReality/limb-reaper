@@ -35,19 +35,25 @@ dirLight.shadow.camera.top = 20;
 dirLight.shadow.camera.bottom = -20;
 scene.add(dirLight);
 
-// --- Ground ---
-const planeGeo = new THREE.PlaneGeometry(100, 100);
-const planeMat = new THREE.MeshStandardMaterial({ color: '#2a2a2a' });
-const plane = new THREE.Mesh(planeGeo, planeMat);
-plane.rotation.x = -Math.PI / 2;
-plane.receiveShadow = true;
-scene.add(plane);
+ // --- Ground (textured with repeating tiling grass) ---
+ const planeGeo = new THREE.PlaneGeometry(100, 100);
+ const textureLoader = new THREE.TextureLoader();
+ const grassTex = textureLoader.load('/img/tiling_grass.jpg');
+ grassTex.wrapS = THREE.RepeatWrapping;
+ grassTex.wrapT = THREE.RepeatWrapping;
+ // Repeat fairly densely so it looks tiled across the plane; renderer can handle large tiling via repeat
+ grassTex.repeat.set(50, 50);
+ grassTex.anisotropy = 4;
 
-// Grid helper
-const grid = new THREE.GridHelper(100, 100, 0x444444, 0x333333);
-grid.material.opacity = 0.5;
-grid.material.transparent = true;
-scene.add(grid);
+ const planeMat = new THREE.MeshStandardMaterial({
+     map: grassTex,
+     roughness: 1.0,
+     metalness: 0.0
+ });
+ const plane = new THREE.Mesh(planeGeo, planeMat);
+ plane.rotation.x = -Math.PI / 2;
+ plane.receiveShadow = true;
+ scene.add(plane);
 
 // Add some environment markers for better movement reference
 const markerGeo = new THREE.BoxGeometry(0.5, 0.2, 0.5);

@@ -88,6 +88,19 @@ export class GameManager {
         this.elapsedWaveTime = 0;
         this.isBossWave = this.waveNumber % 3 === 0;
         this.bossTimeFrozen = false;
+
+        // Ensure player is centered at 0,0 at the beginning of each wave if present
+        if (window.playerRef && window.playerRef.root) {
+            window.playerRef.root.position.set(0, 0, 0);
+            if (window.playerRef.velocity && typeof window.playerRef.velocity.set === 'function') {
+                window.playerRef.velocity.set(0, 0, 0);
+            }
+            // Reset rotation/targetRotation so facing is stable
+            if (typeof window.playerRef.targetRotation !== 'undefined') {
+                window.playerRef.targetRotation = 0;
+                window.playerRef.root.rotation.y = 0;
+            }
+        }
         
         const waveConfig = this.waveManager.startWave(this.waveNumber);
 
