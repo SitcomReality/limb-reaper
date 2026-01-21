@@ -25,10 +25,10 @@ export class EnemyCharacter extends Character {
         shadowGeo.rotateX(-Math.PI / 2); // Lay flat
         this.fakeShadow = new THREE.Mesh(shadowGeo, new THREE.MeshBasicMaterial({
             color: 0x000000,
-            transparent: true,
-            opacity: 0.25,
+            transparent: false, // fully opaque
+            opacity: 1.0,
             side: THREE.DoubleSide,
-            depthWrite: false // Avoid z-fighting issues
+            depthWrite: true // allow proper occlusion
         }));
         this.fakeShadow.renderOrder = -1; // Render behind most things
         this.scene.add(this.fakeShadow);
@@ -298,8 +298,18 @@ export class EnemyCharacter extends Character {
                 const appearance = EnemyCharacter.ENEMY_TYPES[this.type].appearance;
                 const spawnProgress = this.state === 'SPAWNING' ? Math.min(this.spawnTimer / this.spawnDuration, 1) : 1;
                 
-                const shadowWidth = appearance.torsoWidth * 1.2 * spawnProgress;
-                const shadowLength = appearance.torsoHeight * 2.5 * spawnProgress;
+                // Exaggerate perspective: make shadows much longer and flare wider further from the enemy.
+                // Base length is boosted; also scale length with distance from player to accentuate perspective.
+                const baseLength = appearance.torsoHeight * 6.0 * spawnProgress; // much longer base
+                const distance = Math.hypot(dx, dz);
+                const distFactor = THREE.MathUtils.clamp(distance / 5.0, 0, 3); // increases with distance but clamped
+                const shadowLength = baseLength * (1 + distFactor * 0.6); // lengthens with distance
+
+                // Width should flare outward as shadow gets longer so it broadens further away
+                const baseWidth = appearance.torsoWidth * 1.4 * spawnProgress;
+                const flareAmount = 1 + (shadowLength * 0.08); // small multiplier based on length
+                const shadowWidth = baseWidth * flareAmount;
+
                 this.fakeShadow.scale.set(shadowWidth, 1, shadowLength);
             } else {
                 this.fakeShadow.visible = false;
