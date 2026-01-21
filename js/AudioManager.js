@@ -6,6 +6,27 @@ export class AudioManager {
         this.muted = false;
         this.initialized = false;
         
+        // Create audio graph
+        this.masterGain = this.ctx.createGain();
+        this.compressor = this.ctx.createDynamicsCompressor();
+        
+        // Limiter settings to prevent clipping (grinding noise)
+        this.compressor.threshold.setValueAtTime(-12, this.ctx.currentTime);
+        this.compressor.knee.setValueAtTime(30, this.ctx.currentTime);
+        this.compressor.ratio.setValueAtTime(12, this.ctx.currentTime);
+        this.compressor.attack.setValueAtTime(0, this.ctx.currentTime);
+        this.compressor.release.setValueAtTime(0.2, this.ctx.currentTime);
+        
+        this.masterGain.connect(this.compressor);
+        this.compressor.connect(this.ctx.destination);
+        this.masterGain.gain.value = this.volume;
+
+        // Voice management
+        this.activeVoices = 0;
+        this.maxVoices = 32;
+        this.lastPlayTimes = {};
+        this.throttleTime = 0.04; // 40ms minimum between same sound
+
         // Resume context on first interaction
         const resume = () => {
             if (this.ctx.state === 'suspended') {
@@ -50,6 +71,21 @@ export class AudioManager {
     playSound(name, pitchVariance = 0.1) {
         if (this.muted || !this.buffers[name]) return;
         
+        // Ensure context is running
+        if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+
+        // Voice limiting
+        if (this.activeVoices >= this.maxVoices) return;
+
+        // Throttling: prevent same sound from spamming per frame
+        const now = this.ctx.currentTime;
+        if (this.lastPlayTimes[name] && now - this.lastPlayTimes[name] < this.throttleTime) {
+            return;
+        }
+        this.lastPlayTimes[name] = now;
+
         const source = this.ctx.createBufferSource();
         source.buffer = this.buffers[name];
         
@@ -59,19 +95,34 @@ export class AudioManager {
         }
         
         const gainNode = this.ctx.createGain();
-        gainNode.gain.value = this.volume;
+        gainNode.gain.value = 1.0; 
         
         source.connect(gainNode);
-        gainNode.connect(this.ctx.destination);
+        gainNode.connect(this.masterGain);
+        
+        this.activeVoices++;
+        source.onended = () => {
+            // Explicitly disconnect to help GC and prevent node leakage
+            gainNode.disconnect();
+            source.disconnect();
+            this.activeVoices--;
+        };
+
         source.start(0);
     }
 
     setVolume(value) {
         this.volume = Math.max(0, Math.min(1, value));
+        if (this.masterGain) {
+            this.masterGain.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.1);
+        }
     }
 
     toggleMute() {
         this.muted = !this.muted;
+        if (this.masterGain) {
+            this.masterGain.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.1);
+        }
         return this.muted;
     }
 }
