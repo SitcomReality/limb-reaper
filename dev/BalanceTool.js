@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { EnemyCharacter } from '../js/EnemyCharacter.js';
 
 export class BalanceTool {
     constructor() {
@@ -321,17 +322,53 @@ export class BalanceTool {
     }
 
     exportData(player, gameManager) {
+        // Collect a rich dataset that defines the "rules" of the current game balance
+        // as well as the specific player state.
         return {
-            character: player.type,
-            wave: gameManager ? gameManager.waveNumber : 0,
-            stats: player.stats,
-            weapons: player.weapons.map(w => ({
-                id: w.id,
-                name: w.name,
-                level: w.level,
-                stats: w.getStats()
-            })),
-            timestamp: new Date().toISOString()
+            context: {
+                timestamp: new Date().toISOString(),
+                wave: gameManager ? gameManager.waveNumber : 0,
+                enemyScalingFormula: "Health = Base * (1 + (wave - 1) * 0.2)",
+                headsCollected: gameManager ? gameManager.headsCollected : 0,
+                killCount: gameManager ? gameManager.killCount : 0
+            },
+            player: {
+                type: player.type,
+                stats: player.stats,
+                weapons: player.weapons.map(w => ({
+                    id: w.id,
+                    name: w.name,
+                    level: w.level,
+                    type: w.type,
+                    currentEffectiveStats: w.getStats()
+                })),
+                upgradeHistory: gameManager && gameManager.upgradeManager ? gameManager.upgradeManager.appliedUpgrades : []
+            },
+            definitions: {
+                enemies: EnemyCharacter.ENEMY_TYPES,
+                upgradePool: gameManager && gameManager.upgradeManager ? 
+                    Object.values(gameManager.upgradeManager.availableUpgrades).map(u => ({
+                        id: u.id,
+                        name: u.name,
+                        type: u.type,
+                        rarity: u.rarity,
+                        weight: u.weight,
+                        baseCost: u.cost
+                    })) : []
+            },
+            dpsAnalysis: {
+                calculatedTotalDPS: this.calculateTotalDPS(player),
+                ttkProjections: ['basic', 'fast', 'tank', 'boss'].map(type => {
+                    const cfg = this.getEnemyConfig(type);
+                    const wave = gameManager ? gameManager.waveNumber : 1;
+                    const health = cfg.maxHealth * (1 + (wave - 1) * 0.2);
+                    return {
+                        enemy: type,
+                        projectedHealth: health,
+                        ttkSeconds: health / this.calculateTotalDPS(player)
+                    };
+                })
+            }
         };
     }
 }
