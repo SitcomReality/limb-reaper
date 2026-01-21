@@ -3,9 +3,9 @@ import * as THREE from 'three';
 import { MeleePummel, Fireball } from './Weapons.js';
 
 // Head light tuning constants
-const HEAD_LIGHT_INTENSITY = 4.5;
-const HEAD_LIGHT_DISTANCE = 200;
-const HEAD_LIGHT_DECAY = 4.0;
+const HEAD_LIGHT_INTENSITY = 50;
+const HEAD_LIGHT_DISTANCE = 5000;
+const HEAD_LIGHT_DECAY = 2.5;
 
 export class PlayerCharacter extends Character {
     constructor(scene, characterType) {
