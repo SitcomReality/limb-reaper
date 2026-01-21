@@ -20,20 +20,12 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
-// --- Lighting ---
-const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+ // --- Lighting ---
+// Keep a very dim ambient so corners aren't totally black, the player will be primary light source
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.08);
 scene.add(ambientLight);
 
-const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
-dirLight.position.set(5, 10, 7);
-dirLight.castShadow = true;
-dirLight.shadow.mapSize.width = 2048;
-dirLight.shadow.mapSize.height = 2048;
-dirLight.shadow.camera.left = -20;
-dirLight.shadow.camera.right = 20;
-dirLight.shadow.camera.top = 20;
-dirLight.shadow.camera.bottom = -20;
-scene.add(dirLight);
+// NOTE: Global directional "sun" light removed — player head will provide local illumination
 
  // --- Ground (textured with repeating tiling grass) ---
  const planeGeo = new THREE.PlaneGeometry(100, 100);

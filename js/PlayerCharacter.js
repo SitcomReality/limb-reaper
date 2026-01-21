@@ -9,6 +9,19 @@ export class PlayerCharacter extends Character {
         
         this.type = characterType;
         
+        // Create a localized light attached to the head so the player becomes the primary light source
+        // Uses a warm slightly dim light with limited radius/falloff to create eerie darkness outside range
+        this.headLight = new THREE.PointLight(0xfff1e0, 1.6, 10, 2.0);
+        // Slight vertical offset so head geometry doesn't self-occlude the light
+        this.headLight.position.set(0, 0.1, 0);
+        // Add light to head group so it follows the head precisely
+        if (this.head && this.head.group) {
+            this.head.group.add(this.headLight);
+        } else {
+            // In case head is not yet initialized (defensive), attach to root and attempt to re-parent in initRig/update
+            this.root.add(this.headLight);
+        }
+        
         // Initialize Expanded Stats System
         this.stats = {
             maxHealth: 100,
