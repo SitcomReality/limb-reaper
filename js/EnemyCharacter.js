@@ -18,6 +18,20 @@ export class EnemyCharacter extends Character {
         // Start below ground
         this.root.position.y = -2;
         this.root.scale.set(0.1, 0.1, 0.1);
+
+        // Fake shadow setup
+        const shadowGeo = new THREE.PlaneGeometry(1, 1);
+        shadowGeo.translate(0, 0.5, 0); // Pivot at bottom center
+        shadowGeo.rotateX(-Math.PI / 2); // Lay flat
+        this.fakeShadow = new THREE.Mesh(shadowGeo, new THREE.MeshBasicMaterial({
+            color: 0x000000,
+            transparent: true,
+            opacity: 0.25,
+            side: THREE.DoubleSide,
+            depthWrite: false // Avoid z-fighting issues
+        }));
+        this.fakeShadow.renderOrder = -1; // Render behind most things
+        this.scene.add(this.fakeShadow);
     }
 
     static ENEMY_TYPES = {
@@ -266,5 +280,38 @@ export class EnemyCharacter extends Character {
         }
 
         this.update(time, delta);
+
+        // Update fake shadow
+        if (this.fakeShadow) {
+            if (this.state === 'ACTIVE' || this.state === 'SPAWNING') {
+                this.fakeShadow.visible = true;
+                this.fakeShadow.position.set(this.root.position.x, 0.005, this.root.position.z);
+                
+                // Vector away from player
+                const dx = this.root.position.x - playerPos.x;
+                const dz = this.root.position.z - playerPos.z;
+                const angle = Math.atan2(dx, dz);
+                this.fakeShadow.rotation.y = angle;
+
+                // Scale shadow based on enemy size and spawn progress
+                const appearance = EnemyCharacter.ENEMY_TYPES[this.type].appearance;
+                const spawnProgress = this.state === 'SPAWNING' ? Math.min(this.spawnTimer / this.spawnDuration, 1) : 1;
+                
+                const shadowWidth = appearance.torsoWidth * 1.2 * spawnProgress;
+                const shadowLength = appearance.torsoHeight * 2.5 * spawnProgress;
+                this.fakeShadow.scale.set(shadowWidth, 1, shadowLength);
+            } else {
+                this.fakeShadow.visible = false;
+            }
+        }
+    }
+
+    dispose() {
+        this.scene.remove(this.root);
+        if (this.fakeShadow) {
+            this.scene.remove(this.fakeShadow);
+            this.fakeShadow.geometry.dispose();
+            this.fakeShadow.material.dispose();
+        }
     }
 }

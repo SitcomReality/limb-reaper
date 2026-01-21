@@ -20,11 +20,7 @@ export class PlayerCharacter extends Character {
         // Larger radius but sharper falloff (higher decay) to create an abrupt light-to-dark transition
         // Increase intensity and range so player light reaches farther and reads as brighter
         this.headLight = new THREE.PointLight(0xfff1e0, HEAD_LIGHT_INTENSITY, HEAD_LIGHT_DISTANCE, HEAD_LIGHT_DECAY);
-        this.headLight.castShadow = true;
-        this.headLight.shadow.bias = -0.005; // Reduced acne on character parts
-        this.headLight.shadow.mapSize.set(1024, 1024);
-        this.headLight.shadow.camera.near = 0.1;
-        this.headLight.shadow.camera.far = 100; // Limit shadow range for performance
+        this.headLight.castShadow = false;
 
         // Slight vertical offset so head geometry doesn't self-occlude the light
         this.headLight.position.set(0, 0.1, 0);
