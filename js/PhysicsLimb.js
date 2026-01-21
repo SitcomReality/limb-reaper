@@ -84,19 +84,31 @@ export class PhysicsLimb {
             const dz = this.mesh.position.z - (playerPos ? playerPos.z : 0);
             const angleAway = Math.atan2(dx, dz) + Math.PI;
 
-            // Width based on head size; length exaggerated by height for strong stylized perspective
+            // Base dimensions depending on limb type and height
             const baseWidth = this.isCollectible ? 0.6 : 0.5;
             const baseLength = this.limbType === 'boss_head' ? 6.0 : 2.0; // boss heads cast much longer shadows
             const height = Math.max(0, this.mesh.position.y);
-            const length = baseLength + Math.max(0, height) * 6.0; // make high-moving heads cast much longer shadows
+            const heightLength = baseLength + height * 6.0; // make high-moving heads cast much longer shadows
 
-            // Update the instanced shadow position/rotation/scale
+            // Compute life-based scale so shrinking limbs also shrink their shadows.
+            // For immortal boss heads, keep at full scale.
+            const lifePercent = (this.maxLife === Infinity) ? 1.0 : Math.max(0, Math.min(1, this.life / this.maxLife));
+
+            // Use current mesh scale for collected/shrinking smoothing if available
+            const visualScale = (this.mesh && this.mesh.scale) ? this.mesh.scale.x : 1.0;
+            // Combine both so pulsing animations don't prevent a shrinking shadow; clamp to small positive value
+            const scaleFactor = Math.max(0.001, Math.min(1.0, lifePercent * visualScale));
+
+            // Final width/length applied to shadow
+            const finalWidth = baseWidth * scaleFactor;
+            const finalLength = heightLength * scaleFactor;
+
             this.shadowManager.updateShadow(
                 this.shadowId,
                 this.mesh.position,
                 angleAway,
-                baseWidth,
-                length,
+                finalWidth,
+                finalLength,
                 true
             );
         }
@@ -114,11 +126,17 @@ export class PhysicsLimb {
             // Ensure shadow remains visible under collection until fully collected
             if (this.shadowManager && this.shadowId != null) {
                 const baseWidth = 0.4;
-                const length = 1.0; // shrink while flying in
+                const baseLength = 1.0; // shrink while flying in
                 const dx = this.mesh.position.x - (playerPos ? playerPos.x : 0);
                 const dz = this.mesh.position.z - (playerPos ? playerPos.z : 0);
                 const angleAway = Math.atan2(dx, dz) + Math.PI;
-                this.shadowManager.updateShadow(this.shadowId, this.mesh.position, angleAway, baseWidth, length, true);
+
+                // Use mesh scale to shrink shadow as it flies in; also clamp to small positive value
+                const visualScale = (this.mesh && this.mesh.scale) ? this.mesh.scale.x : 1.0;
+                const finalWidth = Math.max(0.001, baseWidth * visualScale);
+                const finalLength = Math.max(0.001, baseLength * visualScale);
+
+                this.shadowManager.updateShadow(this.shadowId, this.mesh.position, angleAway, finalWidth, finalLength, true);
             }
 
             return this.collectProgress < 1.0;
