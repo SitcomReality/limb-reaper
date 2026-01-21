@@ -213,7 +213,7 @@ function animate() {
         // Player/Enemy Collision
         const enemies = gameManager.getEnemies();
         enemies.forEach(enemy => {
-            enemy.updateEnemy(time, delta, player.root.position);
+            enemy.updateEnemy(time, delta, player.root.position, gameManager.shadowManager);
             const dist = enemy.root.position.distanceTo(player.root.position);
             if (enemy.state === 'ACTIVE' && dist < 1.2) {
                 const dmg = enemy.stats.damage * delta;
