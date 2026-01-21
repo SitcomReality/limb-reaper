@@ -59,59 +59,86 @@ export class HUD {
         
         this.element.appendChild(topBar);
 
-        // Indicator container for off-screen heads
-        this.indicatorContainer = document.createElement('div');
-        this.indicatorContainer.className = 'indicator-container';
-        this.element.appendChild(this.indicatorContainer);
-        this.indicators = [];
+        // Canvas-based indicator system for high performance
+        this.indicatorCanvas = document.createElement('canvas');
+        this.indicatorCanvas.id = 'hud-indicator-canvas';
+        this.indicatorCanvas.style.cssText = 'position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;';
+        this.element.appendChild(this.indicatorCanvas);
+        this.ctx = this.indicatorCanvas.getContext('2d');
+        
+        this.resizeCanvas();
+        window.addEventListener('resize', () => this.resizeCanvas());
 
         parent.appendChild(this.element);
     }
 
+    resizeCanvas() {
+        const dpr = window.devicePixelRatio || 1;
+        this.indicatorCanvas.width = window.innerWidth * dpr;
+        this.indicatorCanvas.height = window.innerHeight * dpr;
+        this.ctx.scale(dpr, dpr);
+    }
+
     updateIndicators(offscreenHeads) {
-        // Reuse or create arrow elements
-        while (this.indicators.length < offscreenHeads.length) {
-            const arrow = document.createElement('div');
-            arrow.className = 'hud-arrow';
-            this.indicatorContainer.appendChild(arrow);
-            this.indicators.push(arrow);
-        }
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        
+        // Clear canvas
+        this.ctx.clearRect(0, 0, width, height);
+        
+        if (offscreenHeads.length === 0) return;
 
-        // Hide unused arrows
-        for (let i = 0; i < this.indicators.length; i++) {
-            this.indicators[i].style.display = i < offscreenHeads.length ? 'block' : 'none';
-        }
-
-        // Position active arrows
-        offscreenHeads.forEach((head, i) => {
-            const arrow = this.indicators[i];
+        offscreenHeads.forEach(head => {
             const { x, y, angle, lifePercent, isBoss } = head;
             
-            // Map NDC (-1 to 1) to screen percentage (0 to 100)
-            const screenX = (x * 0.5 + 0.5) * 100;
-            const screenY = ((-y) * 0.5 + 0.5) * 100; // Invert Y for screen space
+            // Convert NDC to screen space
+            const screenX = (x * 0.5 + 0.5) * width;
+            const screenY = ((-y) * 0.5 + 0.5) * height;
 
-            arrow.style.left = `${screenX}%`;
-            arrow.style.top = `${screenY}%`;
+            // Calculate visuals
+            const baseSize = isBoss ? 20 : 12;
+            const scale = 0.6 + (lifePercent * 0.6);
+            const size = baseSize * scale;
             
-            // Show expiration state on the arrow
-            const scale = 0.5 + (lifePercent * 0.5);
-            const opacity = 0.4 + (lifePercent * 0.6);
-            
-            // Handle blinking if very low life
-            let blink = 1;
+            let opacity = 0.4 + (lifePercent * 0.6);
             if (lifePercent < 0.3) {
-                blink = (Math.sin(Date.now() * 0.015) * 0.5 + 0.5);
+                opacity *= (Math.sin(Date.now() * 0.015) * 0.5 + 0.5);
             }
 
-            arrow.style.transform = `translate(-50%, -50%) rotate(${angle}rad) scale(${scale})`;
-            arrow.style.opacity = opacity * blink;
-            
+            this.ctx.save();
+            this.ctx.translate(screenX, screenY);
+            this.ctx.rotate(angle);
+            this.ctx.globalAlpha = opacity;
+
+            // Draw Triangle/Arrow
+            this.ctx.beginPath();
+            this.ctx.moveTo(0, -size * 1.5); // Tip
+            this.ctx.lineTo(-size, size);    // Left base
+            this.ctx.lineTo(size, size);     // Right base
+            this.ctx.closePath();
+
+            // Style based on boss status
             if (isBoss) {
-                arrow.classList.add('boss');
+                this.ctx.fillStyle = '#ffaa00';
+                this.ctx.shadowBlur = 15;
+                this.ctx.shadowColor = '#ffaa00';
             } else {
-                arrow.classList.remove('boss');
+                this.ctx.fillStyle = '#ff4444';
+                this.ctx.shadowBlur = 10;
+                this.ctx.shadowColor = '#ff4444';
             }
+
+            this.ctx.fill();
+            
+            // Add a "timer" line inside the arrow
+            this.ctx.beginPath();
+            this.ctx.strokeStyle = 'white';
+            this.ctx.lineWidth = 2;
+            this.ctx.moveTo(-size * 0.5, size * 0.4);
+            this.ctx.lineTo(size * 0.5 * (lifePercent * 2 - 1), size * 0.4);
+            this.ctx.stroke();
+
+            this.ctx.restore();
         });
     }
 

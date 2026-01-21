@@ -282,7 +282,7 @@ function animate() {
                         x: edgeX,
                         y: edgeY,
                         angle: -angle + Math.PI, // Offset to point outwards
-                        lifePercent: limb.life / limb.maxLife,
+                        lifePercent: Math.max(0, limb.life / limb.maxLife),
                         isBoss: limb.limbType === 'boss_head'
                     });
                 }

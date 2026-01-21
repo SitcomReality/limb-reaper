@@ -16,13 +16,32 @@ export class PhysicsLimb {
         this.mesh.position.copy(position);
         this.mesh.castShadow = true;
         
-        // Add a highlight if it's a collectible head
+        // Add a performant ground indicator for collectible heads
         if (this.isCollectible) {
-            const color = this.limbType === 'boss_head' ? 0xffaa00 : 0xff0000;
-            const intensity = this.limbType === 'boss_head' ? 5 : 2;
-            const dist = this.limbType === 'boss_head' ? 5 : 2;
-            this.glow = new THREE.PointLight(color, intensity, dist);
-            this.mesh.add(this.glow);
+            const color = this.limbType === 'boss_head' ? 0xffaa00 : 0xff3333;
+            const ringGeo = new THREE.RingGeometry(0.4, 0.5, 16);
+            ringGeo.rotateX(-Math.PI / 2);
+            const ringMat = new THREE.MeshBasicMaterial({ 
+                color: color, 
+                transparent: true, 
+                opacity: 0.6,
+                side: THREE.DoubleSide
+            });
+            this.shadowRing = new THREE.Mesh(ringGeo, ringMat);
+            this.shadowRing.position.y = 0.02; // Just above ground
+            this.scene.add(this.shadowRing);
+
+            const innerGeo = new THREE.CircleGeometry(0.4, 16);
+            innerGeo.rotateX(-Math.PI / 2);
+            const innerMat = new THREE.MeshBasicMaterial({ 
+                color: color, 
+                transparent: true, 
+                opacity: 0.3,
+                side: THREE.DoubleSide
+            });
+            this.shadowInner = new THREE.Mesh(innerGeo, innerMat);
+            this.shadowInner.position.y = 0.01;
+            this.scene.add(this.shadowInner);
         }
 
         this.velocity = force.clone();
@@ -59,15 +78,27 @@ export class PhysicsLimb {
         
         // Expiration visual feedback for heads
         if (this.isCollectible) {
-            // Flash/blink when low on time (less than 5 seconds)
+            // Update shadow position to stay directly beneath the head
+            this.shadowRing.position.x = this.mesh.position.x;
+            this.shadowRing.position.z = this.mesh.position.z;
+            this.shadowInner.position.x = this.mesh.position.x;
+            this.shadowInner.position.z = this.mesh.position.z;
+
+            // Lifetime indicators: inner circle shrinks, outer ring stays
+            const lifePercent = Math.max(0, this.life / this.maxLife);
+            this.shadowInner.scale.setScalar(lifePercent);
+            
+            // Blink when low on time
             if (this.life < 5.0) {
-                const blinkSpeed = this.life < 2.0 ? 20 : 10;
-                const opacity = (Math.sin(Date.now() * 0.001 * blinkSpeed) * 0.5 + 0.5);
-                this.mesh.material.opacity = 0.3 + opacity * 0.7;
-                this.mesh.material.transparent = true;
+                const blinkSpeed = this.life < 2.0 ? 25 : 12;
+                const opacity = (Math.sin(Date.now() * 0.001 * blinkSpeed) * 0.4 + 0.6);
+                const color = this.limbType === 'boss_head' ? 0xffaa00 : 0xff3333;
                 
-                // Scale pulse
-                const pulse = 1.0 + Math.sin(Date.now() * 0.001 * blinkSpeed) * 0.1;
+                this.shadowRing.material.opacity = 0.8 * opacity;
+                this.shadowInner.material.opacity = 0.4 * opacity;
+                
+                // Head itself pulses
+                const pulse = 1.0 + Math.sin(Date.now() * 0.001 * blinkSpeed) * 0.15;
                 this.mesh.scale.setScalar(pulse * Math.min(1.0, this.life * 2));
             }
         }
@@ -97,5 +128,15 @@ export class PhysicsLimb {
 
     dispose() {
         this.scene.remove(this.mesh);
+        if (this.shadowRing) {
+            this.scene.remove(this.shadowRing);
+            this.shadowRing.geometry.dispose();
+            this.shadowRing.material.dispose();
+        }
+        if (this.shadowInner) {
+            this.scene.remove(this.shadowInner);
+            this.shadowInner.geometry.dispose();
+            this.shadowInner.material.dispose();
+        }
     }
 }
