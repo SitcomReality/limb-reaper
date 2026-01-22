@@ -46,7 +46,7 @@ export class PlayerCharacter extends Character {
         this._playerShadowMaterial = new THREE.MeshBasicMaterial({
             color: 0x000000,
             transparent: true,
-            opacity: 0.7,
+            opacity: 0.9,
             side: THREE.DoubleSide,
             depthWrite: true
         });
@@ -464,7 +464,7 @@ export class PlayerCharacter extends Character {
                 this.playerShadow.material.opacity = Math.max(0, this.playerShadow.material.opacity - delta * 2.0);
             } else {
                 // Keep consistent opacity (match enemy shadow opacity convention)
-                this.playerShadow.material.opacity = 0.7;
+                this.playerShadow.material.opacity = 0.9;
             }
         }
 
