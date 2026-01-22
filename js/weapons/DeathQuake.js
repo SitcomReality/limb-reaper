@@ -18,9 +18,12 @@ export class MeleePummel extends Weapon {
         return {
             damage: dmg,
             cooldown: Math.max(0.2, 1.0 - (this.level * 0.1)),
-            range: baseLen, // Use the visual length as the targeting range
+            // 'range' remains the visual/impact length of the rectangle
+            range: baseLen,
             width: 2.0,
             length: baseLen,
+            // aimRange: the distance at which the weapon will start aiming toward enemies
+            aimRange: baseLen * 1.5, // 50% further than the rectangle length
             color: '#ffaa00'
         };
     }
@@ -33,7 +36,26 @@ export class MeleePummel extends Weapon {
         return 'Stats Increased';
     }
 
+    // Ensure the weapon requests a target from the Weapon.update flow
     needsTarget() { return true; }
+
+    // Override default findTarget to search out to aimRange (50% further than rectangle length)
+    findTarget(enemies) {
+        let nearest = null;
+        let minDist = Infinity;
+        const stats = this.getStats();
+        const range = stats.aimRange || stats.range || 5;
+
+        enemies.forEach(enemy => {
+            if (enemy.state !== 'ACTIVE') return;
+            const d = this.owner.root.position.distanceTo(enemy.root.position);
+            if (d < range && d < minDist) {
+                minDist = d;
+                nearest = enemy;
+            }
+        });
+        return nearest;
+    }
 
     fire(attackManager, target, stats) {
         const pStats = this.owner.stats;
