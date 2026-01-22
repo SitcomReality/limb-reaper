@@ -235,6 +235,20 @@ export class GameManager {
             this.handleAttackHit(player, enemy, attack);
         });
 
+        // DoT Processing
+        this.spawnManager.enemies.forEach(enemy => {
+            if (enemy.state === 'ACTIVE') {
+                const dotDamage = enemy.updateDoTs(delta);
+                if (dotDamage > 0) {
+                    const result = enemy.takeDamage(dotDamage);
+                    if (this.ui) {
+                        this.ui.showDamage(dotDamage, enemy.root.position.clone().add(new THREE.Vector3(0, 2.5, 0)), false, false);
+                    }
+                    if (result.isDead) this.onEnemyKilled(enemy);
+                }
+            }
+        });
+
         this.particleManager.update(delta);
 
         // Update limbs
@@ -300,80 +314,88 @@ export class GameManager {
     }
 
     handleAttackHit(player, enemy, attack) {
-        // Crit Check
-        let damage = attack.damage;
-        let isCrit = false;
-        const pStats = player.stats;
-
-        if (pStats.critChance && Math.random() < pStats.critChance) {
-            damage *= (pStats.critDamage || 2.0);
-            isCrit = true;
-        }
+        // 1. Direct Hit Damage
+        let damage = attack.damage || 0;
         
-        // Visual Reaction
-        enemy.triggerHitEffect();
+        if (damage > 0) {
+            let isCrit = false;
+            const pStats = player.stats;
 
-        const result = enemy.takeDamage(damage);
-        
-        // Spawn Floating Damage Text
-        if (this.ui) {
-            this.ui.showDamage(damage, enemy.root.position.clone().add(new THREE.Vector3(0, 2, 0)), false, isCrit);
+            if (pStats.critChance && Math.random() < pStats.critChance) {
+                damage *= (pStats.critDamage || 2.0);
+                isCrit = true;
+            }
+            
+            // Apply Damage
+            const result = enemy.takeDamage(damage);
+            enemy.triggerHitEffect();
+
+            // Feedback
+            if (this.ui) this.ui.showDamage(damage, enemy.root.position.clone().add(new THREE.Vector3(0, 2, 0)), false, isCrit);
+            this.particleManager.spawnBlood(attack.position, 3);
+            
+            if (result.severed) {
+                this.spawnLimb(result.severed);
+                this.audioManager.playSound('sever', 0.1);
+            }
+            if (result.isDead) {
+                this.onEnemyKilled(enemy);
+            }
+            
+            // Lifesteal
+            if (pStats.vampirism > 0) {
+                const healed = damage * pStats.vampirism;
+                player.heal(healed);
+                if (this.ui) this.ui.showHealing(healed, enemy.root.position.clone().add(new THREE.Vector3(0, 2.8, 0)));
+            }
+
+            // Knockback
+            const knockDir = enemy.root.position.clone().sub(player.root.position).normalize().setY(0);
+            enemy.root.position.add(knockDir.multiplyScalar(pStats.knockback * 0.15));
         }
 
-        // Spawn Particles based on attack type
-        this.particleManager.spawnBlood(attack.position, 5);
+        // 2. Trigger AoE
+        if (attack.aoeRadius > 0) {
+            this.triggerAoE(attack.position, attack, player);
+        }
+
+        // Sound & FX
+        const hitSound = attack.hitSound || 'hit';
+        this.audioManager.playSound(hitSound, 0.2);
         if (attack.hitColor) {
             this.particleManager.spawnImpact(attack.position, attack.hitColor, 4);
         }
-
-        // Sound based on attack type
-        const hitSound = attack.hitSound || 'hit';
-        this.audioManager.playSound(hitSound, 0.2);
-        if (isCrit) this.audioManager.playSound('hit', 0.5); // Double impact sound for crit
-
-        // Life leech / Vampirism
-        if (pStats.vampirism > 0) {
-            const healed = damage * pStats.vampirism;
-            player.heal(healed);
-            if (this.ui) {
-                // Show healing text slightly higher than damage text to avoid overlap
-                this.ui.showHealing(healed, enemy.root.position.clone().add(new THREE.Vector3(0, 2.8, 0)));
-            }
-        }
-
-        // Knockback (Simplified direction check)
-        const knockDir = enemy.root.position.clone().sub(player.root.position).normalize().setY(0);
-        enemy.root.position.add(knockDir.multiplyScalar(pStats.knockback * 0.15));
-
-        // Explosion ability
-        if (player.abilities?.explosionRadius && result.isDead) {
-            this.applyExplosion(enemy.root.position, player.abilities.explosionRadius, damage * 0.5);
-        }
-
-        // Severing
-        if (result.severed) {
-            this.spawnLimb(result.severed);
-            this.audioManager.playSound('sever', 0.1);
-        }
-
-        if (result.isDead) {
-            this.onEnemyKilled(enemy);
-        }
     }
 
-    applyExplosion(position, radius, damage) {
+    triggerAoE(position, attack, player) {
+        const radius = attack.aoeRadius;
+        const damage = attack.aoeDamage || 0;
+        const dotDmg = attack.dotDamage || 0;
+        const dotDur = attack.dotDuration || 0;
+
+        // Visual
+        this.particleManager.spawnAoE(position, radius, attack.hitColor || '#ffffff');
+
+        // Logic
         this.spawnManager.enemies.forEach(enemy => {
             if (enemy.state !== 'ACTIVE') return;
             const dist = enemy.root.position.distanceTo(position);
-            if (dist < radius) {
-                const result = enemy.takeDamage(damage);
-                this.particleManager.spawnBlood(enemy.root.position.clone().add(new THREE.Vector3(0, 1, 0)), 3);
-                if (result.isDead) {
-                    this.onEnemyKilled(enemy);
+            if (dist <= radius) {
+                // Apply Instant AoE Damage
+                if (damage > 0) {
+                    const result = enemy.takeDamage(damage);
+                    if (this.ui) {
+                        this.ui.showDamage(damage, enemy.root.position.clone().add(new THREE.Vector3(0, 2.2, 0)), false, false);
+                    }
+                    if (result.isDead) this.onEnemyKilled(enemy);
+                }
+
+                // Apply DoT
+                if (dotDmg > 0 && dotDur > 0) {
+                    enemy.applyDoT(dotDmg, dotDur);
                 }
             }
         });
-        this.audioManager.playSound('explode', 0.5); // Use explode sound for ability too
     }
 
     onEnemyKilled(enemy) {

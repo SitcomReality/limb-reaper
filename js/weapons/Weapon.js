@@ -53,6 +53,13 @@ export class Weapon {
         baseStats.damage *= (pStats.damageMult || 1.0);
         baseStats.range = (baseStats.range || 5) * (pStats.range || 1.0);
         baseStats.radius = (baseStats.radius || 1) * (pStats.aoeRadius || 1.0);
+
+        // AoE & DoT derivations
+        baseStats.aoeRadius = (baseStats.aoeRadius || 0) * (pStats.aoeRadius || 1.0);
+        baseStats.aoeDamage = (baseStats.aoeDamage || 0) * (pStats.damageMult || 1.0) * (pStats.aoeDamage || 1.0);
+        baseStats.dotDamage = (baseStats.dotDamage || 0) * (pStats.damageMult || 1.0) * (pStats.dotDamage || 1.0);
+        baseStats.dotDuration = (baseStats.dotDuration || 0) * (pStats.dotDuration || 1.0);
+
         baseStats.count = baseStats.count || 1;
         baseStats.piercing = (baseStats.pierce || false) || (pStats.piercing > 0);
         

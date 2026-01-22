@@ -21,6 +21,48 @@ export class EnemyCharacter extends Character {
 
         // Shadow will be managed by ShadowManager
         this.shadowId = null;
+
+        this.activeDoTs = [];
+        this.dotTickTimer = 0;
+    }
+
+    applyDoT(damage, duration) {
+        if (!damage || damage <= 0) return;
+        this.activeDoTs.push({
+            damagePerSec: damage,
+            duration: duration,
+            life: duration
+        });
+    }
+
+    updateDoTs(delta) {
+        if (this.state !== 'ACTIVE') return 0;
+        
+        let totalTickDamage = 0;
+        // Global tick timer for all dots on this enemy
+        this.dotTickTimer += delta;
+        const tickInterval = 0.5; // Tick twice a second
+
+        const shouldTick = this.dotTickTimer >= tickInterval;
+        if (shouldTick) {
+            this.dotTickTimer = 0;
+        }
+
+        for (let i = this.activeDoTs.length - 1; i >= 0; i--) {
+            const dot = this.activeDoTs[i];
+            dot.life -= delta;
+            
+            if (shouldTick) {
+                // Calculate damage for this interval: DPS * Interval
+                totalTickDamage += dot.damagePerSec * tickInterval;
+            }
+
+            if (dot.life <= 0) {
+                this.activeDoTs.splice(i, 1);
+            }
+        }
+        
+        return totalTickDamage;
     }
 
     static ENEMY_TYPES = {

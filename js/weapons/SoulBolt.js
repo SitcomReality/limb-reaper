@@ -11,11 +11,14 @@ export class SoulBolt extends Weapon {
 
     getStats() {
         return {
-            damage: 6 + (this.level * 2),
+            damage: 3 + (this.level * 1),
+            aoeRadius: 1.2, // Small
+            aoeDamage: 3 + (this.level * 1), // Low AoE
+            dotDamage: 3 + (this.level * 1), // Low DoT damage
+            dotDuration: 5.0, // Long duration
             cooldown: Math.max(0.15, 0.5 - (this.level * 0.05)),
             range: 12,
             speed: 10,
-            // Start with 3 projectiles at level 1, add 2 per level (always odd: 3, 5, 7, 9, 11)
             count: 1 + (this.level * 2),
             homing: this.level >= 3,
             color: '#9966ff'
@@ -55,6 +58,10 @@ export class SoulBolt extends Weapon {
                 velocity: velocity,
                 life: 2.0,
                 damage: stats.damage,
+                aoeRadius: stats.aoeRadius,
+                aoeDamage: stats.aoeDamage,
+                dotDamage: stats.dotDamage,
+                dotDuration: stats.dotDuration,
                 owner: this.owner,
                 piercing: true,
                 radius: 0.4,

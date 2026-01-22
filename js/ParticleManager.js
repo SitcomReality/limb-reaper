@@ -17,6 +17,29 @@ export class ParticleManager {
         this.spawnGeneric(position, count, color, 0.15, 0.5, true);
     }
 
+    spawnAoE(position, radius, color) {
+        const geo = new THREE.SphereGeometry(1, 16, 16);
+        const mat = new THREE.MeshBasicMaterial({
+            color: color,
+            transparent: true,
+            opacity: 0.4,
+            wireframe: true
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.copy(position);
+        mesh.scale.setScalar(0.1);
+        
+        this.scene.add(mesh);
+        
+        this.particles.push({
+            mesh: mesh,
+            type: 'aoe',
+            maxRadius: radius,
+            life: 0.3, // seconds
+            maxLife: 0.3
+        });
+    }
+
     spawnGeneric(position, count, color, size, lifeTime, emissive = false) {
         const material = new THREE.MeshStandardMaterial({ 
             color: color,
@@ -73,13 +96,32 @@ export class ParticleManager {
 
             if (p.life <= 0) {
                 this.scene.remove(p.mesh);
+                if (p.mesh.geometry) p.mesh.geometry.dispose();
                 if (p.mesh.material) p.mesh.material.dispose();
                 this.particles.splice(i, 1);
             } else {
-                const scale = (p.life / p.maxLife);
-                p.mesh.scale.setScalar(scale);
-                p.mesh.rotation.x += delta * 5;
-                p.mesh.rotation.z += delta * 5;
+                if (p.type === 'aoe') {
+                    // Expanding sphere for AoE
+                    const progress = 1.0 - (p.life / p.maxLife);
+                    const scale = p.maxRadius * progress;
+                    p.mesh.scale.setScalar(Math.max(0.1, scale));
+                    p.mesh.material.opacity = 0.4 * (1.0 - progress);
+                } else {
+                    // Standard particle physics
+                    const scale = (p.life / p.maxLife);
+                    p.mesh.scale.setScalar(scale);
+                    p.mesh.rotation.x += delta * 5;
+                    p.mesh.rotation.z += delta * 5;
+                    
+                    p.velocity.y -= 9.8 * delta; // Gravity
+                    p.mesh.position.add(p.velocity.clone().multiplyScalar(delta));
+
+                    // Ground collision
+                    if (p.mesh.position.y < 0.05) {
+                        p.mesh.position.y = 0.05;
+                        p.velocity.set(0, 0, 0);
+                    }
+                }
             }
         }
     }
