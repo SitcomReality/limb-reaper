@@ -212,18 +212,39 @@ export class EnemyCharacter extends Character {
 
     moveToward(targetPos, delta) {
         if (this.state !== 'ACTIVE') return;
-        
-        const direction = new THREE.Vector3()
-            .subVectors(targetPos, this.root.position)
-            .setY(0)
-            .normalize();
-        
-        // Move
-        this.velocity.copy(direction).multiplyScalar(this.stats.moveSpeed);
-        this.root.position.x += this.velocity.x * delta;
-        this.root.position.z += this.velocity.z * delta;
-        
-        // Rotate to face direction
+
+        // Compute horizontal vector toward the target
+        const toTarget = new THREE.Vector3().subVectors(targetPos, this.root.position);
+        toTarget.y = 0;
+
+        const dist = toTarget.length();
+
+        // Stopping radius to avoid jittering when at the player's center.
+        // Enemies will stop this far away from the player's origin.
+        const stopRadius = 0.9;
+
+        if (dist <= stopRadius) {
+            // Close enough — don't apply movement, but keep a gentle facing lerp to avoid snapping
+            const desiredRotation = Math.atan2(toTarget.x, toTarget.z);
+            this.root.rotation.y = THREE.MathUtils.lerp(this.root.rotation.y, desiredRotation, 4 * delta);
+            this.velocity.set(0, 0, 0);
+            return;
+        }
+
+        // Compute desired movement but clamp so we never overshoot within the stopRadius
+        const direction = toTarget.normalize();
+        const maxStep = this.stats.moveSpeed * delta;
+        const distanceToCover = Math.max(0, dist - stopRadius);
+        const step = Math.min(maxStep, distanceToCover);
+
+        const movement = direction.clone().multiplyScalar(step);
+
+        // Apply movement
+        this.root.position.x += movement.x;
+        this.root.position.z += movement.z;
+        this.velocity.copy(direction).multiplyScalar(step / Math.max(delta, 1e-6));
+
+        // Rotate to face movement direction smoothly
         this.targetRotation = Math.atan2(direction.x, direction.z);
         this.root.rotation.y = THREE.MathUtils.lerp(
             this.root.rotation.y,
