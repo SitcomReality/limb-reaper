@@ -83,45 +83,63 @@ export class ParticleManager {
     update(delta) {
         for (let i = this.particles.length - 1; i >= 0; i--) {
             const p = this.particles[i];
+            // Defensive guards: ensure mesh exists before touching properties
+            if (!p || !p.mesh) {
+                // Remove corrupt entry
+                this.particles.splice(i, 1);
+                continue;
+            }
+
             p.life -= delta;
-            
-            p.velocity.y -= 9.8 * delta; // Gravity
+
+            // Ensure velocity exists
+            p.velocity = p.velocity || new THREE.Vector3();
+
+            // Single gravity application per frame
+            p.velocity.y -= 9.8 * delta;
             p.mesh.position.add(p.velocity.clone().multiplyScalar(delta));
 
-            // Ground collision
-            if (p.mesh.position.y < 0.05) {
+            // Ground collision (guard mesh.position)
+            if (p.mesh.position && p.mesh.position.y < 0.05) {
                 p.mesh.position.y = 0.05;
                 p.velocity.set(0, 0, 0);
             }
 
             if (p.life <= 0) {
-                this.scene.remove(p.mesh);
-                if (p.mesh.geometry) p.mesh.geometry.dispose();
-                if (p.mesh.material) p.mesh.material.dispose();
+                // Safely remove and dispose resources if present
+                try {
+                    if (p.mesh.parent) this.scene.remove(p.mesh);
+                } catch (e) {}
+                if (p.mesh.geometry) {
+                    try { p.mesh.geometry.dispose(); } catch (e) {}
+                }
+                if (p.mesh.material) {
+                    try { p.mesh.material.dispose(); } catch (e) {}
+                }
                 this.particles.splice(i, 1);
+                continue;
+            }
+
+            // From here, p.mesh and its material are expected to exist, but guard before use
+            if (p.type === 'aoe') {
+                // Expanding sphere for AoE
+                const progress = 1.0 - (p.life / p.maxLife);
+                const scale = Math.max(0.1, (p.maxRadius || 0) * progress);
+                if (p.mesh.scale) p.mesh.scale.setScalar(scale);
+                if (p.mesh.material) {
+                    p.mesh.material.opacity = (typeof p.mesh.material.opacity === 'number') ? (0.4 * (1.0 - progress)) : p.mesh.material.opacity;
+                }
             } else {
-                if (p.type === 'aoe') {
-                    // Expanding sphere for AoE
-                    const progress = 1.0 - (p.life / p.maxLife);
-                    const scale = p.maxRadius * progress;
-                    p.mesh.scale.setScalar(Math.max(0.1, scale));
-                    p.mesh.material.opacity = 0.4 * (1.0 - progress);
-                } else {
-                    // Standard particle physics
-                    const scale = (p.life / p.maxLife);
-                    p.mesh.scale.setScalar(scale);
+                // Standard particle physics
+                const scale = (p.life / p.maxLife) || 0;
+                if (p.mesh.scale) p.mesh.scale.setScalar(scale);
+                if (p.mesh.rotation) {
                     p.mesh.rotation.x += delta * 5;
                     p.mesh.rotation.z += delta * 5;
-                    
-                    p.velocity.y -= 9.8 * delta; // Gravity
-                    p.mesh.position.add(p.velocity.clone().multiplyScalar(delta));
-
-                    // Ground collision
-                    if (p.mesh.position.y < 0.05) {
-                        p.mesh.position.y = 0.05;
-                        p.velocity.set(0, 0, 0);
-                    }
                 }
+
+                // No double-gravity application: we've already applied gravity above.
+                // Ensure mesh.position updates are safe (already done earlier).
             }
         }
     }
