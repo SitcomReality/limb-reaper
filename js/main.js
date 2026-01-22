@@ -219,7 +219,7 @@ function animate() {
     if (gameManager.state === 'PLAYING' && player) {
         const moveDir = inputManager.getMoveDirection();
         player.setMoveDirection(moveDir.x, moveDir.y);
-        player.updateCharacter(time, delta, gameManager.attackManager, gameManager.spawnManager.enemies, cameraAzimuth, gameManager.shadowManager);
+        player.updateCharacter(time, delta, gameManager.attackManager, gameManager.spawnManager.enemies, cameraAzimuth);
         
         gameManager.update(delta, player, time);
         

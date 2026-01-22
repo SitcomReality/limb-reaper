@@ -38,7 +38,25 @@ export class PlayerCharacter extends Character {
         } else {
             this.root.add(this.headLight);
         }
-        
+
+        // Create a persistent circular shadow under the player (flat, directly beneath)
+        // Use a simple CircleGeometry and a MeshBasicMaterial to match shadow style from ShadowManager
+        const circleGeo = new THREE.CircleGeometry(0.5, 32);
+        circleGeo.rotateX(-Math.PI / 2); // lay flat on ground
+        this._playerShadowMaterial = new THREE.MeshBasicMaterial({
+            color: 0x000000,
+            transparent: true,
+            opacity: 0.7,
+            side: THREE.DoubleSide,
+            depthWrite: true
+        });
+        this.playerShadow = new THREE.Mesh(circleGeo, this._playerShadowMaterial);
+        this.playerShadow.position.set(this.root.position.x, 0.005, this.root.position.z);
+        this.playerShadow.receiveShadow = false;
+        this.playerShadow.renderOrder = 0;
+        // Initial scale will be updated in updateCharacter()
+        this.scene.add(this.playerShadow);
+
         // Initialize Expanded Stats System
         this.stats = {
             maxHealth: 100,
@@ -71,9 +89,6 @@ export class PlayerCharacter extends Character {
         // Combat
         this.weapons = [];
         this.initWeapons();
-
-        // Persistent Shadow
-        this.shadowId = null;
     }
 
     initWeapons() {
@@ -299,6 +314,41 @@ export class PlayerCharacter extends Character {
         }
     }
 
+    dispose() {
+        // Remove player-specific resources (shadow, light, inner head)
+        try {
+            if (this.playerShadow) {
+                this.scene.remove(this.playerShadow);
+                if (this.playerShadow.geometry) this.playerShadow.geometry.dispose();
+                if (this.playerShadow.material) this.playerShadow.material.dispose();
+                this.playerShadow = null;
+            }
+        } catch (e) {
+            console.warn('Error disposing playerShadow', e);
+        }
+
+        try {
+            if (this.headLight && this.headLight.parent) {
+                this.headLight.parent.remove(this.headLight);
+            }
+            this.headLight = null;
+        } catch (e) {
+            // ignore
+        }
+
+        if (this.innerHeadMesh) {
+            try {
+                this.head.group.remove(this.innerHeadMesh);
+                this.innerHeadMesh.geometry.dispose();
+                this.innerHeadMesh.material.dispose();
+            } catch (e) {}
+            this.innerHeadMesh = null;
+        }
+
+        // Call base class cleanup
+        super.dispose();
+    }
+
     updateMovement(delta, cameraAzimuth = 0) {
         if (this.moveDirection.length() > 0) {
             // Input vector (x: left/right, y: forward/back where -1 = forward (W), +1 = back (S))
@@ -375,32 +425,9 @@ export class PlayerCharacter extends Character {
         this.head.group.add(this.innerHeadMesh);
     }
 
-    updateCharacter(time, delta, attackManager, enemies, cameraAzimuth = 0, shadowManager = null) {
+    updateCharacter(time, delta, attackManager, enemies, cameraAzimuth = 0) {
         this.updateMovement(delta, cameraAzimuth);
         this.update(time, delta);
-
-        // Update persistent circular shadow
-        if (shadowManager) {
-            if (this.shadowId === null) {
-                this.shadowId = shadowManager.addShadowCaster({ player: this }, 'circ');
-            }
-            
-            // Calculate diameter based on torso and arm width
-            // Torso geometry width is 0.6, Arm diameter is 0.3 (radius 0.15)
-            const p = this.params;
-            const torsoW = 0.6 * p.torsoWidth;
-            const armW = 0.3 * p.limbWidth;
-            const totalWidth = (torsoW + armW * 2) * 1.25; // "A bit wider" multiplier
-
-            shadowManager.updateShadow(
-                this.shadowId,
-                this.root.position,
-                0, // Top-down, no rotation needed for circle
-                totalWidth,
-                totalWidth, // Circular
-                true
-            );
-        }
 
         // Animate Mysterious Head Textures
         if (this.head && this.head.mesh && this.head.mesh.material.map) {
@@ -416,6 +443,29 @@ export class PlayerCharacter extends Character {
             // Subtle pulsing of inner layer
             const pulse = 1.0 + Math.sin(time * 3) * 0.05;
             this.innerHeadMesh.scale.setScalar(pulse);
+        }
+
+        // Update persistent player shadow: center beneath player and size it to be slightly wider than shoulders
+        if (this.playerShadow) {
+            // Compute a diameter based on torso width plus some arm allowance (tunable multipliers)
+            const torsoWidth = (this.params && this.params.torsoWidth) ? this.params.torsoWidth : 1.0;
+            const limbWidth = (this.params && this.params.limbWidth) ? this.params.limbWidth : 1.0;
+            // Baseline torso visual width (approx in world units), tuned to existing rig sizing
+            const baseTorsoVisual = 0.6 * torsoWidth;
+            // Arms add width on each side; give each arm a fraction of limbWidth to approximate shoulder thickness
+            const armContribution = 0.35 * limbWidth * 2.0;
+            const diameter = Math.max(0.6, (baseTorsoVisual + armContribution) * 1.2); // slight padding
+
+            this.playerShadow.position.set(this.root.position.x, 0.005, this.root.position.z);
+            // Circle geometry lies on X-Z plane after rotate; scale X and Z so final visible diameter matches computed diameter
+            this.playerShadow.scale.set(diameter, 1, diameter);
+            // Fade a little when player is low (optional visual cue if desired)
+            if (this.currentHealth <= 0) {
+                this.playerShadow.material.opacity = Math.max(0, this.playerShadow.material.opacity - delta * 2.0);
+            } else {
+                // Keep consistent opacity (match enemy shadow opacity convention)
+                this.playerShadow.material.opacity = 0.7;
+            }
         }
 
         // Update all active weapons
