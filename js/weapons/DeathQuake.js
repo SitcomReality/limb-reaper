@@ -37,38 +37,56 @@ export class MeleePummel extends Weapon {
 
     fire(attackManager, target, stats) {
         const pStats = this.owner.stats;
-        const playerPos = this.owner.root.position.clone().add(new THREE.Vector3(0, 0.2, 0));
+        // Use current world position of the player's root
+        const playerPos = this.owner.root.position.clone().add(new THREE.Vector3(0, 0.1, 0));
         
-        // Direction towards target (or random if none), forced to be horizontal
-        const dir = (target && target.root) ? new THREE.Vector3().subVectors(target.root.position, this.owner.root.position) :
-                           new THREE.Vector3(Math.random() - 0.5, 0, Math.random() - 0.5);
+        // Direction towards target (or random if none), forced to be strictly horizontal
+        let dir;
+        if (target && target.root) {
+            dir = new THREE.Vector3().subVectors(target.root.position, this.owner.root.position);
+        } else {
+            dir = new THREE.Vector3(Math.random() - 0.5, 0, Math.random() - 0.5);
+        }
         dir.y = 0;
+        
+        // Fallback for zero-length direction to avoid NaN rotations
+        if (dir.lengthSq() < 0.001) {
+            dir.set(0, 0, 1);
+        }
         dir.normalize();
 
         // Incorporate player modifiers
         const finalLength = stats.length * (pStats.range || 1.0);
         const finalWidth = stats.width * (pStats.aoeRadius || 1.0);
 
-        // Position the center of the rectangle halfway along its projected length
+        // Position the center of the rectangle halfway along its projected length from the player
         const centerPos = playerPos.clone().add(dir.clone().multiplyScalar(finalLength / 2));
         
-        // Create rectangle geometry
-        const geo = new THREE.BoxGeometry(finalWidth, 0.4, finalLength);
-        const mat = new THREE.MeshStandardMaterial({ color: stats.color, transparent: true, opacity: 0.5 });
+        // Create rectangle geometry - Z is length (the direction it points)
+        const geo = new THREE.BoxGeometry(finalWidth, 0.5, finalLength);
+        const mat = new THREE.MeshStandardMaterial({ 
+            color: stats.color, 
+            transparent: true, 
+            opacity: 0.6,
+            emissive: stats.color,
+            emissiveIntensity: 0.5
+        });
         const mesh = new THREE.Mesh(geo, mat);
         
-        // Orient rectangle forward from its new center
+        // IMPORTANT: Set mesh position before calling lookAt so the orientation is calculated from its intended spot
+        mesh.position.copy(centerPos);
         mesh.lookAt(centerPos.clone().add(dir));
         
         attackManager.addAttack({
             mesh: mesh,
             position: centerPos,
-            life: 0.8, // Preserve and slightly extend the lingering effect
+            life: 0.9, // Slightly increased linger for better visual feedback
             damage: stats.damage,
             owner: this.owner,
             piercing: true,
             isPersistent: false,
-            radius: finalLength * 0.6, // Collision sphere is now centered in the middle of the quake area
+            // Radius of collision sphere centered at the middle of the rectangle
+            radius: Math.max(finalLength * 0.6, finalWidth * 0.5),
             hitColor: '#ffffff',
             hitSound: 'impact_heavy'
         });
