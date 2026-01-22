@@ -104,7 +104,7 @@ export class MeleePummel extends Weapon {
         attackManager.addAttack({
             mesh: mesh,
             position: centerPos,
-            life: 0.9, // Slightly increased linger for better visual feedback
+            life: 1.8, // Doubled linger for more pronounced persisted damage rectangle
             damage: stats.damage,
             owner: this.owner,
             piercing: true,
