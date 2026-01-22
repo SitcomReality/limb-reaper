@@ -27,17 +27,25 @@ export class FloatingTextManager {
         this.container.appendChild(el);
 
         const velocity = options.velocity || new THREE.Vector2(
-            (Math.random() - 0.5) * 100,
-            -150 - Math.random() * 100
+            (Math.random() - 0.5) * 120, // Random horizontal drift
+            -180 - Math.random() * 120   // Upward float velocity
         );
+
+        // Add a slight random initial offset to world position
+        const worldJitter = 0.25;
+        const jitteredPos = worldPos.clone().add(new THREE.Vector3(
+            (Math.random() - 0.5) * worldJitter,
+            (Math.random() - 0.5) * worldJitter,
+            (Math.random() - 0.5) * worldJitter
+        ));
 
         this.activeTexts.push({
             el,
-            worldPos: worldPos.clone(),
+            worldPos: jitteredPos,
             life: options.duration || 1.0,
             maxLife: options.duration || 1.0,
             velocity,
-            screenPos: new THREE.Vector2()
+            offset: new THREE.Vector2(0, 0)
         });
     }
 
@@ -55,11 +63,9 @@ export class FloatingTextManager {
                 continue;
             }
 
-            // Move in screen space
-            item.velocity.y += 400 * delta; // Gravity-like pull downwards? No, usually floating text goes up.
-            // Let's make it float up actually
-            const upwardVelocity = item.velocity.y * delta;
-            const sidewardVelocity = item.velocity.x * delta;
+            // Apply drift/velocity in screen space
+            item.offset.x += item.velocity.x * delta;
+            item.offset.y += item.velocity.y * delta;
 
             // Project 3D to 2D
             this._vector.copy(item.worldPos);
@@ -76,15 +82,13 @@ export class FloatingTextManager {
             const x = (this._vector.x * widthHalf) + widthHalf;
             const y = -(this._vector.y * heightHalf) + heightHalf;
 
-            // Apply lifetime offsets
+            // Animation timing
             const age = 1.0 - (item.life / item.maxLife);
-            const floatY = -age * 100; // Float up 100px over lifetime
-            
-            // Animation: Pop in scale
             const scale = age < 0.2 ? (age / 0.2) * 1.2 : (1.2 - (age - 0.2) * 0.25);
             const opacity = age > 0.7 ? (1.0 - (age - 0.7) / 0.3) : 1.0;
 
-            item.el.style.transform = `translate(-50%, -50%) translate(${x}px, ${y + floatY}px) scale(${scale})`;
+            // Combine base projection with animated offset
+            item.el.style.transform = `translate(-50%, -50%) translate(${x + item.offset.x}px, ${y + item.offset.y}px) scale(${scale})`;
             item.el.style.opacity = opacity;
         }
     }
