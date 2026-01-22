@@ -107,22 +107,17 @@ export class MeleePummel extends Weapon {
         attackManager.addAttack({
             mesh: mesh,
             position: centerPos,
+            rotation: { x: 0, y: Math.atan2(dir.x, dir.z), z: 0 },
             life: 1.8, // Doubled linger for more pronounced persisted damage rectangle
             damage: stats.damage,
             owner: this.owner,
             piercing: true,
             isPersistent: false,
-            // Radius of collision sphere centered at the middle of the rectangle (kept for fallback systems)
-            radius: Math.max(finalLength * 0.6, finalWidth * 0.5),
+            collisionType: 'box',
+            width: finalWidth,
+            length: finalLength,
             hitColor: '#ffffff',
-            hitSound: 'impact_heavy',
-            // Provide an oriented bounding box (OBB) matching the visible rectangle so collisions align visually.
-            // half extents in local box space (x = width/2, y = height/2, z = length/2)
-            box: {
-                center: centerPos.clone(),
-                half: new THREE.Vector3(finalWidth * 0.5, 0.25, finalLength * 0.5),
-                quaternion: mesh.quaternion.clone()
-            }
+            hitSound: 'impact_heavy'
         });
     }
 }
