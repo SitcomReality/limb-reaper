@@ -82,9 +82,10 @@ export class MysticHead {
     }
 
     update(time, delta) {
-        // Complex pulsating logic
-        const pulseCore = 1.0 + Math.sin(time * 4) * 0.08;
-        const pulseShell = 1.0 + Math.cos(time * 2.5) * 0.12;
+        // Synchronized pulsating - both layers use same base frequency
+        const pulse = 1.0 + Math.sin(time * 3) * 0.1;
+        const pulseCore = pulse;
+        const pulseShell = pulse * 1.05; // Slightly larger but same phase
         
         this.innerMesh.scale.setScalar(pulseCore);
         this.headMesh.scale.setScalar(pulseShell);
