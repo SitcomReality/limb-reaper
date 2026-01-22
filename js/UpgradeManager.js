@@ -11,31 +11,34 @@ export class UpgradeManager {
 
     initializeUpgrades() {
         // Consolidated Stat Configurations
+        // Magnitudes significantly reduced to prevent rapid power scaling
         const statDefinitions = [
-            { key: 'maxHealth', name: 'Max Health', desc: 'Increase maximum health', baseIncr: 25 },
-            { key: 'damageMult', name: 'Global Damage', desc: 'Increase damage multiplier', baseIncr: 0.15 },
-            { key: 'moveSpeed', name: 'Move Speed', desc: 'Move faster across the arena', baseIncr: 0.4 },
-            { key: 'attackSpeed', name: 'Attack Speed', desc: 'Attack more frequently', baseIncr: 0.15 },
-            { key: 'dodge', name: 'Dodge Chance', desc: 'Chance to avoid incoming damage', baseIncr: 0.05 },
-            { key: 'range', name: 'Range Modifier', desc: 'Increase effective weapon range', baseIncr: 0.15 },
-            { key: 'critChance', name: 'Crit Chance', desc: 'Increase chance for double damage', baseIncr: 0.08 },
-            { key: 'critDamage', name: 'Crit Damage', desc: 'Increase critical hit damage multiplier', baseIncr: 0.4 },
-            { key: 'piercing', name: 'Piercing', desc: 'Attacks pass through more enemies', baseIncr: 1, type: 'flat' },
-            { key: 'aoeRadius', name: 'Splash Radius', desc: 'Increase area of effect size', baseIncr: 0.2 },
-            { key: 'aoeDamage', name: 'Splash Damage', desc: 'Increase damage of area effects', baseIncr: 0.2 },
-            { key: 'dotDamage', name: 'DoT Potency', desc: 'Damage over time ticks harder', baseIncr: 0.2 },
-            { key: 'dotDuration', name: 'DoT Duration', desc: 'Damage over time lasts longer', baseIncr: 0.2 },
-            { key: 'vampirism', name: 'Life Leech', desc: 'Heal from damage dealt', baseIncr: 0.03 },
-            { key: 'knockback', name: 'Knockback', desc: 'Push enemies further back', baseIncr: 0.3 },
-            { key: 'luck', name: 'Luck', desc: 'Higher chance for rare upgrades', baseIncr: 0.2 }
+            { key: 'maxHealth', name: 'Max Health', desc: 'Increase maximum health', baseIncr: 10 },
+            { key: 'damageMult', name: 'Global Damage', desc: 'Increase damage multiplier', baseIncr: 0.05 },
+            { key: 'moveSpeed', name: 'Move Speed', desc: 'Move faster across the arena', baseIncr: 0.1 },
+            { key: 'attackSpeed', name: 'Attack Speed', desc: 'Attack more frequently', baseIncr: 0.05 },
+            { key: 'dodge', name: 'Dodge Chance', desc: 'Chance to avoid incoming damage', baseIncr: 0.02 },
+            { key: 'range', name: 'Range Modifier', desc: 'Increase effective weapon range', baseIncr: 0.05 },
+            { key: 'critChance', name: 'Crit Chance', desc: 'Increase chance for double damage', baseIncr: 0.02 },
+            { key: 'critDamage', name: 'Crit Damage', desc: 'Increase critical hit damage multiplier', baseIncr: 0.1 },
+            // Piercing removed as it is too binary/powerful for fractional upgrades
+            { key: 'aoeRadius', name: 'Splash Radius', desc: 'Increase area of effect size', baseIncr: 0.05 },
+            { key: 'aoeDamage', name: 'Splash Damage', desc: 'Increase damage of area effects', baseIncr: 0.05 },
+            { key: 'dotDamage', name: 'DoT Potency', desc: 'Damage over time ticks harder', baseIncr: 0.1 },
+            { key: 'dotDuration', name: 'DoT Duration', desc: 'Damage over time lasts longer', baseIncr: 0.15 },
+            { key: 'vampirism', name: 'Life Leech', desc: 'Heal from damage dealt', baseIncr: 0.005 },
+            { key: 'knockback', name: 'Knockback', desc: 'Push enemies further back', baseIncr: 0.1 },
+            { key: 'luck', name: 'Luck', desc: 'Higher chance for rare upgrades', baseIncr: 0.05 }
         ];
 
+        // Rarity multipliers compressed to ~3x range (Common 1.0 -> Legendary 3.0)
+        // Costs explicitly defined to match new power scale
         const rarities = [
-            { name: 'common', multiplier: 1.0, color: '#ffffff', weight: 100 },
-            { name: 'uncommon', multiplier: 1.4, color: '#1eff00', weight: 40 },
-            { name: 'rare', multiplier: 1.8, color: '#0070dd', weight: 15 },
-            { name: 'epic', multiplier: 2.5, color: '#a335ee', weight: 5 },
-            { name: 'legendary', multiplier: 4.0, color: '#ff8000', weight: 1 }
+            { name: 'common', multiplier: 1.0, color: '#ffffff', weight: 100, cost: 5 },
+            { name: 'uncommon', multiplier: 1.5, color: '#1eff00', weight: 40, cost: 8 },
+            { name: 'rare', multiplier: 2.0, color: '#0070dd', weight: 15, cost: 12 },
+            { name: 'epic', multiplier: 2.5, color: '#a335ee', weight: 5, cost: 18 },
+            { name: 'legendary', multiplier: 3.0, color: '#ff8000', weight: 1, cost: 25 }
         ];
 
         const stats = {};
@@ -43,7 +46,15 @@ export class UpgradeManager {
             rarities.forEach(rarity => {
                 const id = `${def.key}_${rarity.name}`;
                 const increase = def.type === 'flat' ? Math.round(def.baseIncr * rarity.multiplier) : (def.baseIncr * rarity.multiplier);
-                const displayIncr = def.type === 'flat' ? `+${increase}` : `+${Math.round(increase * 100)}%`;
+                
+                // Format display to show decimals if needed (e.g. 0.5%)
+                let displayIncr;
+                if (def.type === 'flat') {
+                    displayIncr = `+${increase}`;
+                } else {
+                    const pct = increase * 100;
+                    displayIncr = `+${pct % 1 === 0 ? pct.toFixed(0) : pct.toFixed(1)}%`;
+                }
 
                 stats[id] = {
                     id: id,
@@ -54,7 +65,7 @@ export class UpgradeManager {
                     rarity: rarity.name,
                     rarityColor: rarity.color,
                     weight: rarity.weight,
-                    cost: Math.round(5 * rarity.multiplier),
+                    cost: rarity.cost,
                     apply: (player) => {
                         player.stats[def.key] += increase;
                         if (def.key === 'maxHealth') player.currentHealth += increase;
