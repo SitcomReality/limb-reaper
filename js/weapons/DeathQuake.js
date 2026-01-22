@@ -112,10 +112,17 @@ export class MeleePummel extends Weapon {
             owner: this.owner,
             piercing: true,
             isPersistent: false,
-            // Radius of collision sphere centered at the middle of the rectangle
+            // Radius of collision sphere centered at the middle of the rectangle (kept for fallback systems)
             radius: Math.max(finalLength * 0.6, finalWidth * 0.5),
             hitColor: '#ffffff',
-            hitSound: 'impact_heavy'
+            hitSound: 'impact_heavy',
+            // Provide an oriented bounding box (OBB) matching the visible rectangle so collisions align visually.
+            // half extents in local box space (x = width/2, y = height/2, z = length/2)
+            box: {
+                center: centerPos.clone(),
+                half: new THREE.Vector3(finalWidth * 0.5, 0.25, finalLength * 0.5),
+                quaternion: mesh.quaternion.clone()
+            }
         });
     }
 }

@@ -62,25 +62,42 @@ export class AttackManager {
             if (attack.owner === player) { // Assuming player is the only one attacking for now
                 for (const enemy of enemies) {
                     if (enemy.state !== 'ACTIVE') continue;
-                    
-                    // Simple sphere collision
-                    // Adjust hit radius based on attack scale/type if needed
-                    const hitRadius = attack.radius || 1.0;
-                    const dist = attack.position.distanceTo(enemy.root.position.clone().add(new THREE.Vector3(0, 1, 0)));
-                    
-                    if (dist < hitRadius) {
+
+                    // World-space position to test (approximate "hit height" at enemy chest/head)
+                    const enemyPos = enemy.root.position.clone().add(new THREE.Vector3(0, 1, 0));
+                    let collided = false;
+
+                    // If the attack provided an oriented box (OBB) use precise rectangle overlap test
+                    if (attack.box) {
+                        // box: { center: Vector3, half: Vector3, quaternion: Quaternion }
+                        // Transform enemy point into box local space: p_local = inverse(q) * (p - center)
+                        const localPoint = enemyPos.clone().sub(attack.box.center);
+                        const invQuat = attack.box.quaternion.clone().invert();
+                        localPoint.applyQuaternion(invQuat);
+
+                        // Check against half-extents on each axis (x,z are horizontal plane axes)
+                        const h = attack.box.half;
+                        if (Math.abs(localPoint.x) <= h.x + 1e-6 &&
+                            Math.abs(localPoint.y) <= h.y + 1e-6 &&
+                            Math.abs(localPoint.z) <= h.z + 1e-6) {
+                            collided = true;
+                        }
+                    } else {
+                        // Fallback to original sphere test
+                        const hitRadius = attack.radius || 1.0;
+                        const dist = attack.position.distanceTo(enemyPos);
+                        if (dist < hitRadius) collided = true;
+                    }
+
+                    if (collided) {
                         // Check cooldown for this specific enemy
                         const lastHit = attack.hitCooldowns.get(enemy) || 0;
                         const cooldown = attack.hitInterval || 0.5; // Default 0.5s re-hit for persistent
-                        
-                        // If it's a one-shot (velocity > 0 usually) with piercing=false, it hits once then dies
-                        // If piercing=true, it hits once per enemy
-                        // If persistent (velocity=0 or orbital), it hits every X seconds
 
                         if (now - lastHit > cooldown * 1000) {
                             onHit(enemy, attack);
                             attack.hitCooldowns.set(enemy, now);
-                            
+
                             if (!attack.piercing && !attack.isPersistent) {
                                 attack.life = 0;
                                 break; // Stop checking other enemies if bullet destroyed
