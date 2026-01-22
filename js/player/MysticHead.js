@@ -17,59 +17,99 @@ export class MysticHead {
 
         // Determination of theme color for head and light
         const themeColor = new THREE.Color(color || '#ffffff');
-        themeColor.offsetHSL(0, 0.2, 0.1);
+        // Boost saturation for the "magical" look
+        const hsl = {};
+        themeColor.getHSL(hsl);
+        themeColor.setHSL(hsl.h, 0.9, 0.6);
 
         // Point light attached to the head
         this.light = new THREE.PointLight(themeColor, HEAD_LIGHT_INTENSITY, HEAD_LIGHT_DISTANCE, HEAD_LIGHT_DECAY);
         this.light.position.set(0, 0.1, 0);
         this.headGroup.add(this.light);
 
-        // Outer Layer (Smoke)
+        // Hide original outline for the head specifically to let the glow breathe
+        this.headGroup.traverse(child => {
+            if (child.userData && child.userData.isOutline) {
+                child.visible = false;
+            }
+        });
+
+        // Outer Layer (Smoke) - Ethereal, swirling shell
+        // We use AdditiveBlending to make the "silver linings" pop against the dark world
         this.headMesh.material = new THREE.MeshStandardMaterial({
-            color: themeColor,
-            map: smokeTex,
-            transparent: false,
-            opacity: 1.0,
+            color: 0x000000, // Black base so emissive dominates
             emissive: themeColor,
-            emissiveIntensity: 3.0,
-            side: THREE.FrontSide,
+            emissiveIntensity: 12.0,
+            emissiveMap: smokeTex,
+            map: smokeTex,
+            transparent: true,
+            opacity: 0.7,
+            blending: THREE.AdditiveBlending,
+            side: THREE.DoubleSide,
             depthWrite: false
         });
-        this.headMesh.castShadow = true;
-        this.headMesh.renderOrder = 11; // Ensure outer head renders after inner and world
+        this.headMesh.renderOrder = 20;
 
-        // Inner Layer (Cracks)
-        const innerGeo = new THREE.SphereGeometry(0.39, 16, 16);
+        // Inner Layer (Cracks) - The solid "magical core"
+        const innerGeo = new THREE.SphereGeometry(0.38, 16, 16);
         const innerMat = new THREE.MeshStandardMaterial({
-            color: themeColor,
+            color: 0x000000,
+            emissive: themeColor,
+            emissiveIntensity: 6.0,
+            emissiveMap: cracksTex,
             map: cracksTex,
             transparent: false,
-            opacity: 1.0,
-            emissive: themeColor,
-            emissiveIntensity: 2.0,
             side: THREE.FrontSide,
-            depthWrite: false
+            depthWrite: true
         });
         this.innerMesh = new THREE.Mesh(innerGeo, innerMat);
-        this.innerMesh.renderOrder = 10; // Render inner before outer
+        this.innerMesh.renderOrder = 15;
         this.headGroup.add(this.innerMesh);
+
+        // Halo Layer - A subtle extra glow
+        const haloGeo = new THREE.SphereGeometry(0.45, 16, 16);
+        const haloMat = new THREE.MeshBasicMaterial({
+            color: themeColor,
+            transparent: true,
+            opacity: 0.15,
+            blending: THREE.AdditiveBlending,
+            side: THREE.BackSide
+        });
+        this.haloMesh = new THREE.Mesh(haloGeo, haloMat);
+        this.headGroup.add(this.haloMesh);
+
+        this.baseLightIntensity = HEAD_LIGHT_INTENSITY;
     }
 
     update(time, delta) {
-        const pulse = 1.0 + Math.sin(time * 3) * 0.05;
-        this.headMesh.scale.setScalar(pulse);
+        // Complex pulsating logic
+        const pulseCore = 1.0 + Math.sin(time * 4) * 0.08;
+        const pulseShell = 1.0 + Math.cos(time * 2.5) * 0.12;
+        
+        this.innerMesh.scale.setScalar(pulseCore);
+        this.headMesh.scale.setScalar(pulseShell);
+        this.haloMesh.scale.setScalar(pulseShell * 1.1);
 
-        if (this.headMesh.material.map) {
-            this.headMesh.material.map.offset.x += delta * 0.15;
-            this.headMesh.material.map.offset.y += delta * 0.08;
+        // Swirling texture logic
+        if (this.headMesh.material.emissiveMap) {
+            this.headMesh.material.emissiveMap.offset.x += delta * 0.4;
+            this.headMesh.material.emissiveMap.offset.y += delta * 0.2;
+            this.headMesh.rotation.y += delta * 0.5;
+            this.headMesh.rotation.z += delta * 0.3;
         }
         
-        if (this.innerMesh && this.innerMesh.material.map) {
-            this.innerMesh.material.map.offset.x -= delta * 0.25;
-            this.innerMesh.material.map.offset.y += delta * 0.12;
-            
-            this.innerMesh.scale.setScalar(pulse);
+        if (this.innerMesh.material.emissiveMap) {
+            this.innerMesh.material.emissiveMap.offset.x -= delta * 0.15;
+            this.innerMesh.material.emissiveMap.offset.y -= delta * 0.1;
+            this.innerMesh.rotation.y -= delta * 0.2;
         }
+
+        // Magical flickering light
+        const flicker = 1.0 + (Math.random() - 0.5) * 0.1 + Math.sin(time * 10) * 0.05;
+        this.light.intensity = this.baseLightIntensity * flicker * pulseCore;
+
+        // Emissive Intensity Pulse
+        this.headMesh.material.emissiveIntensity = 8.0 + Math.sin(time * 5) * 4.0;
     }
 
     dispose() {
@@ -80,6 +120,11 @@ export class MysticHead {
             this.headGroup.remove(this.innerMesh);
             this.innerMesh.geometry.dispose();
             this.innerMesh.material.dispose();
+        }
+        if (this.haloMesh) {
+            this.headGroup.remove(this.haloMesh);
+            this.haloMesh.geometry.dispose();
+            this.haloMesh.material.dispose();
         }
     }
 }
