@@ -22,7 +22,7 @@ export class MeleePummel extends Weapon {
             cooldown: Math.max(0.8, (1.0 - (this.level * 0.1)) * 4.0),
             range: baseRange,
             aimRange: baseRange * 1.5,
-            radius: 1.5 + (this.level >= 4 ? 0.5 : 0),
+            radius: (1.5 + (this.level >= 4 ? 0.5 : 0)) * 0.5,
             duration: 1.8,
             color: '#ffaa00'
         };
@@ -95,10 +95,10 @@ export class MeleePummel extends Weapon {
         });
         const visualMesh = new THREE.Mesh(visualGeo, visualMat);
 
-        // Visual Center is halfway between indices -1 and 2 (which is 0.5 * step)
+        // Visual Center is halfway between indices 0 and 3 (which is 1.5 * step)
         const visualPos = this.owner.root.position.clone()
             .add(new THREE.Vector3(0, 0.05, 0)) // Slightly above ground
-            .add(dir.clone().multiplyScalar(0.5 * step));
+            .add(dir.clone().multiplyScalar(1.5 * step));
 
         // Create the "Visual" attack (radius 0 so it doesn't process hits)
         attackManager.addAttack({
@@ -118,7 +118,7 @@ export class MeleePummel extends Weapon {
         });
 
         // Hitboxes: Create 4 invisible circular attacks for high-fidelity collision
-        for (let i = -1; i <= 2; i++) {
+        for (let i = 0; i <= 3; i++) {
             const offsetDist = i * step;
             const pos = this.owner.root.position.clone()
                 .add(new THREE.Vector3(0, 0.1, 0))
