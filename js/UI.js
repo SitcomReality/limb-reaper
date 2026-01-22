@@ -107,6 +107,18 @@ export class UI {
         });
     }
 
+    showHealing(amount, position) {
+        const val = Math.ceil(amount);
+        if (val <= 0) return;
+        const text = `+${val}`;
+        
+        this.floatingText.spawn(text, position, {
+            className: 'healing',
+            duration: 1.0,
+            size: '1.1em'
+        });
+    }
+
     updateFloatingText(delta, camera) {
         this.floatingText.update(delta, camera);
     }

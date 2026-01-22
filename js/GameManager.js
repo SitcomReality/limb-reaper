@@ -333,7 +333,12 @@ export class GameManager {
 
         // Life leech / Vampirism
         if (pStats.vampirism > 0) {
-            player.heal(damage * pStats.vampirism);
+            const healed = damage * pStats.vampirism;
+            player.heal(healed);
+            if (this.ui) {
+                // Show healing text slightly higher than damage text to avoid overlap
+                this.ui.showHealing(healed, enemy.root.position.clone().add(new THREE.Vector3(0, 2.8, 0)));
+            }
         }
 
         // Knockback (Simplified direction check)

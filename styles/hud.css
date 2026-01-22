@@ -162,3 +162,7 @@
     color: #ffff00;
     font-size: 1.5em;
 }
+
+.floating-text.healing {
+    color: #44ff44;
+}
