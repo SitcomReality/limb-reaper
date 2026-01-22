@@ -10,14 +10,16 @@ export class MeleePummel extends Weapon {
     }
 
     getStats() {
-        let dmg = 25 + (this.level - 1) * 10;
-        if (this.level >= 5) dmg *= 2;
+        // Reduce raw damage roughly to ~25% of previous values
+        let dmg = (25 + (this.level - 1) * 10) * 0.25;
+        if (this.level >= 5) dmg *= 0.25; // keep the level 5 extra-scaling but reduced proportionally
         
         const baseLen = 4.0 + (this.level >= 4 ? 2.0 : 0);
 
         return {
             damage: dmg,
-            cooldown: Math.max(0.2, 1.0 - (this.level * 0.1)),
+            // Increase time between attacks by ~4x
+            cooldown: Math.max(0.8, (1.0 - (this.level * 0.1)) * 4.0),
             // 'range' remains the visual/impact length of the rectangle
             range: baseLen,
             width: 2.0,
