@@ -69,7 +69,7 @@ export class Character {
 
         // 1. Hips (Root of body movement)
         this.hips = new THREE.Group();
-        this.hips.position.y = 1.1; // Initial height
+        this.hips.position.y = 0.95; // Initial height (lowered so characters sit on ground)
         this.root.add(this.hips);
 
         // 2. Torso
