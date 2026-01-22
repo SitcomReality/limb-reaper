@@ -90,25 +90,11 @@ export class PhysicsLimb {
             const height = Math.max(0, this.mesh.position.y);
             const heightLength = baseLength + height * 6.0; // make high-moving heads cast much longer shadows
 
-            // Compute life-based scale so shrinking limbs also shrink their shadows.
-            // For immortal boss heads, keep at full scale.
-            const lifePercent = (this.maxLife === Infinity) ? 1.0 : Math.max(0, Math.min(1, this.life / this.maxLife));
-
-            // Use current mesh scale for collected/shrinking smoothing if available
+            // Use current mesh scale for shadow sizing. This naturally captures 
+            // the shrinking behavior at the end of the limb's life and the 
+            // collection fly-in animation, without shrinking prematurely.
             const visualScale = (this.mesh && this.mesh.scale) ? this.mesh.scale.x : 1.0;
-
-            // Only let the shadow start shrinking when the limb's visual mesh is actually shrinking.
-            // For most of the limb's lifetime visualScale will be ~1.0; this prevents the shadow from
-            // shrinking just because life decreased. When the mesh begins to shrink (visualScale < 1),
-            // combine life percent with visualScale so the shadow follows the mesh disappearance.
-            let scaleFactor;
-            if (visualScale < 0.99) {
-                // Limb is visually shrinking — make shadow respect remaining life and visual scale.
-                scaleFactor = Math.max(0.001, Math.min(1.0, lifePercent * visualScale));
-            } else {
-                // Limb still at full visual size — keep shadow stable at the visual scale (usually 1.0).
-                scaleFactor = Math.max(0.001, Math.min(1.0, visualScale));
-            }
+            const scaleFactor = Math.max(0.001, Math.min(1.0, visualScale));
 
             // Final width/length applied to shadow
             const finalWidth = baseWidth * scaleFactor;
