@@ -14,18 +14,16 @@ export class MeleePummel extends Weapon {
         let dmg = (25 + (this.level - 1) * 10) * 0.25;
         if (this.level >= 5) dmg *= 0.25; // keep the level 5 extra-scaling but reduced proportionally
         
-        const baseLen = 4.0 + (this.level >= 4 ? 2.0 : 0);
+        const baseRange = 6.0 + (this.level >= 4 ? 3.0 : 0);
 
         return {
             damage: dmg,
             // Increase time between attacks by ~4x
             cooldown: Math.max(0.8, (1.0 - (this.level * 0.1)) * 4.0),
-            // 'range' remains the visual/impact length of the rectangle
-            range: baseLen,
-            width: 2.0,
-            length: baseLen,
-            // aimRange: the distance at which the weapon will start aiming toward enemies
-            aimRange: baseLen * 1.5, // 50% further than the rectangle length
+            range: baseRange,
+            aimRange: baseRange * 1.5,
+            radius: 1.5 + (this.level >= 4 ? 0.5 : 0),
+            duration: 1.8,
             color: '#ffaa00'
         };
     }
@@ -61,8 +59,6 @@ export class MeleePummel extends Weapon {
 
     fire(attackManager, target, stats) {
         const pStats = this.owner.stats;
-        // Use current world position of the player's root
-        const playerPos = this.owner.root.position.clone().add(new THREE.Vector3(0, 0.1, 0));
         
         // Direction towards target (or random if none), forced to be strictly horizontal
         let dir;
@@ -79,45 +75,52 @@ export class MeleePummel extends Weapon {
         }
         dir.normalize();
 
-        // Incorporate player modifiers
-        // Make the damage rectangle twice as long, then position its center so 25% of its length is behind the player.
-        const finalLength = stats.length * 2.0 * (pStats.range || 1.0);
-        const finalWidth = stats.width * (pStats.aoeRadius || 1.0);
+        // Create a chain of 4 circles: 1 behind, 3 in front
+        // Indices: -1, 0, 1, 2
+        const finalRadius = stats.radius * (pStats.aoeRadius || 1.0);
+        // Step size slightly less than diameter to ensure overlap
+        const step = finalRadius * 1.5;
 
-        // Place the center at 25% of the final length forward from the player's feet,
-        // so the rectangle extends 50% forward and 50% backward relative to that center,
-        // resulting in 25% of the rectangle sitting behind the player.
-        const centerPos = playerPos.clone().add(dir.clone().multiplyScalar(finalLength * 0.25));
-        
-        // Create rectangle geometry - Z is length (the direction it points)
-        const geo = new THREE.BoxGeometry(finalWidth, 0.5, finalLength);
-        const mat = new THREE.MeshStandardMaterial({ 
-            color: stats.color, 
-            transparent: true, 
-            opacity: 0.6,
-            emissive: stats.color,
-            emissiveIntensity: 0.5
-        });
-        const mesh = new THREE.Mesh(geo, mat);
-        
-        // IMPORTANT: Set mesh position before calling lookAt so the orientation is calculated from its intended spot
-        mesh.position.copy(centerPos);
-        mesh.lookAt(centerPos.clone().add(dir));
-        
-        attackManager.addAttack({
-            mesh: mesh,
-            position: centerPos,
-            rotation: { x: 0, y: Math.atan2(dir.x, dir.z), z: 0 },
-            life: 1.8, // Doubled linger for more pronounced persisted damage rectangle
-            damage: stats.damage,
-            owner: this.owner,
-            piercing: true,
-            isPersistent: false,
-            collisionType: 'box',
-            width: finalWidth,
-            length: finalLength,
-            hitColor: '#ffffff',
-            hitSound: 'impact_heavy'
-        });
+        for (let i = -1; i <= 2; i++) {
+            const offsetDist = i * step;
+            const pos = this.owner.root.position.clone()
+                .add(new THREE.Vector3(0, 0.1, 0))
+                .add(dir.clone().multiplyScalar(offsetDist));
+
+            // Visual: Flat cylinder (circle) on ground
+            const geo = new THREE.CylinderGeometry(finalRadius, finalRadius, 0.2, 16);
+            const mat = new THREE.MeshStandardMaterial({ 
+                color: stats.color, 
+                transparent: true, 
+                opacity: 0.6,
+                emissive: stats.color,
+                emissiveIntensity: 0.5
+            });
+            const mesh = new THREE.Mesh(geo, mat);
+
+            attackManager.addAttack({
+                mesh: mesh,
+                position: pos,
+                life: stats.duration, 
+                damage: stats.damage,
+                owner: this.owner,
+                piercing: true,
+                isPersistent: true, // Hits enemies periodically while they stand in it
+                hitInterval: 0.5,
+                // Pad collision radius slightly to compensate for vertical offset 
+                // (attack is on ground, enemy center is higher up)
+                radius: finalRadius * 1.3, 
+                hitColor: '#ffffff',
+                hitSound: 'impact_heavy',
+                onUpdate: (att, dt) => {
+                    // Fade out over lifetime
+                    if (att.mesh) {
+                        att.mesh.material.opacity = (att.life / stats.duration) * 0.6;
+                        // Slight pulse
+                        att.mesh.scale.setScalar(1.0 + Math.sin(att.age * 5) * 0.05);
+                    }
+                }
+            });
+        }
     }
 }
