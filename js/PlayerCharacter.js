@@ -71,6 +71,9 @@ export class PlayerCharacter extends Character {
         // Combat
         this.weapons = [];
         this.initWeapons();
+
+        // Persistent Shadow
+        this.shadowId = null;
     }
 
     initWeapons() {
@@ -372,9 +375,32 @@ export class PlayerCharacter extends Character {
         this.head.group.add(this.innerHeadMesh);
     }
 
-    updateCharacter(time, delta, attackManager, enemies, cameraAzimuth = 0) {
+    updateCharacter(time, delta, attackManager, enemies, cameraAzimuth = 0, shadowManager = null) {
         this.updateMovement(delta, cameraAzimuth);
         this.update(time, delta);
+
+        // Update persistent circular shadow
+        if (shadowManager) {
+            if (this.shadowId === null) {
+                this.shadowId = shadowManager.addShadowCaster({ player: this }, 'circ');
+            }
+            
+            // Calculate diameter based on torso and arm width
+            // Torso geometry width is 0.6, Arm diameter is 0.3 (radius 0.15)
+            const p = this.params;
+            const torsoW = 0.6 * p.torsoWidth;
+            const armW = 0.3 * p.limbWidth;
+            const totalWidth = (torsoW + armW * 2) * 1.25; // "A bit wider" multiplier
+
+            shadowManager.updateShadow(
+                this.shadowId,
+                this.root.position,
+                0, // Top-down, no rotation needed for circle
+                totalWidth,
+                totalWidth, // Circular
+                true
+            );
+        }
 
         // Animate Mysterious Head Textures
         if (this.head && this.head.mesh && this.head.mesh.material.map) {

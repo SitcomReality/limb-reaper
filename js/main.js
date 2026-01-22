@@ -85,32 +85,12 @@ const cameraTarget = new THREE.Vector3();
 
 function initPlayer(type, data = null) {
     if (player) {
-        // If an existing player had a registered shadow, remove it before disposing
-        try {
-            if (player.shadowId != null && gameManager && gameManager.shadowManager) {
-                gameManager.shadowManager.removeShadowCaster(player.shadowId);
-                player.shadowId = null;
-            }
-        } catch (err) {
-            console.warn('Failed to remove existing player shadow', err);
-        }
-
         player.dispose();
         player = null;
     }
 
     player = new PlayerCharacter(scene, type);
-
-    // Register a persistent shadow caster for the player (instanced)
-    try {
-        if (gameManager && gameManager.shadowManager) {
-            player.shadowId = gameManager.shadowManager.addShadowCaster({ player: player });
-        }
-    } catch (err) {
-        console.warn('Failed to register player shadow caster', err);
-        player.shadowId = null;
-    }
-
+    
     // Global ref for UI/Saving (hacky but effective)
     window.playerRef = player;
     
@@ -239,7 +219,7 @@ function animate() {
     if (gameManager.state === 'PLAYING' && player) {
         const moveDir = inputManager.getMoveDirection();
         player.setMoveDirection(moveDir.x, moveDir.y);
-        player.updateCharacter(time, delta, gameManager.attackManager, gameManager.spawnManager.enemies, cameraAzimuth);
+        player.updateCharacter(time, delta, gameManager.attackManager, gameManager.spawnManager.enemies, cameraAzimuth, gameManager.shadowManager);
         
         gameManager.update(delta, player, time);
         
@@ -267,38 +247,6 @@ function animate() {
         });
         
         updateCamera(delta);
-
-        // Update player's rect shadow each frame if registered
-        try {
-            if (player && player.shadowId != null && gameManager && gameManager.shadowManager) {
-                // Compute approximate shoulder length (X axis) and torso front-back (Z axis) from params
-                // Base geometry constants from Character.initRig: torso box is 0.6 (width X) x 0.7 (height Y) x 0.4 (depth Z)
-                const torsoBaseWidth = 0.6;
-                const torsoBaseDepth = 0.4;
-                const armSpanApprox = 0.8; // approximate horizontal contribution of both arms
-                
-                const p = player.params || player; // fallback
-                const torsoScaleX = (p.torsoWidth !== undefined) ? p.torsoWidth : 1.0;
-                const limbWidth = (p.limbWidth !== undefined) ? p.limbWidth : 1.0;
-                const limbLength = (p.limbLength !== undefined) ? p.limbLength : 1.0;
-
-                // Shoulder length: torso width plus an approximation for arms extended horizontally
-                const shoulderLength = (torsoBaseWidth * torsoScaleX) + (armSpanApprox * limbWidth * 0.5 * limbLength);
-
-                // Rectangular shadow: length along player's left-right (X), width along front-back (Z)
-                const shadowLength = Math.max(0.2, shoulderLength); // X scale
-                const shadowWidth = Math.max(0.12, torsoBaseDepth * Math.max(0.6, torsoScaleX)); // Z scale
-
-                // Align shadow with player's facing direction (root.rotation.y)
-                const rotation = player.root.rotation.y || 0;
-
-                // Update instanced shadow (placed slightly above ground y=0.005 as ShadowManager uses)
-                gameManager.shadowManager.updateShadow(player.shadowId, player.root.position, rotation, shadowLength, shadowWidth, true);
-            }
-        } catch (err) {
-            // non-fatal: ensure game loop keeps running
-            // console.warn('Player shadow update failed', err);
-        }
         
         ui.updateHealth(player.currentHealth, player.stats.maxHealth);
         ui.updateKills(gameManager.killCount);
