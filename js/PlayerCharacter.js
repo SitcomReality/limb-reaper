@@ -3,9 +3,16 @@ import * as THREE from 'three';
 import { MeleePummel, Fireball, IceShard, Whirlwind, SoulBolt } from './Weapons.js';
 
 // Head light tuning constants
-const HEAD_LIGHT_INTENSITY = 50;
+const HEAD_LIGHT_INTENSITY = 60;
 const HEAD_LIGHT_DISTANCE = 5000;
-const HEAD_LIGHT_DECAY = 2.5;
+const HEAD_LIGHT_DECAY = 2.2;
+
+// Shared Texture Loader
+const textureLoader = new THREE.TextureLoader();
+const smokeTex = textureLoader.load('/img/texture_smoke.png');
+smokeTex.wrapS = smokeTex.wrapT = THREE.RepeatWrapping;
+const cracksTex = textureLoader.load('/img/texture_cracks.png');
+cracksTex.wrapS = cracksTex.wrapT = THREE.RepeatWrapping;
 
 export class PlayerCharacter extends Character {
     constructor(scene, characterType) {
@@ -14,21 +21,21 @@ export class PlayerCharacter extends Character {
         
         this.type = characterType;
         
-        // Create a localized light attached to the head so the player becomes the primary light source
-        // Uses a warm slightly dim light with limited radius/falloff to create eerie darkness outside range
-        // Stronger localized light on player head for eerie darkness outside radius
-        // Larger radius but sharper falloff (higher decay) to create an abrupt light-to-dark transition
-        // Increase intensity and range so player light reaches farther and reads as brighter
-        this.headLight = new THREE.PointLight(0xfff1e0, HEAD_LIGHT_INTENSITY, HEAD_LIGHT_DISTANCE, HEAD_LIGHT_DECAY);
+        // Determine theme color for head and light
+        const themeColor = new THREE.Color(config.appearance.shirtColor || '#ffffff');
+        // Boost vibrancy for the mysterious head effect
+        themeColor.offsetHSL(0, 0.2, 0.1);
+
+        // Create a localized light attached to the head
+        this.headLight = new THREE.PointLight(themeColor, HEAD_LIGHT_INTENSITY, HEAD_LIGHT_DISTANCE, HEAD_LIGHT_DECAY);
         this.headLight.castShadow = false;
 
         // Slight vertical offset so head geometry doesn't self-occlude the light
         this.headLight.position.set(0, 0.1, 0);
-        // Add light to head group so it follows the head precisely
         if (this.head && this.head.group) {
             this.head.group.add(this.headLight);
+            this.setupMysticHead(themeColor);
         } else {
-            // In case head is not yet initialized (defensive), attach to root and attempt to re-parent in initRig/update
             this.root.add(this.headLight);
         }
         
@@ -335,9 +342,55 @@ export class PlayerCharacter extends Character {
         this.currentHealth = Math.min(this.stats.maxHealth, this.currentHealth + amount);
     }
 
+    setupMysticHead(color) {
+        // 1. Setup Outer Layer (Smoke)
+        // Override the default head material
+        this.head.mesh.material = new THREE.MeshStandardMaterial({
+            color: color,
+            map: smokeTex,
+            transparent: true,
+            opacity: 0.9,
+            emissive: color,
+            emissiveIntensity: 2.5,
+            side: THREE.FrontSide
+        });
+        this.head.mesh.castShadow = true;
+
+        // 2. Setup Inner Layer (Cracks)
+        // Slightly smaller sphere inside
+        const innerGeo = new THREE.SphereGeometry(0.39, 16, 16);
+        const innerMat = new THREE.MeshStandardMaterial({
+            color: color,
+            map: cracksTex,
+            transparent: true,
+            opacity: 0.8,
+            emissive: color,
+            emissiveIntensity: 1.5,
+            side: THREE.FrontSide
+        });
+        this.innerHeadMesh = new THREE.Mesh(innerGeo, innerMat);
+        this.head.group.add(this.innerHeadMesh);
+    }
+
     updateCharacter(time, delta, attackManager, enemies, cameraAzimuth = 0) {
         this.updateMovement(delta, cameraAzimuth);
         this.update(time, delta);
+
+        // Animate Mysterious Head Textures
+        if (this.head && this.head.mesh && this.head.mesh.material.map) {
+            // Outer layer: smoke scrolls slowly in one direction
+            this.head.mesh.material.map.offset.x += delta * 0.15;
+            this.head.mesh.material.map.offset.y += delta * 0.08;
+        }
+        if (this.innerHeadMesh && this.innerHeadMesh.material.map) {
+            // Inner layer: cracks scroll faster in another direction
+            this.innerHeadMesh.material.map.offset.x -= delta * 0.25;
+            this.innerHeadMesh.material.map.offset.y += delta * 0.12;
+            
+            // Subtle pulsing of inner layer
+            const pulse = 1.0 + Math.sin(time * 3) * 0.05;
+            this.innerHeadMesh.scale.setScalar(pulse);
+        }
 
         // Update all active weapons
         this.weapons.forEach(weapon => {
