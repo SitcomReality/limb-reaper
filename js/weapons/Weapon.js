@@ -23,6 +23,18 @@ export class Weapon {
         };
     }
 
+    getCycleState() {
+        return 'cooldown';
+    }
+
+    getCycleProgress() {
+        const stats = this.getStats();
+        const pStats = this.owner.stats;
+        const effectiveCooldown = stats.cooldown / (pStats.attackSpeed || 1);
+        if (effectiveCooldown <= 0) return 0;
+        return Math.max(0, Math.min(1, this.cooldownTimer / effectiveCooldown));
+    }
+
     upgrade() {
         this.level++;
         return this.getLevelDescription(this.level);

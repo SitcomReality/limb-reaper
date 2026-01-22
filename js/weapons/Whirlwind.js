@@ -29,15 +29,32 @@ export class Whirlwind extends Weapon {
         return 'Stats Increased';
     }
 
+    getCycleState() {
+        if (this.activeAttack && this.activeAttack.life > 0) return 'active';
+        return 'cooldown';
+    }
+
+    getCycleProgress() {
+        const stats = this.getStats();
+        if (this.activeAttack && this.activeAttack.life > 0) {
+            return Math.max(0, Math.min(1, this.activeAttack.life / stats.duration));
+        }
+        const pStats = this.owner.stats;
+        const effectiveCooldown = 5.0 / (pStats.attackSpeed || 1); // Using hardcoded 5.0 as per update loop
+        return Math.max(0, Math.min(1, this.cooldownTimer / effectiveCooldown));
+    }
+
     update(delta, attackManager, enemies) {
         const stats = this.getStats();
+        const pStats = this.owner.stats;
+        const effectiveCooldown = 5.0 / (pStats.attackSpeed || 1);
         
         if (!this.activeAttack || this.activeAttack.life <= 0) {
             this.cooldownTimer -= delta;
             
             if (this.cooldownTimer <= 0) {
                 this.fire(attackManager, null, stats);
-                this.cooldownTimer = 5.0;
+                this.cooldownTimer = effectiveCooldown;
             }
         } else {
             this.rotationSpeed += delta * 10;

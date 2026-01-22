@@ -272,15 +272,40 @@ export class HUD {
     }
 
     updateWeapons(weapons) {
-        this.weaponSlots.innerHTML = '';
+        const weaponIds = weapons.map(w => `${w.id}-${w.level}`).join('|');
+        if (this._lastWeaponIds !== weaponIds) {
+            this._lastWeaponIds = weaponIds;
+            this.weaponSlots.innerHTML = '';
+            this._weaponSlotNodes = [];
+            weapons.forEach((w, i) => {
+                const slot = document.createElement('div');
+                slot.className = 'weapon-slot';
+                slot.innerHTML = `
+                    <div class="weapon-title">${w.name} (Lvl ${w.level})</div>
+                    <div class="weapon-desc">${w.getLevelDescription(w.level)}</div>
+                    <div class="weapon-progress-bg">
+                        <div class="weapon-progress-bar"></div>
+                    </div>
+                `;
+                this.weaponSlots.appendChild(slot);
+                this._weaponSlotNodes.push(slot.querySelector('.weapon-progress-bar'));
+            });
+        }
+
         weapons.forEach((w, i) => {
-            const slot = document.createElement('div');
-            slot.className = 'weapon-slot';
-            slot.innerHTML = `
-                <div class="weapon-title">${w.name} (Lvl ${w.level})</div>
-                <div class="weapon-desc">${w.getLevelDescription(w.level)}</div>
-            `;
-            this.weaponSlots.appendChild(slot);
+            const bar = this._weaponSlotNodes[i];
+            if (bar) {
+                const progress = w.getCycleProgress?.() || 0;
+                const state = w.getCycleState?.() || 'cooldown';
+                
+                if (state === 'active') {
+                    bar.style.width = `${progress * 100}%`;
+                    bar.style.backgroundColor = '#ffcc00';
+                } else {
+                    bar.style.width = `${(1 - progress) * 100}%`;
+                    bar.style.backgroundColor = '#4CAF50';
+                }
+            }
         });
     }
 
