@@ -80,11 +80,14 @@ export class MeleePummel extends Weapon {
         dir.normalize();
 
         // Incorporate player modifiers
-        const finalLength = stats.length * (pStats.range || 1.0);
+        // Make the damage rectangle twice as long, then position its center so 25% of its length is behind the player.
+        const finalLength = stats.length * 2.0 * (pStats.range || 1.0);
         const finalWidth = stats.width * (pStats.aoeRadius || 1.0);
 
-        // Position the center of the rectangle halfway along its projected length from the player
-        const centerPos = playerPos.clone().add(dir.clone().multiplyScalar(finalLength / 2));
+        // Place the center at 25% of the final length forward from the player's feet,
+        // so the rectangle extends 50% forward and 50% backward relative to that center,
+        // resulting in 25% of the rectangle sitting behind the player.
+        const centerPos = playerPos.clone().add(dir.clone().multiplyScalar(finalLength * 0.25));
         
         // Create rectangle geometry - Z is length (the direction it points)
         const geo = new THREE.BoxGeometry(finalWidth, 0.5, finalLength);
