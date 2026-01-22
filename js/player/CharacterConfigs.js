@@ -1,10 +1,10 @@
-import { MeleePummel, Fireball, IceShard, Whirlwind, SoulBolt } from '../Weapons.js';
+import { DeathQuake, Fireball, IceShard, Whirlwind, SoulBolt } from '../Weapons.js';
 
 export const CHARACTER_TYPES = {
     slaughterer: {
         name: 'The Butcher',
         description: 'A relentless engine of gore. Excels at high-impact close quarters combat.',
-        weaponClass: MeleePummel,
+        weaponClass: DeathQuake,
         appearance: {
             skinColor: '#bb5d4e', // blister
             shirtColor: '#ab2f1c', // burn

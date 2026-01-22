@@ -4,8 +4,8 @@ import { Weapon } from './Weapon.js';
 export class MeleePummel extends Weapon {
     constructor(owner, scene) {
         super(owner, scene);
-        this.id = 'melee_pummel';
-        this.name = 'Melee Pummel';
+        this.id = 'death_quake';
+        this.name = 'Death Quake';
         this.type = 'melee';
     }
 
@@ -14,7 +14,8 @@ export class MeleePummel extends Weapon {
             damage: 25 + (this.level - 1) * 10,
             cooldown: Math.max(0.2, 1.0 - (this.level * 0.1)),
             range: 2.5,
-            radius: 1.5,
+            width: 2.0,
+            length: 4.0,
             color: '#ffaa00'
         };
     }
@@ -31,24 +32,28 @@ export class MeleePummel extends Weapon {
 
     fire(attackManager, target, stats) {
         const pStats = this.owner.stats;
-        // Create a large hitbox centered on player that hits all around
-        const pos = this.owner.root.position.clone().add(new THREE.Vector3(0, 1, 0));
+        // Direction towards target (or random if none)
+        const dir = target ? new THREE.Vector3().subVectors(target.root.position, this.owner.root.position).normalize() :
+                           new THREE.Vector3(Math.random() - 0.5, 0, Math.random() - 0.5).normalize();
+        const pos = this.owner.root.position.clone().add(new THREE.Vector3(0, 0.2, 0));
         
-        // Much larger radius to hit enemies around player easily
-        const radius = stats.radius * 2.5;
-        const geo = new THREE.SphereGeometry(radius, 8, 8);
-        const mat = new THREE.MeshStandardMaterial({ color: stats.color, transparent: true, opacity: 0.4 });
+        // Rectangle extending from player
+        const geo = new THREE.BoxGeometry(stats.width, 0.4, stats.length);
+        const mat = new THREE.MeshStandardMaterial({ color: stats.color, transparent: true, opacity: 0.5 });
         const mesh = new THREE.Mesh(geo, mat);
+        
+        // Orient rectangle along direction
+        mesh.lookAt(pos.clone().add(dir));
         
         attackManager.addAttack({
             mesh: mesh,
             position: pos,
-            life: 0.15,
+            life: 0.6, // Longer linger
             damage: stats.damage,
             owner: this.owner,
             piercing: true,
             isPersistent: false,
-            radius: radius,
+            radius: Math.max(stats.width, stats.length) * 0.6,
             hitColor: '#ffffff',
             hitSound: 'impact_heavy'
         });
