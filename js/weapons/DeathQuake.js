@@ -94,6 +94,11 @@ export class MeleePummel extends Weapon {
             depthWrite: false // Helps prevent z-fighting with ground or other effects
         });
         const visualMesh = new THREE.Mesh(visualGeo, visualMat);
+        // Ensure the visual mesh won't be culled unexpectedly when partially offscreen
+        visualMesh.frustumCulled = false;
+
+        // We'll keep references to the hit/collision attacks so the visual can mirror their remaining life.
+        const hitAttacks = [];
 
         // Visual Center is halfway between indices 0 and 3 (which is 1.5 * step)
         const visualPos = this.owner.root.position.clone()
@@ -101,7 +106,7 @@ export class MeleePummel extends Weapon {
             .add(dir.clone().multiplyScalar(1.5 * step));
 
         // Create the "Visual" attack (radius 0 so it doesn't process hits)
-        attackManager.addAttack({
+        const visualAttack = attackManager.addAttack({
             mesh: visualMesh,
             position: visualPos,
             rotation: { x: 0, y: Math.atan2(dir.x, dir.z), z: 0 },
@@ -109,9 +114,33 @@ export class MeleePummel extends Weapon {
             damage: 0,
             owner: this.owner,
             radius: 0,
+            // Visual's onUpdate will:
+            // - keep itself alive until all linked hitAttacks are expired
+            // - follow the owner/dir position so it stays aligned if player moves slightly
+            // - fade based on the maximum remaining life of the hit attacks
             onUpdate: (att, dt) => {
+                // Compute the maximum remaining life among linked hit attacks
+                let maxLife = 0;
+                for (const h of hitAttacks) {
+                    if (h && typeof h.life === 'number') {
+                        maxLife = Math.max(maxLife, h.life);
+                    }
+                }
+                // If any linked hit attack still has life, extend visual's life to match so it isn't removed early.
+                if (maxLife > 0) {
+                    att.life = Math.max(att.life, maxLife);
+                }
+
+                // Recompute visual position to track the player's current position + dir offset,
+                // in case player moves a bit while the quake lingers.
+                const currentOwnerPos = this.owner.root.position.clone();
+                const desiredCenter = currentOwnerPos.add(new THREE.Vector3(0, 0.05, 0)).add(dir.clone().multiplyScalar(1.5 * step));
+                att.position.copy(desiredCenter);
                 if (att.mesh) {
-                    att.mesh.material.opacity = (att.life / stats.duration) * 0.6;
+                    att.mesh.position.copy(att.position);
+                    att.mesh.rotation.y = Math.atan2(dir.x, dir.z);
+                    const lifeFrac = Math.max(0, Math.min(1, att.life / stats.duration));
+                    att.mesh.material.opacity = lifeFrac * 0.6;
                     att.mesh.scale.setScalar(1.0 + Math.sin(att.age * 5) * 0.03);
                 }
             }
@@ -124,7 +153,7 @@ export class MeleePummel extends Weapon {
                 .add(new THREE.Vector3(0, 0.1, 0))
                 .add(dir.clone().multiplyScalar(offsetDist));
 
-            attackManager.addAttack({
+            const hitAttack = attackManager.addAttack({
                 mesh: null, // Invisible
                 position: pos,
                 life: stats.duration, 
@@ -137,6 +166,9 @@ export class MeleePummel extends Weapon {
                 hitColor: '#ffffff',
                 hitSound: 'impact_heavy'
             });
+
+            // Keep track so visualAttack can mirror their remaining life
+            if (hitAttack) hitAttacks.push(hitAttack);
         }
     }
 }
