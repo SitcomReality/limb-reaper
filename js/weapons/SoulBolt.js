@@ -15,7 +15,9 @@ export class SoulBolt extends Weapon {
             cooldown: Math.max(0.15, 0.5 - (this.level * 0.05)),
             range: 12,
             speed: 10,
-            count: 2 + Math.floor((this.level - 1) / 2),
+            // Start with 1 projectile at level 1 and add one per two levels after that.
+            // Player.quantity will still add extra projectiles, so Void Knight with quantity:2 will fire 3.
+            count: 1 + Math.floor((this.level - 1) / 2),
             homing: this.level >= 3,
             color: '#9966ff'
         };
