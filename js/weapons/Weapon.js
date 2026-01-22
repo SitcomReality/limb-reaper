@@ -1,3 +1,5 @@
+import * as THREE from 'three';
+
 // Base Weapon Class for all player abilities
 export class Weapon {
     constructor(owner, scene) {
@@ -63,7 +65,7 @@ export class Weapon {
                         z: Math.sin(angle)
                     };
                     // create a minimal stub object that mimics enemy.root.position
-                    const fakePos = this.owner.root.position.clone().add(new (require('three').Vector3)(dir.x, dir.y, dir.z).multiplyScalar(range));
+                    const fakePos = this.owner.root.position.clone().add(new THREE.Vector3(dir.x, dir.y, dir.z).multiplyScalar(range));
                     target = { root: { position: fakePos } };
                 }
             }
