@@ -299,6 +299,9 @@ export class BalanceTool {
         if (s.damageMult > 5.0) recommendations.push('🔺 MULTIPLIER BLOAT: Damage multiplier > 500% creates extreme scaling sensitivity.');
 
         if (player.weapons.length < 2 && wave > 3) recommendations.push('💡 VARIETY: Player still has only 1 weapon. Check drop rates/shop prices.');
+        
+        const hasSoulBolt = player.weapons.some(w => w.id === 'soul_bolt');
+        if (hasSoulBolt) recommendations.push('✨ IDENTITY: Soul Bolt multi-shot (innate) is active. Scaling: 1 + 2*Lvl.');
 
         if (recommendations.length === 0) {
             recommendations.push('✅ STABLE: Build is within acceptable bounds for current content.');

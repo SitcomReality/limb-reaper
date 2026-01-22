@@ -29,7 +29,6 @@ export class PlayerCharacter extends Character {
             range: 1.0,
             critChance: 0.05,
             critDamage: 2.0,
-            quantity: 0,
             piercing: 0,
             aoeRadius: 1.0,
             aoeDamage: 1.0,

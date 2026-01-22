@@ -203,7 +203,6 @@ export class HUD {
             s.range,
             s.critChance,
             s.critDamage,
-            s.quantity,
             s.piercing,
             s.aoeRadius,
             s.aoeDamage,
@@ -243,9 +242,6 @@ export class HUD {
             </div>
             <div class="stat-row">
                 <span>Crit Damage</span><span>${(s.critDamage * 100).toFixed(0)}%</span>
-            </div>
-            <div class="stat-row">
-                <span>Quantity</span><span>${s.quantity}</span>
             </div>
             <div class="stat-row">
                 <span>Piercing</span><span>${s.piercing}</span>

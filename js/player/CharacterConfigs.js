@@ -186,7 +186,6 @@ export const CHARACTER_TYPES = {
             moveSpeed: 3.8,
             attackSpeed: 0.9,
             range: 1.0,
-            quantity: 2,
             luck: 1.1
         }
     }

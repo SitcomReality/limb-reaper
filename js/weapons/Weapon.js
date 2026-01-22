@@ -53,7 +53,7 @@ export class Weapon {
         baseStats.damage *= (pStats.damageMult || 1.0);
         baseStats.range = (baseStats.range || 5) * (pStats.range || 1.0);
         baseStats.radius = (baseStats.radius || 1) * (pStats.aoeRadius || 1.0);
-        baseStats.count = (baseStats.count || 1) + (pStats.quantity || 0);
+        baseStats.count = baseStats.count || 1;
         baseStats.piercing = (baseStats.pierce || false) || (pStats.piercing > 0);
         
         // Attack speed multiplier
