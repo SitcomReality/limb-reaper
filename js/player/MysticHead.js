@@ -82,16 +82,10 @@ export class MysticHead {
     }
 
     update(time, delta) {
-        // Synchronized pulsating - both layers use same base frequency
-        const pulse = 1.0 + Math.sin(time * 3) * 0.1;
-        const pulseCore = pulse;
-        const pulseShell = pulse * 1.05; // Slightly larger but same phase
-        
-        this.innerMesh.scale.setScalar(pulseCore);
-        this.headMesh.scale.setScalar(pulseShell);
-        this.haloMesh.scale.setScalar(pulseShell * 1.1);
+        // Remove scale pulsation: keep textures rotating and the light subtly flickering,
+        // but keep meshes at a stable visual scale.
 
-        // Swirling texture logic
+        // Swirling texture logic (unchanged)
         if (this.headMesh.material.emissiveMap) {
             this.headMesh.material.emissiveMap.offset.x += delta * 0.4;
             this.headMesh.material.emissiveMap.offset.y += delta * 0.2;
@@ -105,12 +99,12 @@ export class MysticHead {
             this.innerMesh.rotation.y -= delta * 0.2;
         }
 
-        // Magical flickering light
+        // Magical flickering light (kept subtle, independent of any scale)
         const flicker = 1.0 + (Math.random() - 0.5) * 0.1 + Math.sin(time * 10) * 0.05;
-        this.light.intensity = this.baseLightIntensity * flicker * pulseCore;
+        this.light.intensity = this.baseLightIntensity * flicker;
 
-        // Emissive Intensity Pulse
-        this.headMesh.material.emissiveIntensity = 8.0 + Math.sin(time * 5) * 4.0;
+        // Keep emissive intensity steady to avoid visual scaling feel
+        this.headMesh.material.emissiveIntensity = 8.0;
     }
 
     dispose() {
