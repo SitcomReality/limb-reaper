@@ -28,10 +28,10 @@ export class MysticHead {
         this.headMesh.material = new THREE.MeshStandardMaterial({
             color: themeColor,
             map: smokeTex,
-            transparent: true,
-            opacity: 0.9,
+            transparent: false,
+            opacity: 1.0,
             emissive: themeColor,
-            emissiveIntensity: 2.5,
+            emissiveIntensity: 3.0,
             side: THREE.FrontSide,
             depthWrite: false
         });
@@ -43,10 +43,10 @@ export class MysticHead {
         const innerMat = new THREE.MeshStandardMaterial({
             color: themeColor,
             map: cracksTex,
-            transparent: true,
-            opacity: 0.8,
+            transparent: false,
+            opacity: 1.0,
             emissive: themeColor,
-            emissiveIntensity: 1.5,
+            emissiveIntensity: 2.0,
             side: THREE.FrontSide,
             depthWrite: false
         });
