@@ -32,9 +32,11 @@ export class MysticHead {
             opacity: 0.9,
             emissive: themeColor,
             emissiveIntensity: 2.5,
-            side: THREE.FrontSide
+            side: THREE.FrontSide,
+            depthWrite: false
         });
         this.headMesh.castShadow = true;
+        this.headMesh.renderOrder = 11; // Ensure outer head renders after inner and world
 
         // Inner Layer (Cracks)
         const innerGeo = new THREE.SphereGeometry(0.39, 16, 16);
@@ -45,13 +47,18 @@ export class MysticHead {
             opacity: 0.8,
             emissive: themeColor,
             emissiveIntensity: 1.5,
-            side: THREE.FrontSide
+            side: THREE.FrontSide,
+            depthWrite: false
         });
         this.innerMesh = new THREE.Mesh(innerGeo, innerMat);
+        this.innerMesh.renderOrder = 10; // Render inner before outer
         this.headGroup.add(this.innerMesh);
     }
 
     update(time, delta) {
+        const pulse = 1.0 + Math.sin(time * 3) * 0.05;
+        this.headMesh.scale.setScalar(pulse);
+
         if (this.headMesh.material.map) {
             this.headMesh.material.map.offset.x += delta * 0.15;
             this.headMesh.material.map.offset.y += delta * 0.08;
@@ -61,7 +68,6 @@ export class MysticHead {
             this.innerMesh.material.map.offset.x -= delta * 0.25;
             this.innerMesh.material.map.offset.y += delta * 0.12;
             
-            const pulse = 1.0 + Math.sin(time * 3) * 0.05;
             this.innerMesh.scale.setScalar(pulse);
         }
     }
