@@ -1,3 +1,5 @@
+import { CHARACTER_TYPES } from '../player/CharacterConfigs.js';
+
 export class CharacterSelectScreen {
     constructor(parent, onSelect) {
         this.element = document.createElement('div');
@@ -12,7 +14,7 @@ export class CharacterSelectScreen {
         const buttonContainer = document.createElement('div');
         buttonContainer.className = 'char-grid';
 
-        import { CHARACTER_TYPES } from '../player/CharacterConfigs.js';
+
 
         Object.keys(CHARACTER_TYPES).forEach(id => {
             const config = CHARACTER_TYPES[id];
