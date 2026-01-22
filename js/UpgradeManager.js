@@ -191,7 +191,7 @@ export class UpgradeManager {
         this.offeredCosts = {};
 
         const pool = Object.values(this.availableUpgrades);
-        const filtered = isBossWave 
+        let filtered = isBossWave 
             ? pool.filter(u => u && u.type === 'ability')
             : pool.filter(u => u && u.type === 'stat');
         
@@ -202,7 +202,7 @@ export class UpgradeManager {
         
         // Calculate actual costs for weapons based on whether player owns them
         // For standard (non-boss) upgrades we will set actualCost = 0 so they are free.
-        const processedPool = filtered.map(u => {
+        let processedPool = filtered.map(u => {
             if (u.type === 'ability') {
                 const existing = player ? player.getWeapon(u.id) : null;
                 const actualCost = existing ? (u.upgradeCost || Math.ceil(u.cost * 0.5)) : u.cost;
@@ -211,6 +211,30 @@ export class UpgradeManager {
             // STANDARD stat upgrades are free when offered (no head cost)
             return { ...u, actualCost: 0, isUpgrade: false };
         });
+
+        // Ensure there are enough candidates to choose from.
+        // If the filtered pool is too small (e.g., less than requested count), expand with other upgrades
+        // to guarantee at least 'count' unique choices.
+        if (processedPool.length < count) {
+            // Take remaining items from the full pool that are not already included.
+            const fallbackCandidates = pool
+                .filter(u => u && !processedPool.some(p => p.id === u.id))
+                .map(u => {
+                    if (u.type === 'ability') {
+                        const existing = player ? player.getWeapon(u.id) : null;
+                        const actualCost = existing ? (u.upgradeCost || Math.ceil(u.cost * 0.5)) : u.cost;
+                        return { ...u, actualCost, isUpgrade: !!existing };
+                    }
+                    return { ...u, actualCost: 0, isUpgrade: false };
+                });
+            processedPool = processedPool.concat(fallbackCandidates);
+        }
+        
+        // Final safety: if still not enough (very unusual), allow duplicates by repeating pool entries
+        if (processedPool.length === 0) {
+            // As a last resort, convert availableUpgrades map into simple array of minimal entries
+            processedPool = pool.map(u => ({ ...u, actualCost: (u.type === 'stat' ? 0 : (u.cost || 0)), isUpgrade: false }));
+        }
         
         while (selected.length < count && selected.length < processedPool.length) {
             // Weighted selection for rarities (with safe defaults)
@@ -259,6 +283,18 @@ export class UpgradeManager {
             }
         }
         
+        // If we exited loop without reaching desired count (rare), fill deterministically from processedPool
+        if (selected.length < count) {
+            for (const cand of processedPool) {
+                if (selected.length >= count) break;
+                if (!used.has(cand.id)) {
+                    this.offeredCosts[cand.id] = typeof cand.actualCost === 'number' ? cand.actualCost : (cand.cost || 0);
+                    selected.push(cand);
+                    used.add(cand.id);
+                }
+            }
+        }
+
         return selected;
     }
 
