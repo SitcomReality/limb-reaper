@@ -64,30 +64,12 @@ export class AttackManager {
                     if (enemy.state !== 'ACTIVE') continue;
                     
                     let isHit = false;
-                    if (attack.collisionType === 'box') {
-                        // Top-down OBB (Oriented Bounding Box) collision check
-                        // Transform enemy position to the attack's local space
-                        const dx = enemy.root.position.x - attack.position.x;
-                        const dz = enemy.root.position.z - attack.position.z;
-                        
-                        const angle = (attack.rotation && typeof attack.rotation.y === 'number') ? attack.rotation.y : 0;
-                        const cos = Math.cos(-angle);
-                        const sin = Math.sin(-angle);
-                        
-                        // Rotated coordinates (local space)
-                        const localX = dx * cos - dz * sin;
-                        const localZ = dx * sin + dz * cos;
-                        
-                        // Buffer slightly for enemy size (approx 0.4 units radius)
-                        const enemyRadius = 0.4;
-                        isHit = Math.abs(localX) < (attack.width / 2 + enemyRadius) && 
-                                Math.abs(localZ) < (attack.length / 2 + enemyRadius);
-                    } else {
-                        // Default spherical collision
-                        const hitRadius = attack.radius || 1.0;
-                        const dist = attack.position.distanceTo(enemy.root.position.clone().add(new THREE.Vector3(0, 1, 0)));
-                        isHit = (dist < hitRadius);
-                    }
+                    // Uniform top-down circular collision for attacks (compare horizontal distance only)
+                    const hitRadius = attack.radius || 1.0;
+                    const dx = enemy.root.position.x - attack.position.x;
+                    const dz = enemy.root.position.z - attack.position.z;
+                    const distSq = dx * dx + dz * dz;
+                    isHit = distSq < (hitRadius * hitRadius);
                     
                     if (isHit) {
                         // Check cooldown for this specific enemy
