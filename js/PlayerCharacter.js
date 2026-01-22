@@ -410,7 +410,7 @@ export class PlayerCharacter extends Character {
         this.head.mesh.castShadow = true;
 
         // 2. Setup Inner Layer (Cracks)
-        // Slightly smaller sphere inside
+        // Slightly smaller sphere inside; we will keep its transform linked so both layers pulse together
         const innerGeo = new THREE.SphereGeometry(0.39, 16, 16);
         const innerMat = new THREE.MeshStandardMaterial({
             color: color,
@@ -422,7 +422,19 @@ export class PlayerCharacter extends Character {
             side: THREE.FrontSide
         });
         this.innerHeadMesh = new THREE.Mesh(innerGeo, innerMat);
-        this.head.group.add(this.innerHeadMesh);
+
+        // Create a container so we can scale both layers in sync without interfering with the head.group transforms used elsewhere.
+        this._headPulseContainer = new THREE.Group();
+        // Move existing head mesh into container
+        // Remove head.mesh from head.group and reparent under container to preserve original hierarchy visuals
+        this.head.group.remove(this.head.mesh);
+        this._headPulseContainer.add(this.head.mesh);
+        this._headPulseContainer.add(this.innerHeadMesh);
+        // Add container back into the head group
+        this.head.group.add(this._headPulseContainer);
+
+        // Slight inward offset for inner layer to avoid z-fighting when both scale together
+        this.innerHeadMesh.scale.setScalar(0.98);
     }
 
     updateCharacter(time, delta, attackManager, enemies, cameraAzimuth = 0) {
@@ -430,19 +442,36 @@ export class PlayerCharacter extends Character {
         this.update(time, delta);
 
         // Animate Mysterious Head Textures
-        if (this.head && this.head.mesh && this.head.mesh.material.map) {
-            // Outer layer: smoke scrolls slowly in one direction
-            this.head.mesh.material.map.offset.x += delta * 0.15;
-            this.head.mesh.material.map.offset.y += delta * 0.08;
-        }
-        if (this.innerHeadMesh && this.innerHeadMesh.material.map) {
-            // Inner layer: cracks scroll faster in another direction
-            this.innerHeadMesh.material.map.offset.x -= delta * 0.25;
-            this.innerHeadMesh.material.map.offset.y += delta * 0.12;
-            
-            // Subtle pulsing of inner layer
-            const pulse = 1.0 + Math.sin(time * 3) * 0.05;
-            this.innerHeadMesh.scale.setScalar(pulse);
+        // If we've created a shared pulse container, animate maps on both meshes inside it and pulse the container so both layers stay aligned.
+        if (this._headPulseContainer) {
+            // Find outer and inner meshes reliably
+            const outerMesh = this.head.mesh;
+            const innerMesh = this.innerHeadMesh;
+
+            if (outerMesh && outerMesh.material && outerMesh.material.map) {
+                outerMesh.material.map.offset.x += delta * 0.15;
+                outerMesh.material.map.offset.y += delta * 0.08;
+            }
+            if (innerMesh && innerMesh.material && innerMesh.material.map) {
+                innerMesh.material.map.offset.x -= delta * 0.25;
+                innerMesh.material.map.offset.y += delta * 0.12;
+            }
+
+            // Pulse the container so both layers scale identically (prevents one layer being revealed/hidden)
+            const pulseAmt = 1.0 + Math.sin(time * 3) * 0.035; // subtle synced pulse
+            this._headPulseContainer.scale.setScalar(pulseAmt);
+        } else {
+            // Fallback to previous behavior if pulse container is not present
+            if (this.head && this.head.mesh && this.head.mesh.material.map) {
+                this.head.mesh.material.map.offset.x += delta * 0.15;
+                this.head.mesh.material.map.offset.y += delta * 0.08;
+            }
+            if (this.innerHeadMesh && this.innerHeadMesh.material && this.innerHeadMesh.material.map) {
+                this.innerHeadMesh.material.map.offset.x -= delta * 0.25;
+                this.innerHeadMesh.material.map.offset.y += delta * 0.12;
+                const pulse = 1.0 + Math.sin(time * 3) * 0.05;
+                this.innerHeadMesh.scale.setScalar(pulse);
+            }
         }
 
         // Update persistent player shadow: center beneath player and size it to be slightly wider than shoulders
