@@ -34,22 +34,6 @@ export class MysticHead {
             }
         });
 
-        // Outer Layer (Smoke) - Ethereal, swirling shell
-        // We use AdditiveBlending to make the "silver linings" pop against the dark world
-        this.headMesh.material = new THREE.MeshStandardMaterial({
-            color: 0x000000, // Black base so emissive dominates
-            emissive: themeColor,
-            emissiveIntensity: 12.0,
-            emissiveMap: smokeTex,
-            map: smokeTex,
-            transparent: true,
-            opacity: 0.7,
-            blending: THREE.AdditiveBlending,
-            side: THREE.DoubleSide,
-            depthWrite: false
-        });
-        this.headMesh.renderOrder = 20;
-
         // Inner Layer (Cracks) - The solid "magical core"
         const innerGeo = new THREE.SphereGeometry(0.38, 16, 16);
         const innerMat = new THREE.MeshStandardMaterial({
@@ -65,6 +49,22 @@ export class MysticHead {
         this.innerMesh = new THREE.Mesh(innerGeo, innerMat);
         this.innerMesh.renderOrder = 15;
         this.headGroup.add(this.innerMesh);
+
+        // Outer Layer (Smoke) - Ethereal, swirling shell
+        // We use AdditiveBlending to make the "silver linings" pop against the dark world
+        this.headMesh.material = new THREE.MeshStandardMaterial({
+            color: 0x000000, // Black base so emissive dominates
+            emissive: themeColor,
+            emissiveIntensity: 12.0,
+            emissiveMap: smokeTex,
+            map: smokeTex,
+            transparent: true,
+            opacity: 0.7,
+            blending: THREE.AdditiveBlending,
+            side: THREE.DoubleSide,
+            depthWrite: false
+        });
+        this.headMesh.renderOrder = 20;
 
         // Halo Layer - A subtle extra glow
         const haloGeo = new THREE.SphereGeometry(0.45, 16, 16);
