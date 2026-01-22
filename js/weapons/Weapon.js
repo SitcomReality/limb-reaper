@@ -50,7 +50,22 @@ export class Weapon {
             let target = null;
             if (this.needsTarget()) {
                 target = this.findTarget(enemies);
-                if (!target) return; // Wait for target
+
+                // If no valid target, synthesize a temporary target in a random direction
+                // so targeted weapons still fire at their cadence.
+                if (!target) {
+                    const range = baseStats.range || 5;
+                    // pick a random horizontal direction
+                    const angle = Math.random() * Math.PI * 2;
+                    const dir = {
+                        x: Math.cos(angle),
+                        y: 0,
+                        z: Math.sin(angle)
+                    };
+                    // create a minimal stub object that mimics enemy.root.position
+                    const fakePos = this.owner.root.position.clone().add(new (require('three').Vector3)(dir.x, dir.y, dir.z).multiplyScalar(range));
+                    target = { root: { position: fakePos } };
+                }
             }
 
             this.fire(attackManager, target, baseStats);
