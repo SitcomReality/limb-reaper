@@ -4,7 +4,7 @@
  */
 
 export { Weapon } from './weapons/Weapon.js';
-export { MeleePummel as DeathQuake } from './weapons/MeleePummel.js';
+export { MeleePummel as DeathQuake } from './weapons/DeathQuake.js';
 export { Fireball } from './weapons/Fireball.js';
 export { SpinningBlades } from './weapons/SpinningBlades.js';
 export { LightningNova } from './weapons/LightningNova.js';
