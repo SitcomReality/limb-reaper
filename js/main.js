@@ -28,60 +28,24 @@ document.body.appendChild(renderer.domElement);
 
 // NOTE: Global directional "sun" light removed — player head will provide local illumination
 
- // --- Ground (infinite repeating tiling using world-space UVs) ---
+ // --- Ground (textured with repeating tiling grass) ---
+ // Make the plane much larger to reduce visible edges, with seamless texture tiling
+ const planeGeo = new THREE.PlaneGeometry(500, 500);
  const textureLoader = new THREE.TextureLoader();
  const grassTex = textureLoader.load('/img/texture_bluerock.jpg');
  grassTex.wrapS = THREE.RepeatWrapping;
  grassTex.wrapT = THREE.RepeatWrapping;
+ // Increase repeat for better visual density across the larger plane
+ grassTex.repeat.set(50, 50);
  grassTex.anisotropy = 4;
- 
- // A large plane that will be shaded to tile the texture by world position so it appears infinite
- const planeGeo = new THREE.PlaneGeometry(4000, 4000, 1, 1);
- 
- // Shader material: compute UVs from world XZ position to tile the texture seamlessly.
- const planeMat = new THREE.ShaderMaterial({
-     uniforms: {
-         map: { value: grassTex },
-         repeatScale: { value: 0.08 }, // controls size of texture in world units (smaller = larger tiles)
-         roughness: { value: 1.0 }
-     },
-     vertexShader: `
-         varying vec3 vWorldPos;
-         varying vec2 vUv;
-         void main() {
-             vUv = uv;
-             vec4 worldPos = modelMatrix * vec4(position, 1.0);
-             vWorldPos = worldPos.xyz;
-             gl_Position = projectionMatrix * viewMatrix * worldPos;
-         }
-     `,
-     fragmentShader: `
-         uniform sampler2D map;
-         uniform float repeatScale;
-         uniform float roughness;
-         varying vec3 vWorldPos;
-         varying vec2 vUv;
-         void main() {
-             // Use world XZ to form stable tiling coordinates
-             vec2 worldUV = vWorldPos.xz * repeatScale;
-             // Wrap manually to avoid precision issues at large coords
-             vec2 wrapped = frac(worldUV);
-             vec4 tex = texture2D(map, wrapped);
-             
-             // Simple lighting approximation using normal and ambient factor for consistency
-             // (We rely on scene lights for richer shading; keep this lightweight)
-             float ambient = 0.9;
-             vec3 color = tex.rgb * ambient;
-             gl_FragColor = vec4(color, 1.0);
-         }
-     `,
-     transparent: false,
-     depthWrite: true
+
+ const planeMat = new THREE.MeshStandardMaterial({
+     map: grassTex,
+     roughness: 1.0,
+     metalness: 0.0
  });
- 
  const plane = new THREE.Mesh(planeGeo, planeMat);
  plane.rotation.x = -Math.PI / 2;
- plane.position.y = 0; // ensure at ground level
  plane.receiveShadow = true;
  scene.add(plane);
 
