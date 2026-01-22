@@ -2,13 +2,14 @@ import { MeleePummel, Fireball, IceShard, Whirlwind, SoulBolt } from '../Weapons
 
 export const CHARACTER_TYPES = {
     slaughterer: {
-        name: 'Slaughterer',
-        description: 'Brutal melee combat. Close-range dominance.',
+        name: 'The Butcher',
+        description: 'A relentless engine of gore. Excels at high-impact close quarters combat.',
         weaponClass: MeleePummel,
         appearance: {
-            skinColor: '#ffccaa',
-            shirtColor: '#8B4513',
+            skinColor: '#bb5d4e', // blister
+            shirtColor: '#ab2f1c', // burn
             pantsColor: '#2F4F4F',
+            accentColor: '#ab2f1c',
             outlineColor: '#000000',
             outlineThickness: 0.03,
             headScale: 1.2,
@@ -39,13 +40,14 @@ export const CHARACTER_TYPES = {
         }
     },
     inferno_witch: {
-        name: 'Inferno Witch',
-        description: 'Relentless fire magic. Burns everything.',
+        name: 'Solar Disciple',
+        description: 'Harnesses the searing radiance of the sun to incinerate distant threats.',
         weaponClass: Fireball,
         appearance: {
-            skinColor: '#ffccaa',
-            shirtColor: '#ff4500',
+            skinColor: '#efd28d', // phlegm
+            shirtColor: '#f2b72d', // kernel
             pantsColor: '#8B0000',
+            accentColor: '#f2b72d',
             outlineColor: '#000000',
             outlineThickness: 0.03,
             headScale: 0.9,
@@ -76,13 +78,14 @@ export const CHARACTER_TYPES = {
         }
     },
     frost_reaper: {
-        name: 'Frost Reaper',
-        description: 'Freezing projectiles. Slows and shatters.',
+        name: 'Asylum Stalker',
+        description: 'A spectral hunter from the frozen wastes. Slows enemies before shattering them.',
         weaponClass: IceShard,
         appearance: {
-            skinColor: '#ccddff',
-            shirtColor: '#4488ff',
+            skinColor: '#689aa2', // asylum
+            shirtColor: '#2691a1', // meth
             pantsColor: '#2244aa',
+            accentColor: '#2691a1',
             outlineColor: '#000000',
             outlineThickness: 0.03,
             headScale: 1.0,
@@ -113,13 +116,14 @@ export const CHARACTER_TYPES = {
         }
     },
     berserker: {
-        name: 'Berserker',
-        description: 'Rage-fueled attacks. Risk and reward.',
+        name: 'Tumor Brute',
+        description: 'A mass of twitching muscle and rage. Whirls through crowds with reckless abandon.',
         weaponClass: Whirlwind,
         appearance: {
-            skinColor: '#ffccaa',
-            shirtColor: '#aa3333',
+            skinColor: '#dec5e3', // cellulite
+            shirtColor: '#ca5de0', // tumor
             pantsColor: '#772222',
+            accentColor: '#ca5de0',
             outlineColor: '#000000',
             outlineThickness: 0.035,
             headScale: 1.1,
@@ -150,13 +154,14 @@ export const CHARACTER_TYPES = {
         }
     },
     necromancer: {
-        name: 'Necromancer',
-        description: 'Summons the dead. Overwhelming numbers.',
+        name: 'Void Knight',
+        description: 'A guardian of the empty spaces. Fires homing bolts of condensed darkness.',
         weaponClass: SoulBolt,
         appearance: {
-            skinColor: '#aaaaaa',
-            shirtColor: '#2a2a2a',
+            skinColor: '#3e517a', // cyanosis
+            shirtColor: '#173472', // bruise
             pantsColor: '#1a1a1a',
+            accentColor: '#173472',
             outlineColor: '#000000',
             outlineThickness: 0.03,
             headScale: 1.05,

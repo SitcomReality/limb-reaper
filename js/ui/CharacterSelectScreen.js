@@ -12,29 +12,29 @@ export class CharacterSelectScreen {
         const buttonContainer = document.createElement('div');
         buttonContainer.className = 'char-grid';
 
-        const characters = [
-            { id: 'slaughterer', name: 'Slaughterer', description: 'Brutal melee. Close-range dominance.' },
-            { id: 'inferno_witch', name: 'Inferno Witch', description: 'Relentless fire magic. Burns everything.' },
-            { id: 'frost_reaper', name: 'Frost Reaper', description: 'Freezing projectiles. Slows and shatters.' },
-            { id: 'berserker', name: 'Berserker', description: 'Rage-fueled attacks. Risk and reward.' },
-            { id: 'necromancer', name: 'Necromancer', description: 'Summons the dead. Overwhelming numbers.' }
-        ];
+        import { CHARACTER_TYPES } from '../player/CharacterConfigs.js';
 
-        characters.forEach(char => {
+        Object.keys(CHARACTER_TYPES).forEach(id => {
+            const config = CHARACTER_TYPES[id];
             const button = document.createElement('button');
             button.className = 'char-card';
+            button.style.setProperty('--accent', config.appearance.accentColor);
+            
+            const glow = document.createElement('div');
+            glow.className = 'char-glow';
             
             const name = document.createElement('div');
-            name.textContent = char.name;
+            name.textContent = config.name;
             name.className = 'char-name';
             
             const desc = document.createElement('div');
-            desc.textContent = char.description;
+            desc.textContent = config.description;
             desc.className = 'char-desc';
             
+            button.appendChild(glow);
             button.appendChild(name);
             button.appendChild(desc);
-            button.onclick = () => onSelect(char.id);
+            button.onclick = () => onSelect(id);
             
             buttonContainer.appendChild(button);
         });

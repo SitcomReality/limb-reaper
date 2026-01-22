@@ -40,26 +40,71 @@
 }
 #character-select .char-grid {
   display: flex;
-  gap: 30px;
+  gap: 20px;
   flex-wrap: wrap;
   justify-content: center;
-  max-width: 600px;
+  max-width: 1000px;
+  padding: 20px;
 }
 #character-select .char-card {
-  background: white;
-  border: none;
-  padding: 30px;
-  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 24px;
+  border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.2s;
-  min-width: 200px;
+  transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  width: 280px;
   pointer-events: auto;
   font-family: inherit;
-  text-align: left;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 180px;
+  backdrop-filter: blur(10px);
 }
-#character-select .char-card:hover { transform: scale(1.05); }
-#character-select .char-name { font-size: 1.5em; font-weight: bold; margin-bottom: 10px; color: black; }
-#character-select .char-desc { font-size: 0.9em; color: #666; }
+#character-select .char-card:hover {
+  transform: translateY(-10px);
+  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--accent);
+  box-shadow: 0 10px 30px -10px var(--accent);
+}
+#character-select .char-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 150%;
+  height: 150%;
+  background: radial-gradient(circle, var(--accent) 0%, transparent 70%);
+  transform: translate(-50%, -50%);
+  opacity: 0.1;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+#character-select .char-card:hover .char-glow {
+  opacity: 0.3;
+}
+#character-select .char-name {
+  font-size: 1.6em;
+  font-weight: 800;
+  margin-bottom: 12px;
+  color: white;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  position: relative;
+  z-index: 1;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+}
+#character-select .char-desc {
+  font-size: 0.9em;
+  color: rgba(255, 255, 255, 0.7);
+  line-height: 1.4;
+  position: relative;
+  z-index: 1;
+}
 
 /* Pause Menu */
 #pause-menu {
