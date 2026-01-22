@@ -149,12 +149,21 @@ export class GameManager {
         const upgrade = this.upgradeManager.availableUpgrades[upgradeId];
         if (!upgrade) return null;
         
-        // Calculate actual cost
-        let cost = upgrade.cost || 0;
+        // Calculate actual cost: prefer the exact price offered by UpgradeManager (if any).
+        // This allows stat upgrades (offered after standard waves) to be free while shop items retain costs.
+        let cost = (this.upgradeManager && this.upgradeManager.offeredCosts && this.upgradeManager.offeredCosts[upgradeId] != null)
+            ? this.upgradeManager.offeredCosts[upgradeId]
+            : (upgrade.cost || 0);
+
         if (upgrade.type === 'ability') {
             const existing = player.getWeapon(upgrade.id);
             if (existing) {
-                cost = upgrade.upgradeCost || Math.ceil(upgrade.cost * 0.5);
+                // If UpgradeManager provided an offered price for this specific upgrade instance, prefer it.
+                if (this.upgradeManager && this.upgradeManager.offeredCosts && this.upgradeManager.offeredCosts[upgradeId] != null) {
+                    cost = this.upgradeManager.offeredCosts[upgradeId];
+                } else {
+                    cost = upgrade.upgradeCost || Math.ceil(upgrade.cost * 0.5);
+                }
             }
         }
         

@@ -4,6 +4,9 @@ export class UpgradeManager {
     constructor() {
         this.availableUpgrades = this.initializeUpgrades();
         this.appliedUpgrades = [];
+        // temporary map of last-offered upgrade actual costs (keyed by upgrade id)
+        // populated by getRandomUpgrades so caller/UI and GameManager can use the exact price shown
+        this.offeredCosts = {};
     }
 
     initializeUpgrades() {
@@ -183,6 +186,10 @@ export class UpgradeManager {
     }
 
     getRandomUpgrades(count = 3, isBossWave = false, player = null, headsAvailable = 0) {
+        // Reset offeredCosts each time we generate a new set so prices shown to the player
+        // are the authoritative answers GameManager should consult when charging.
+        this.offeredCosts = {};
+
         const pool = Object.values(this.availableUpgrades);
         const filtered = isBossWave 
             ? pool.filter(u => u && u.type === 'ability')
@@ -194,13 +201,15 @@ export class UpgradeManager {
         const luck = player ? (player.stats.luck || 1.0) : 1.0;
         
         // Calculate actual costs for weapons based on whether player owns them
+        // For standard (non-boss) upgrades we will set actualCost = 0 so they are free.
         const processedPool = filtered.map(u => {
             if (u.type === 'ability') {
                 const existing = player ? player.getWeapon(u.id) : null;
                 const actualCost = existing ? (u.upgradeCost || Math.ceil(u.cost * 0.5)) : u.cost;
                 return { ...u, actualCost, isUpgrade: !!existing };
             }
-            return { ...u, actualCost: u.cost, isUpgrade: false };
+            // STANDARD stat upgrades are free when offered (no head cost)
+            return { ...u, actualCost: 0, isUpgrade: false };
         });
         
         while (selected.length < count && selected.length < processedPool.length) {
@@ -240,6 +249,8 @@ export class UpgradeManager {
             }
 
             if (!used.has(upgrade.id)) {
+                // Store the actual cost for this offered upgrade so GameManager can charge the exact amount shown
+                this.offeredCosts[upgrade.id] = typeof upgrade.actualCost === 'number' ? upgrade.actualCost : (upgrade.cost || 0);
                 selected.push(upgrade);
                 used.add(upgrade.id);
             } else {
