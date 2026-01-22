@@ -96,8 +96,19 @@ export class PhysicsLimb {
 
             // Use current mesh scale for collected/shrinking smoothing if available
             const visualScale = (this.mesh && this.mesh.scale) ? this.mesh.scale.x : 1.0;
-            // Combine both so pulsing animations don't prevent a shrinking shadow; clamp to small positive value
-            const scaleFactor = Math.max(0.001, Math.min(1.0, lifePercent * visualScale));
+
+            // Only let the shadow start shrinking when the limb's visual mesh is actually shrinking.
+            // For most of the limb's lifetime visualScale will be ~1.0; this prevents the shadow from
+            // shrinking just because life decreased. When the mesh begins to shrink (visualScale < 1),
+            // combine life percent with visualScale so the shadow follows the mesh disappearance.
+            let scaleFactor;
+            if (visualScale < 0.99) {
+                // Limb is visually shrinking — make shadow respect remaining life and visual scale.
+                scaleFactor = Math.max(0.001, Math.min(1.0, lifePercent * visualScale));
+            } else {
+                // Limb still at full visual size — keep shadow stable at the visual scale (usually 1.0).
+                scaleFactor = Math.max(0.001, Math.min(1.0, visualScale));
+            }
 
             // Final width/length applied to shadow
             const finalWidth = baseWidth * scaleFactor;
