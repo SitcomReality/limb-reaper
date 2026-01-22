@@ -3,6 +3,7 @@ import { PauseMenu } from './ui/PauseMenu.js';
 import { CharacterSelectScreen } from './ui/CharacterSelectScreen.js';
 import { HUD } from './ui/HUD.js';
 import { UpgradeScreen } from './ui/UpgradeScreen.js';
+import { WaveReadyScreen } from './ui/WaveReadyScreen.js';
 import { GameOverScreen } from './ui/GameOverScreen.js';
 import { FloatingTextManager } from './ui/FloatingText.js';
 
@@ -21,7 +22,8 @@ export class UI {
         this.startScreen = new StartScreen(this.container, () => this.onNewGame?.(), () => this.onContinue?.(), this.gameManager);
         this.characterSelect = new CharacterSelectScreen(this.container, (type) => this.onCharacterSelect?.(type));
         this.hud = new HUD(this.container, () => this.gameManager.pauseGame());
-        this.upgradeScreen = new UpgradeScreen(this.container, (id) => this.onUpgradeSelect?.(id));
+        this.upgradeScreen = new UpgradeScreen(this.container, (id) => this.onUpgradeSelect?.(id), () => this.onUpgradeSkip?.());
+        this.waveReady = new WaveReadyScreen(this.container, () => this.onWaveStartConfirm?.());
         this.pauseMenu = new PauseMenu(this.container, this.gameManager, this.audioManager);
         this.gameOver = new GameOverScreen(this.container);
         this.floatingText = new FloatingTextManager(this.container);
@@ -42,6 +44,7 @@ export class UI {
         this.characterSelect.hide();
         this.hud.hide();
         this.upgradeScreen.hide();
+        this.waveReady.hide();
         this.pauseMenu.hide();
         this.gameOver.hide();
     }
@@ -69,6 +72,11 @@ export class UI {
     showUpgrades(upgrades, isBossWave, headsAvailable) {
         this.hideAll();
         this.upgradeScreen.show(upgrades, isBossWave, headsAvailable);
+    }
+
+    showWaveReady(waveNumber, player) {
+        this.hideAll();
+        this.waveReady.show(waveNumber, player);
     }
 
     showGameOver(stats) {

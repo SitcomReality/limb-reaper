@@ -48,6 +48,7 @@ export class GameManager {
         const data = {
             waveNumber: this.waveNumber,
             killCount: this.killCount,
+            headsCollected: this.headsCollected,
             characterType: player.type,
             stats: player.stats,
             currentHealth: player.currentHealth,
@@ -64,6 +65,7 @@ export class GameManager {
         
         this.waveNumber = data.waveNumber;
         this.killCount = data.killCount;
+        this.headsCollected = data.headsCollected || 0;
         this.selectedCharacter = data.characterType;
         this.upgradeManager.appliedUpgrades = data.upgrades || [];
         
@@ -75,6 +77,7 @@ export class GameManager {
         this.saveManager.deleteSave();
         this.waveNumber = 0;
         this.killCount = 0;
+        this.headsCollected = 0;
         this.upgradeManager = new UpgradeManager();
         this.selectedCharacter = characterType;
         
@@ -126,7 +129,7 @@ export class GameManager {
     }
 
     completeWave(player) {
-        this.saveGame(player);
+        // We do NOT save here anymore. Saving happens after upgrades are confirmed/skipped.
         this.spawnManager.clear();
         this.attackManager.clear();
         this.particleManager.clear();
@@ -149,8 +152,6 @@ export class GameManager {
         const upgrade = this.upgradeManager.availableUpgrades[upgradeId];
         if (!upgrade) return null;
         
-        // Calculate actual cost: prefer the exact price offered by UpgradeManager (if any).
-        // This allows stat upgrades (offered after standard waves) to be free while shop items retain costs.
         let cost = (this.upgradeManager && this.upgradeManager.offeredCosts && this.upgradeManager.offeredCosts[upgradeId] != null)
             ? this.upgradeManager.offeredCosts[upgradeId]
             : (upgrade.cost || 0);
@@ -158,7 +159,6 @@ export class GameManager {
         if (upgrade.type === 'ability') {
             const existing = player.getWeapon(upgrade.id);
             if (existing) {
-                // If UpgradeManager provided an offered price for this specific upgrade instance, prefer it.
                 if (this.upgradeManager && this.upgradeManager.offeredCosts && this.upgradeManager.offeredCosts[upgradeId] != null) {
                     cost = this.upgradeManager.offeredCosts[upgradeId];
                 } else {
@@ -167,29 +167,32 @@ export class GameManager {
             }
         }
         
-        // Check affordability
         if (this.headsCollected < cost) {
-            this.audioManager.playSound('hit', 0.05); // Error sound
+            this.audioManager.playSound('hit', 0.05);
             return null;
         }
         
-        // Deduct cost
         this.headsCollected -= cost;
-        
         const result = this.upgradeManager.applyUpgrade(player, upgradeId);
         
         this.audioManager.playSound('level_up');
-        this.saveGame(player);
-        
-        if (this.waitingForNextWave) {
-            this.waitingForNextWave = false;
-            this.startWave();
-        } else {
-            // This was a mid-wave shop (from a boss head), just resume
-            this.setState('PLAYING');
-        }
+        this.finishUpgrading(player);
         
         return result;
+    }
+
+    skipUpgrade() {
+        this.finishUpgrading(window.playerRef);
+    }
+
+    finishUpgrading(player) {
+        // Transition to Wave Ready screen instead of starting immediately
+        this.setState('WAVE_READY');
+        this.waitingForNextWave = false;
+        
+        // This is the ONLY place we save now (excluding start screen/quit)
+        // This ensures saving happens after the player has made their choice.
+        this.saveGame(player);
     }
 
     gameOver() {

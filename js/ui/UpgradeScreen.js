@@ -1,6 +1,7 @@
 export class UpgradeScreen {
-    constructor(parent, onUpgradeSelect) {
+    constructor(parent, onUpgradeSelect, onSkip) {
         this.onUpgradeSelect = onUpgradeSelect;
+        this.onSkip = onSkip;
         this.element = document.createElement('div');
         this.element.id = 'upgrade-screen';
         this.element.className = 'upgrade-screen';
@@ -11,10 +12,18 @@ export class UpgradeScreen {
         this.container = document.createElement('div');
         this.container.className = 'upgrade-grid';
         this.element.appendChild(this.container);
+
+        this.skipBtn = document.createElement('button');
+        this.skipBtn.className = 'ui-btn';
+        this.skipBtn.style.cssText = 'margin-top: 40px; width: auto; padding: 10px 40px; opacity: 0.7;';
+        this.skipBtn.onclick = () => this.onSkip?.();
+        this.element.appendChild(this.skipBtn);
+
         parent.appendChild(this.element);
     }
 
     show(upgrades, isBossWave, headsAvailable = 0) {
+        this.skipBtn.textContent = isBossWave ? 'SKIP SHOPPING' : 'CONTINUE';
         this.element.style.display = 'flex';
         this.title.textContent = isBossWave ? `Shop - Heads: ${headsAvailable}` : `Upgrade - Heads: ${headsAvailable}`;
         this.container.innerHTML = '';

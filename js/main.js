@@ -164,6 +164,14 @@ ui.onUpgradeSelect = (upgradeId) => {
     gameManager.selectUpgrade(upgradeId, player);
 };
 
+ui.onUpgradeSkip = () => {
+    gameManager.skipUpgrade();
+};
+
+ui.onWaveStartConfirm = () => {
+    gameManager.startWave();
+};
+
 // --- Game State Updates ---
 gameManager.onStateChange = (state) => {
     switch (state) {
@@ -185,6 +193,9 @@ gameManager.onStateChange = (state) => {
         case 'UPGRADING':
              // Handled via onShowUpgrades
              break;
+        case 'WAVE_READY':
+            ui.showWaveReady(gameManager.waveNumber, player);
+            break;
         case 'GAME_OVER':
             ui.showGameOver({
                 waves: gameManager.waveNumber,
