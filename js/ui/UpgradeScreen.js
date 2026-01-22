@@ -23,17 +23,29 @@ export class UpgradeScreen {
     }
 
     show(upgrades, isBossWave, headsAvailable = 0) {
-        this.skipBtn.textContent = isBossWave ? 'SKIP SHOPPING' : 'CONTINUE';
+        // For standard (non-boss) upgrade screens the player must pick an upgrade to close.
+        // For boss/shop screens we present a "Finish shopping" button that closes the shop when pressed.
         this.element.style.display = 'flex';
         this.title.textContent = isBossWave ? `Shop - Heads: ${headsAvailable}` : `Upgrade - Heads: ${headsAvailable}`;
         this.container.innerHTML = '';
+
+        // Configure the finish/skip button: only visible for boss/shop screens
+        if (isBossWave) {
+            this.skipBtn.style.display = 'block';
+            this.skipBtn.textContent = 'Finish shopping';
+            this.skipBtn.disabled = false; // always enabled so player can finish even if unaffordable
+        } else {
+            // Hide the button for regular upgrade screens so the only way to close is selecting an upgrade
+            this.skipBtn.style.display = 'none';
+        }
         
         upgrades.forEach(upgrade => {
-            const canAfford = headsAvailable >= upgrade.actualCost;
+            const canAfford = headsAvailable >= (upgrade.actualCost || 0);
             
             const card = document.createElement('button');
             card.classList.add('upgrade-card', upgrade.type);
-            if (!canAfford) {
+            if (!canAfford && isBossWave) {
+                // In shop context, mark unaffordable items but keep them visible; user can still finish shopping.
                 card.classList.add('unaffordable');
                 card.disabled = true;
             }
@@ -68,6 +80,7 @@ export class UpgradeScreen {
             card.appendChild(cost);
             card.appendChild(desc);
             
+            // Only allow clicking when affordable; for non-boss upgrades they should always be free (actualCost 0)
             if (canAfford) {
                 card.onclick = () => this.onUpgradeSelect?.(upgrade.id);
             }
