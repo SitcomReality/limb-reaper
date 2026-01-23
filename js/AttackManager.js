@@ -85,7 +85,7 @@ export class AttackManager {
                     
                     let isHit = false;
                     // Uniform top-down circular collision for attacks (compare horizontal distance only)
-                    const hitRadius = attack.radius || 1.0;
+                    const hitRadius = (attack.radius !== undefined) ? attack.radius : 1.0;
                     const dx = enemy.root.position.x - attack.position.x;
                     const dz = enemy.root.position.z - attack.position.z;
                     const distSq = dx * dx + dz * dz;
