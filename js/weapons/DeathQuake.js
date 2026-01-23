@@ -88,21 +88,24 @@ export class MeleePummel extends Weapon {
         const visualMat = new THREE.MeshStandardMaterial({ 
             color: stats.color, 
             transparent: true, 
-            opacity: 0.6,
+            opacity: 0.7,
             emissive: stats.color,
-            emissiveIntensity: 0.5,
-            depthWrite: false // Helps prevent z-fighting with ground or other effects
+            emissiveIntensity: 0.8,
+            depthWrite: false, // Helps prevent z-fighting with ground or other effects
+            side: THREE.DoubleSide
         });
         const visualMesh = new THREE.Mesh(visualGeo, visualMat);
         // Ensure the visual mesh won't be culled unexpectedly when partially offscreen
         visualMesh.frustumCulled = false;
+        // Higher render order ensures visual displays over shadows and ground textures
+        visualMesh.renderOrder = 10;
 
         // We'll keep references to the hit/collision attacks so the visual can mirror their remaining life.
         const hitAttacks = [];
 
         // Visual Center is halfway between indices 0 and 3 (which is 1.5 * step)
         const visualPos = this.owner.root.position.clone()
-            .add(new THREE.Vector3(0, 0.05, 0)) // Slightly above ground
+            .add(new THREE.Vector3(0, 0.1, 0)) // Higher ground offset to prevent Z-fighting/clipping
             .add(dir.clone().multiplyScalar(1.5 * step));
 
         // Create the "Visual" attack (radius 0 so it doesn't process hits)
@@ -110,31 +113,37 @@ export class MeleePummel extends Weapon {
             mesh: visualMesh,
             position: visualPos,
             rotation: { x: 0, y: Math.atan2(dir.x, dir.z), z: 0 },
-            life: stats.duration,
+            // Visual lasts slightly longer than collision to ensure fade-out is visible
+            life: stats.duration + 0.1,
             damage: 0,
             owner: this.owner,
             radius: 0,
             // Visual's onUpdate will:
             // - keep itself alive until all linked hitAttacks are expired
-            // - follow the owner/dir position so it stays aligned if player moves slightly
             // - fade based on the maximum remaining life of the hit attacks
             onUpdate: (att, dt) => {
                 // Compute the maximum remaining life among linked hit attacks
-                let maxLife = 0;
+                let maxLife = -1;
                 for (const h of hitAttacks) {
                     if (h && typeof h.life === 'number') {
                         maxLife = Math.max(maxLife, h.life);
                     }
                 }
-                // If any linked hit attack still has life, extend visual's life to match so it isn't removed early.
+                
+                // If hit attacks still exist and are alive, ensure we don't die
                 if (maxLife > 0) {
-                    att.life = Math.max(att.life, maxLife);
+                    att.life = Math.max(att.life, maxLife + 0.02);
                 }
 
                 if (att.mesh) {
-                    const lifeFrac = Math.max(0, Math.min(1, att.life / stats.duration));
-                    att.mesh.material.opacity = lifeFrac * 0.6;
-                    att.mesh.scale.setScalar(1.0 + Math.sin(att.age * 5) * 0.03);
+                    // Normalize opacity fade to actual total life
+                    const totalLife = stats.duration + 0.1;
+                    const lifeFrac = Math.max(0, Math.min(1, att.life / totalLife));
+                    att.mesh.material.opacity = lifeFrac * 0.7;
+                    
+                    // Pulsating scale effect to show area is "dangerous"
+                    const pulse = 1.0 + Math.sin(att.age * 12) * 0.05;
+                    att.mesh.scale.set(pulse, pulse, pulse);
                 }
             }
         });
