@@ -47,7 +47,7 @@ export class Whirlwind extends Weapon {
     update(delta, attackManager, enemies) {
         const stats = this.getStats();
         const pStats = this.owner.stats;
-        const effectiveCooldown = 5.0 / (pStats.attackSpeed || 1);
+        const effectiveCooldown = 4.2 / (pStats.attackSpeed || 1);
         
         if (!this.activeAttack || this.activeAttack.life <= 0) {
             this.cooldownTimer -= delta;
