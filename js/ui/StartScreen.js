@@ -7,7 +7,7 @@ export class StartScreen {
         this.element.className = 'start-screen';
 
         const title = document.createElement('h1');
-        title.textContent = 'LIMB REAPER';
+        title.textContent = 'Heads or Fails';
         title.className = 'main-title';
 
         const menuContainer = document.createElement('div');
