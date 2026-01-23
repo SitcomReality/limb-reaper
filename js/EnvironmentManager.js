@@ -214,8 +214,8 @@ export class EnvironmentManager {
             const dx = Math.abs(position.x - pillar.x);
             const dz = Math.abs(position.z - pillar.z);
             
-            // Also check height
-            if (dx < halfWidth && dz < halfDepth && position.y < pillar.height) {
+            // Infinite height collision (Doom-style)
+            if (dx < halfWidth && dz < halfDepth) {
                 return pillar;
             }
         }

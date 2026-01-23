@@ -236,8 +236,12 @@ function animate() {
         const enemies = gameManager.getEnemies();
         enemies.forEach(enemy => {
             enemy.updateEnemy(time, delta, player.root.position, gameManager.shadowManager, gameManager.environmentManager);
-            const dist = enemy.root.position.distanceTo(player.root.position);
-            if (enemy.state === 'ACTIVE' && dist < 1.2) {
+            
+            const dx = enemy.root.position.x - player.root.position.x;
+            const dz = enemy.root.position.z - player.root.position.z;
+            const distSq = dx * dx + dz * dz;
+
+            if (enemy.state === 'ACTIVE' && distSq < 1.44) { // 1.2 * 1.2
                 const dmg = enemy.stats.damage * delta;
                 // Dodge Check
                 const dodgeChance = player.stats.dodge || 0;

@@ -98,14 +98,22 @@ export class Weapon {
 
     findTarget(enemies) {
         let nearest = null;
-        let minDist = Infinity;
+        let minDistSq = Infinity;
         const range = this.getStats().range;
+        const rangeSq = range * range;
+        
+        const ownerX = this.owner.root.position.x;
+        const ownerZ = this.owner.root.position.z;
         
         enemies.forEach(enemy => {
             if (enemy.state !== 'ACTIVE') return;
-            const d = this.owner.root.position.distanceTo(enemy.root.position);
-            if (d < range && d < minDist) {
-                minDist = d;
+            
+            const dx = ownerX - enemy.root.position.x;
+            const dz = ownerZ - enemy.root.position.z;
+            const dSq = dx * dx + dz * dz;
+            
+            if (dSq < rangeSq && dSq < minDistSq) {
+                minDistSq = dSq;
                 nearest = enemy;
             }
         });

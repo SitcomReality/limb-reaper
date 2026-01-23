@@ -282,8 +282,11 @@ export class GameManager {
         for (let i = this.limbs.length - 1; i >= 0; i--) {
             const limb = this.limbs[i];
             if (limb.isCollectible && !limb.isCollected && limb.life > 0) {
-                const dist = playerPos.distanceTo(limb.mesh.position);
-                if (dist < 2.5) { // Magnetic pickup range
+                const dx = playerPos.x - limb.mesh.position.x;
+                const dz = playerPos.z - limb.mesh.position.z;
+                const distSq = dx * dx + dz * dz;
+                
+                if (distSq < 6.25) { // Magnetic pickup range 2.5^2
                     limb.isCollected = true;
                     this.collectHead(limb);
                     // Spawn collection burst
@@ -395,6 +398,7 @@ export class GameManager {
 
     triggerAoE(position, attack, player) {
         const radius = attack.aoeRadius;
+        const radiusSq = radius * radius;
         const damage = attack.aoeDamage || 0;
         const dotDmg = attack.dotDamage || 0;
         const dotDur = attack.dotDuration || 0;
@@ -405,8 +409,12 @@ export class GameManager {
         // Logic
         this.spawnManager.enemies.forEach(enemy => {
             if (enemy.state !== 'ACTIVE') return;
-            const dist = enemy.root.position.distanceTo(position);
-            if (dist <= radius) {
+            
+            const dx = enemy.root.position.x - position.x;
+            const dz = enemy.root.position.z - position.z;
+            const distSq = dx * dx + dz * dz;
+
+            if (distSq <= radiusSq) {
                 // Apply Instant AoE Damage
                 if (damage > 0) {
                     const result = enemy.takeDamage(damage);

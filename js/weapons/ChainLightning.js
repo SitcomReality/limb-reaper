@@ -113,10 +113,18 @@ export class ChainLightning extends Weapon {
         // Access via owner's scene - hacky but works
         if (!window.gameManagerRef) return [];
         const enemies = window.gameManagerRef.getEnemies();
+        const rangeSq = range * range;
+        
         return enemies.filter(e => {
-            return e.root.position.distanceTo(position) < range;
+            const dx = e.root.position.x - position.x;
+            const dz = e.root.position.z - position.z;
+            return (dx*dx + dz*dz) < rangeSq;
         }).sort((a, b) => {
-            return a.root.position.distanceTo(position) - b.root.position.distanceTo(position);
+            const adx = a.root.position.x - position.x;
+            const adz = a.root.position.z - position.z;
+            const bdx = b.root.position.x - position.x;
+            const bdz = b.root.position.z - position.z;
+            return (adx*adx + adz*adz) - (bdx*bdx + bdz*bdz);
         });
     }
 }
