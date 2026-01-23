@@ -7,7 +7,6 @@ export class ChainLightning extends Weapon {
         this.id = 'chain_lightning';
         this.name = 'Chain Lightning';
         this.type = 'projectile';
-        this.lightningLines = []; // stores { line, life, maxLife }
     }
 
     getStats() {
@@ -30,97 +29,88 @@ export class ChainLightning extends Weapon {
 
     needsTarget() { return true; }
 
-    update(delta, attackManager, enemies) {
-        super.update(delta, attackManager, enemies);
-        // Keep lightning lines alive and fade them out
-        for (let i = this.lightningLines.length - 1; i >= 0; i--) {
-            const bolt = this.lightningLines[i];
-            bolt.life -= delta;
-            if (bolt.life <= 0) {
-                this.scene.remove(bolt.line);
-                bolt.line.geometry.dispose();
-                bolt.line.material.dispose();
-                this.lightningLines.splice(i, 1);
-            } else {
-                const alpha = bolt.life / bolt.maxLife;
-                bolt.line.material.opacity = alpha;
-            }
-        }
-    }
-
     fire(attackManager, target, stats) {
-        const hitTargets = [];
-        this.chainHit(attackManager, target, stats, stats.chains, hitTargets);
+        const startPos = this.owner.root.position.clone().add(new THREE.Vector3(0, 1.2, 0));
+        this.chainHit(attackManager, target, stats, stats.chains, [], startPos);
     }
 
-    /**
-     * chainHit: Accepts either an EnemyCharacter (with takeDamage) or a "position-only" target
-     * (e.g. a temporary fake target created by Weapon.fire). If a position-only target is given
-     * we resolve it to the nearest active enemy before applying damage or drawing the bolt.
-     */
-    chainHit(attackManager, target, stats, chainsLeft, hitTargets) {
-        if (chainsLeft <= 0) return;
+    chainHit(attackManager, target, stats, chainsLeft, hitTargets, sourcePos) {
+        if (!target || chainsLeft <= 0 || hitTargets.includes(target)) return;
 
-        // Resolve target to an actual enemy object if necessary
-        let realTarget = null;
+        const targetPos = target.root.position.clone().add(new THREE.Vector3(0, 1.0, 0));
 
-        // If target has takeDamage, assume it's a valid EnemyCharacter
-        if (target && typeof target.takeDamage === 'function') {
-            realTarget = target;
-        } else {
-            // Attempt to extract a position from the provided target (support multiple shapes)
-            let pos = null;
-            if (target && target.root && target.root.position) {
-                pos = target.root.position.clone();
-            } else if (target && target.position) {
-                pos = (target.position.clone) ? target.position.clone() : new THREE.Vector3(target.position.x || 0, target.position.y || 0, target.position.z || 0);
-            } else {
-                // As a last resort, use owner's forward offset
-                pos = this.owner.root.position.clone().add(new THREE.Vector3(0, 0, stats.range || 10));
-            }
-
-            // Find nearest active enemy near that position within a reasonable search radius
-            const candidates = this.findNearbyEnemies(pos, stats.range * 1.5);
-            realTarget = candidates.find(e => e && e.state === 'ACTIVE') || null;
-        }
-
-        if (!realTarget) return;
-        if (hitTargets.includes(realTarget)) return;
-
-        // Visual bolt: draw a line from owner to resolved real target
-        const points = [];
-        points.push(this.owner.root.position.clone().add(new THREE.Vector3(0, 1, 0)));
-        points.push(realTarget.root.position.clone().add(new THREE.Vector3(0, 1, 0)));
-        const geo = new THREE.BufferGeometry().setFromPoints(points);
-        const mat = new THREE.LineBasicMaterial({
+        // --- Create Arcing Lightning Bolt Visual ---
+        const dist = sourcePos.distanceTo(targetPos);
+        const boltGeo = new THREE.CylinderGeometry(0.04, 0.04, dist, 4);
+        boltGeo.rotateX(Math.PI / 2); // Orient along Z so lookAt works
+        
+        const boltMat = new THREE.MeshBasicMaterial({ 
             color: stats.color,
-            linewidth: 3,
             transparent: true,
-            opacity: 1
+            opacity: 1.0
         });
-        const line = new THREE.Line(geo, mat);
-        this.scene.add(line);
-        this.lightningLines.push({ line, life: 0.3, maxLife: 0.3 });
+        const boltMesh = new THREE.Mesh(boltGeo, boltMat);
+        
+        // Position at midpoint and point at target
+        const midPoint = sourcePos.clone().lerp(targetPos, 0.5);
+        boltMesh.position.copy(midPoint);
+        boltMesh.lookAt(targetPos);
 
-        // Damage the real enemy
-        const result = realTarget.takeDamage(stats.damage);
-        // Mark as hit to avoid re-targeting in chains
-        hitTargets.push(realTarget);
+        // Add bolt as a short-lived visual attack
+        attackManager.addAttack({
+            mesh: boltMesh,
+            position: midPoint,
+            life: 0.15,
+            damage: 0,
+            owner: this.owner,
+            radius: 0,
+            onUpdate: (att, dt) => {
+                // Rapid flickering "electricity" effect
+                att.mesh.scale.x = 0.5 + Math.random() * 3.0;
+                att.mesh.scale.z = 0.5 + Math.random() * 3.0;
+                att.mesh.material.opacity -= dt * 6;
+            }
+        });
 
-        // Find next target and continue chaining
+        // Visual spark at hit point
+        const sparkGeo = new THREE.SphereGeometry(0.25, 8, 8);
+        const sparkMat = new THREE.MeshStandardMaterial({ 
+            color: stats.color,
+            emissive: '#ffff00',
+            emissiveIntensity: 5
+        });
+        const sparkMesh = new THREE.Mesh(sparkGeo, sparkMat);
+
+        attackManager.addAttack({
+            mesh: sparkMesh,
+            position: targetPos,
+            life: 0.25,
+            damage: stats.damage,
+            owner: this.owner,
+            piercing: false,
+            radius: 0.8,
+            hitColor: '#ffff00',
+            hitSound: 'shoot_lightning'
+        });
+
+        // Mark as hit
+        hitTargets.push(target);
+
+        // Find next target
         if (chainsLeft > 1) {
-            const neighbors = this.findNearbyEnemies(realTarget.root.position, stats.range * 1.5);
-            const nextTarget = neighbors.find(e => !hitTargets.includes(e) && e.state === 'ACTIVE') || null;
+            const enemies = this.findNearbyEnemies(target.root.position, stats.range * 1.5);
+            const nextTarget = enemies.find(e => !hitTargets.includes(e) && e.state === 'ACTIVE');
+            
             if (nextTarget) {
-                // Slight delay for visual pacing between chains
                 setTimeout(() => {
-                    this.chainHit(attackManager, nextTarget, stats, chainsLeft - 1, hitTargets);
-                }, 100);
+                    this.chainHit(attackManager, nextTarget, stats, chainsLeft - 1, hitTargets, targetPos);
+                }, 80);
             }
         }
     }
 
     findNearbyEnemies(position, range) {
+        // Access via owner's scene - hacky but works
         if (!window.gameManagerRef) return [];
         const enemies = window.gameManagerRef.getEnemies();
         return enemies.filter(e => {
