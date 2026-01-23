@@ -85,27 +85,28 @@ export class MeleePummel extends Weapon {
         // Rotate geometry to lay flat along Z (Three.js capsules are Y-up by default)
         visualGeo.rotateX(Math.PI / 2);
         
-        const visualMat = new THREE.MeshStandardMaterial({ 
+        const visualMat = new THREE.MeshBasicMaterial({ 
             color: stats.color, 
             transparent: true, 
             opacity: 0.7,
-            emissive: stats.color,
-            emissiveIntensity: 0.8,
-            depthWrite: false, // Helps prevent z-fighting with ground or other effects
-            side: THREE.DoubleSide
+            blending: THREE.AdditiveBlending, // Makes the effect pop through darkness and overlapping blood
+            depthWrite: false, 
+            polygonOffset: true,
+            polygonOffsetFactor: -1, // Helps avoid Z-fighting with other flat decals/ground
+            polygonOffsetUnits: -1
         });
         const visualMesh = new THREE.Mesh(visualGeo, visualMat);
         // Ensure the visual mesh won't be culled unexpectedly when partially offscreen
         visualMesh.frustumCulled = false;
-        // Higher render order ensures visual displays over shadows and ground textures
-        visualMesh.renderOrder = 10;
+        // High render order ensures it renders on top of floor, shadows, and blood particles
+        visualMesh.renderOrder = 60;
 
         // We'll keep references to the hit/collision attacks so the visual can mirror their remaining life.
         const hitAttacks = [];
 
         // Visual Center is halfway between indices 0 and 3 (which is 1.5 * step)
         const visualPos = this.owner.root.position.clone()
-            .add(new THREE.Vector3(0, 0.1, 0)) // Higher ground offset to prevent Z-fighting/clipping
+            .add(new THREE.Vector3(0, 0.2, 0)) // Elevated further to clear blood and avoid ground clipping
             .add(dir.clone().multiplyScalar(1.5 * step));
 
         // Create the "Visual" attack (radius 0 so it doesn't process hits)
@@ -136,6 +137,8 @@ export class MeleePummel extends Weapon {
                 }
 
                 if (att.mesh) {
+                    // Ensure visibility isn't toggled off
+                    att.mesh.visible = true;
                     // Normalize opacity fade to actual total life
                     const totalLife = stats.duration + 0.1;
                     const lifeFrac = Math.max(0, Math.min(1, att.life / totalLife));
