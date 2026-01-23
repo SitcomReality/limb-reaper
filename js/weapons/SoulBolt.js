@@ -11,12 +11,12 @@ export class SoulBolt extends Weapon {
 
     getStats() {
         return {
-            damage: 3 + (this.level * 1),
+            damage: 1.5 + (this.level * 0.5),
             aoeRadius: 1.2, // Small
-            aoeDamage: 3 + (this.level * 1), // Low AoE
+            aoeDamage: 1.5 + (this.level * 0.5), // Low AoE
             dotDamage: 3 + (this.level * 1), // Low DoT damage
             dotDuration: 5.0, // Long duration
-            cooldown: Math.max(0.15, 0.5 - (this.level * 0.05)),
+            cooldown: Math.max(0.4, 1.2 - (this.level * 0.15)),
             range: 12,
             speed: 10,
             count: 1 + (this.level * 2),

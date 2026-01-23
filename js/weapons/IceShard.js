@@ -16,7 +16,7 @@ export class IceShard extends Weapon {
             aoeDamage: 10 + (this.level * 3), // Reasonable AoE
             dotDamage: 2 + (this.level * 1), // Weak DoT
             dotDuration: 1.5, // Short
-            cooldown: Math.max(0.2, 0.8 - (this.level * 0.05)),
+            cooldown: Math.max(0.6, 1.8 - (this.level * 0.2)),
             range: 12,
             speed: 12,
             pierce: this.level >= 4,

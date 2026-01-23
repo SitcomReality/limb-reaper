@@ -12,7 +12,7 @@ export class ChainLightning extends Weapon {
     getStats() {
         return {
             damage: 18 + (this.level * 6),
-            cooldown: Math.max(0.8, 2.0 - (this.level * 0.2)),
+            cooldown: Math.max(1.5, 4.0 - (this.level * 0.4)),
             range: 10,
             chains: 2 + this.level,
             color: '#ffff00'
