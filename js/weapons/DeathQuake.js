@@ -131,14 +131,7 @@ export class MeleePummel extends Weapon {
                     att.life = Math.max(att.life, maxLife);
                 }
 
-                // Recompute visual position to track the player's current position + dir offset,
-                // in case player moves a bit while the quake lingers.
-                const currentOwnerPos = this.owner.root.position.clone();
-                const desiredCenter = currentOwnerPos.add(new THREE.Vector3(0, 0.05, 0)).add(dir.clone().multiplyScalar(1.5 * step));
-                att.position.copy(desiredCenter);
                 if (att.mesh) {
-                    att.mesh.position.copy(att.position);
-                    att.mesh.rotation.y = Math.atan2(dir.x, dir.z);
                     const lifeFrac = Math.max(0, Math.min(1, att.life / stats.duration));
                     att.mesh.material.opacity = lifeFrac * 0.6;
                     att.mesh.scale.setScalar(1.0 + Math.sin(att.age * 5) * 0.03);
