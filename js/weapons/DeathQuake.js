@@ -89,63 +89,35 @@ export class MeleePummel extends Weapon {
             color: stats.color, 
             transparent: true, 
             opacity: 0.7,
-            blending: THREE.AdditiveBlending, // Makes the effect pop through darkness and overlapping blood
-            depthWrite: false, 
-            polygonOffset: true,
-            polygonOffsetFactor: -1, // Helps avoid Z-fighting with other flat decals/ground
-            polygonOffsetUnits: -1
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            depthTest: false, // Ensure visibility regardless of player/ground occlusion
+            side: THREE.DoubleSide
         });
         const visualMesh = new THREE.Mesh(visualGeo, visualMat);
-        // Ensure the visual mesh won't be culled unexpectedly when partially offscreen
         visualMesh.frustumCulled = false;
-        // High render order ensures it renders on top of floor, shadows, and blood particles
-        visualMesh.renderOrder = 60;
-
-        // We'll keep references to the hit/collision attacks so the visual can mirror their remaining life.
-        const hitAttacks = [];
+        visualMesh.renderOrder = 100; // Render on top of almost everything
 
         // Visual Center is halfway between indices 0 and 3 (which is 1.5 * step)
         const visualPos = this.owner.root.position.clone()
-            .add(new THREE.Vector3(0, 0.2, 0)) // Elevated further to clear blood and avoid ground clipping
+            .add(new THREE.Vector3(0, 0.35, 0)) // Elevate to avoid z-fighting with floor and decals
             .add(dir.clone().multiplyScalar(1.5 * step));
 
-        // Create the "Visual" attack (radius 0 so it doesn't process hits)
-        const visualAttack = attackManager.addAttack({
+        // Create the "Visual" attack
+        attackManager.addAttack({
             mesh: visualMesh,
             position: visualPos,
             rotation: { x: 0, y: Math.atan2(dir.x, dir.z), z: 0 },
-            // Visual lasts slightly longer than collision to ensure fade-out is visible
-            life: stats.duration + 0.1,
+            life: stats.duration,
             damage: 0,
             owner: this.owner,
             radius: 0,
-            // Visual's onUpdate will:
-            // - keep itself alive until all linked hitAttacks are expired
-            // - fade based on the maximum remaining life of the hit attacks
             onUpdate: (att, dt) => {
-                // Compute the maximum remaining life among linked hit attacks
-                let maxLife = -1;
-                for (const h of hitAttacks) {
-                    if (h && typeof h.life === 'number') {
-                        maxLife = Math.max(maxLife, h.life);
-                    }
-                }
-                
-                // If hit attacks still exist and are alive, ensure we don't die
-                if (maxLife > 0) {
-                    att.life = Math.max(att.life, maxLife + 0.02);
-                }
-
                 if (att.mesh) {
-                    // Ensure visibility isn't toggled off
-                    att.mesh.visible = true;
-                    // Normalize opacity fade to actual total life
-                    const totalLife = stats.duration + 0.1;
-                    const lifeFrac = Math.max(0, Math.min(1, att.life / totalLife));
+                    const lifeFrac = Math.max(0, Math.min(1, att.life / stats.duration));
                     att.mesh.material.opacity = lifeFrac * 0.7;
                     
-                    // Pulsating scale effect to show area is "dangerous"
-                    const pulse = 1.0 + Math.sin(att.age * 12) * 0.05;
+                    const pulse = 1.0 + Math.sin(att.age * 15) * 0.04;
                     att.mesh.scale.set(pulse, pulse, pulse);
                 }
             }
@@ -172,8 +144,7 @@ export class MeleePummel extends Weapon {
                 hitSound: 'impact_heavy'
             });
 
-            // Keep track so visualAttack can mirror their remaining life
-            if (hitAttack) hitAttacks.push(hitAttack);
+
         }
     }
 }
