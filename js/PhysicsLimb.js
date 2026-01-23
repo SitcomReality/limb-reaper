@@ -55,7 +55,11 @@ export class PhysicsLimb {
             Math.random() * 10
         );
 
-        this.life = this.isCollectible ? 15.0 : 5.0;
+        // Base lifetime: longer for collectible heads, shorter for normal limbs
+        const baseLife = this.isCollectible ? 15.0 : 5.0;
+        // Add a small random jitter so limbs don't all expire simultaneously (±0.5s)
+        const lifeJitter = (Math.random() - 0.5) * 1.0;
+        this.life = Math.max(0.1, baseLife + lifeJitter);
         this.maxLife = this.life;
 
         // Main boss heads should never expire
