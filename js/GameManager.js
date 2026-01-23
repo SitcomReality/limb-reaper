@@ -149,7 +149,13 @@ export class GameManager {
     }
     
     selectUpgrade(upgradeId, player) {
-        const upgrade = this.upgradeManager.availableUpgrades[upgradeId];
+        let upgrade = this.upgradeManager.availableUpgrades[upgradeId];
+        
+        // Handle health restore choice which is dynamic and not in availableUpgrades pool
+        if (upgradeId === 'health_restore_choice') {
+            upgrade = this.upgradeManager.lastOfferedHealth;
+        }
+
         if (!upgrade) return null;
         
         let cost = (this.upgradeManager && this.upgradeManager.offeredCosts && this.upgradeManager.offeredCosts[upgradeId] != null)

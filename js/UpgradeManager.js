@@ -7,6 +7,7 @@ export class UpgradeManager {
         // temporary map of last-offered upgrade actual costs (keyed by upgrade id)
         // populated by getRandomUpgrades so caller/UI and GameManager can use the exact price shown
         this.offeredCosts = {};
+        this.lastOfferedHealth = null;
     }
 
     initializeUpgrades() {
@@ -305,6 +306,19 @@ export class UpgradeManager {
             }
         }
 
+        // Add Health Restoration Option
+        const healthOption = this.generateHealthOption(luck);
+        if (isBossWave) {
+            // Give health restoration a cost in the shop based on rarity
+            const costMap = { common: 5, uncommon: 10, rare: 15, epic: 20, legendary: 30 };
+            healthOption.actualCost = costMap[healthOption.rarity] || 5;
+        } else {
+            healthOption.actualCost = 0;
+        }
+        this.offeredCosts[healthOption.id] = healthOption.actualCost;
+        this.lastOfferedHealth = healthOption;
+        selected.push(healthOption);
+
         return selected;
     }
 
@@ -316,7 +330,54 @@ export class UpgradeManager {
         });
     }
 
+    generateHealthOption(luck = 1.0) {
+        const rarities = [
+            { name: 'common', multiplier: 20, color: '#ffffff', weight: 100 },
+            { name: 'uncommon', multiplier: 25, color: '#1eff00', weight: 40 },
+            { name: 'rare', multiplier: 30, color: '#0070dd', weight: 15 },
+            { name: 'epic', multiplier: 40, color: '#a335ee', weight: 5 },
+            { name: 'legendary', multiplier: 50, color: '#ff8000', weight: 1 }
+        ];
+
+        let totalWeight = 0;
+        const weighted = rarities.map(r => {
+            let w = r.weight;
+            if (r.name === 'uncommon') w *= (1 + (luck - 1) * 0.5);
+            if (r.name === 'rare') w *= (1 + (luck - 1) * 1.5);
+            if (r.name === 'epic') w *= (1 + (luck - 1) * 3.0);
+            if (r.name === 'legendary') w *= (1 + (luck - 1) * 6.0);
+            totalWeight += w;
+            return { r, cumulative: totalWeight };
+        });
+
+        const rnd = Math.random() * totalWeight;
+        const rarity = (weighted.find(entry => rnd <= entry.cumulative) || weighted[0]).r;
+
+        return {
+            id: 'health_restore_choice',
+            name: 'Restore Health',
+            description: `Instantly restores ${rarity.multiplier}% of your max health.`,
+            type: 'health',
+            rarity: rarity.name,
+            rarityColor: rarity.color,
+            actualCost: 0,
+            percent: rarity.multiplier / 100
+        };
+    }
+
     applyUpgrade(player, upgradeId) {
+        // Handle health restoration as a special case
+        if (upgradeId === 'health_restore_choice' && this.lastOfferedHealth) {
+            const amount = player.stats.maxHealth * this.lastOfferedHealth.percent;
+            player.heal(amount);
+            this.appliedUpgrades.push({
+                id: upgradeId,
+                name: `Healed ${this.lastOfferedHealth.percent * 100}%`,
+                wave: this.appliedUpgrades.length + 1
+            });
+            return `Healed ${Math.round(amount)} HP`;
+        }
+
         const upgrade = this.availableUpgrades[upgradeId];
         if (!upgrade) return null;
         
