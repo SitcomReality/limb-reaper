@@ -6,6 +6,7 @@ import { UI } from './UI.js';
 import { AudioManager } from './AudioManager.js';
 import { SaveManager } from './SaveManager.js';
 import { BalanceTool } from '../dev/BalanceTool.js';
+import { EnvironmentManager } from './EnvironmentManager.js';
 
 // --- Scene Setup ---
 const scene = new THREE.Scene();
@@ -49,20 +50,14 @@ document.body.appendChild(renderer.domElement);
  plane.receiveShadow = true;
  scene.add(plane);
 
-// Add some environment markers for better movement reference
-const markerGeo = new THREE.BoxGeometry(0.5, 0.2, 0.5);
-const markerMat = new THREE.MeshStandardMaterial({ color: '#333' });
-for (let i = 0; i < 50; i++) {
-    const marker = new THREE.Mesh(markerGeo, markerMat);
-    marker.position.set((Math.random() - 0.5) * 60, 0.1, (Math.random() - 0.5) * 60);
-    marker.receiveShadow = true;
-    scene.add(marker);
-}
+
 
 // --- Systems Init ---
 const audioManager = new AudioManager();
 const saveManager = new SaveManager();
-const gameManager = new GameManager(scene, audioManager, saveManager);
+const shadowManager = new ShadowManager(scene);
+const environmentManager = new EnvironmentManager(scene, shadowManager);
+const gameManager = new GameManager(scene, audioManager, saveManager, shadowManager, environmentManager);
 const ui = new UI(gameManager, audioManager);
 gameManager.ui = ui; // Connect UI to manager for damage feedback
 const inputManager = new InputManager();
@@ -230,14 +225,16 @@ function animate() {
     if (gameManager.state === 'PLAYING' && player) {
         const moveDir = inputManager.getMoveDirection();
         player.setMoveDirection(moveDir.x, moveDir.y);
-        player.updateCharacter(time, delta, gameManager.attackManager, gameManager.spawnManager.enemies, cameraAzimuth);
+        player.updateCharacter(time, delta, gameManager.attackManager, gameManager.spawnManager.enemies, cameraAzimuth, environmentManager);
         
         gameManager.update(delta, player, time);
+        
+        environmentManager.update(player.root.position);
         
         // Player/Enemy Collision
         const enemies = gameManager.getEnemies();
         enemies.forEach(enemy => {
-            enemy.updateEnemy(time, delta, player.root.position, gameManager.shadowManager);
+            enemy.updateEnemy(time, delta, player.root.position, gameManager.shadowManager, gameManager.environmentManager);
             const dist = enemy.root.position.distanceTo(player.root.position);
             if (enemy.state === 'ACTIVE' && dist < 1.2) {
                 const dmg = enemy.stats.damage * delta;

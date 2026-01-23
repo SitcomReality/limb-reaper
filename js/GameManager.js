@@ -8,10 +8,12 @@ import { UpgradeManager } from './UpgradeManager.js';
 import { ShadowManager } from './ShadowManager.js';
 
 export class GameManager {
-    constructor(scene, audioManager, saveManager) {
+    constructor(scene, audioManager, saveManager, shadowManager = null, environmentManager = null) {
         this.scene = scene;
         this.audioManager = audioManager;
         this.saveManager = saveManager;
+        this.shadowManager = shadowManager || new ShadowManager(scene);
+        this.environmentManager = environmentManager;
         this.ui = null; // Set via main.js
         
         this.state = 'START_MENU'; // START_MENU, CHARACTER_SELECT, PLAYING, PAUSED, WAVE_COMPLETE, UPGRADING, GAME_OVER
@@ -25,7 +27,6 @@ export class GameManager {
         this.attackManager = new AttackManager(scene);
         this.particleManager = new ParticleManager(scene);
         this.upgradeManager = new UpgradeManager();
-        this.shadowManager = new ShadowManager(scene);
         this.limbs = [];
         this.headsCollected = 0; // Total currency
         this.waitingForNextWave = false;
@@ -112,6 +113,11 @@ export class GameManager {
         waveConfig.forEach(spawn => {
             this.spawnManager.queueSpawn(spawn.type, spawn.delay);
         });
+        
+        // Generate environment for this wave
+        if (this.environmentManager) {
+            this.environmentManager.generate(this.waveNumber * 1000);
+        }
         
         this.setState('PLAYING');
     }
@@ -239,8 +245,13 @@ export class GameManager {
         
         this.attackManager.update(delta, this.spawnManager.enemies, player, (enemy, attack) => {
             this.handleAttackHit(player, enemy, attack);
-        });
+        }, this.environmentManager);
 
+        // Update environment
+        if (this.environmentManager) {
+            this.environmentManager.update(playerPos);
+        }
+        
         // DoT Processing
         this.spawnManager.enemies.forEach(enemy => {
             if (enemy.state === 'ACTIVE') {
@@ -320,6 +331,15 @@ export class GameManager {
     }
 
     handleAttackHit(player, enemy, attack) {
+        // Skip damage if hitting environment (pillar)
+        if (enemy.state === 'PILLAR') {
+            // Only trigger AoE, no direct damage or effects
+            if (attack.aoeRadius > 0) {
+                this.triggerAoE(attack.position, attack, player);
+            }
+            return;
+        }
+        
         // 1. Direct Hit Damage
         let damage = attack.damage || 0;
         

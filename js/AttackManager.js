@@ -30,7 +30,7 @@ export class AttackManager {
         return attack;
     }
 
-    update(delta, enemies, player, onHit) {
+    update(delta, enemies, player, onHit, environmentManager = null) {
         const now = performance.now();
 
         for (let i = this.attacks.length - 1; i >= 0; i--) {
@@ -55,6 +55,26 @@ export class AttackManager {
                     attack.mesh.rotation.x = attack.rotation.x;
                     attack.mesh.rotation.y = attack.rotation.y;
                     attack.mesh.rotation.z = attack.rotation.z;
+                }
+            }
+            
+            // Check environment collision for projectiles
+            if (environmentManager && attack.velocity && attack.velocity.length() > 0) {
+                const pillarHit = environmentManager.checkProjectileCollision(attack.position, attack.radius || 0.3);
+                if (pillarHit) {
+                    // Trigger AoE if applicable
+                    if (attack.aoeRadius > 0 && onHit) {
+                        // Create fake "enemy" for AoE trigger
+                        const fakeEnemy = {
+                            state: 'PILLAR',
+                            root: { position: attack.position.clone() }
+                        };
+                        // Call onHit but it should only trigger AoE, not damage
+                        onHit(fakeEnemy, attack);
+                    }
+                    // Destroy projectile
+                    attack.life = 0;
+                    continue;
                 }
             }
 

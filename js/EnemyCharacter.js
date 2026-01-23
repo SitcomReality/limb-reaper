@@ -252,7 +252,7 @@ export class EnemyCharacter extends Character {
         }
     }
 
-    moveToward(targetPos, delta) {
+    moveToward(targetPos, delta, environmentManager = null) {
         if (this.state !== 'ACTIVE') return;
 
         // Compute horizontal vector toward the target
@@ -281,9 +281,27 @@ export class EnemyCharacter extends Character {
 
         const movement = direction.clone().multiplyScalar(step);
 
-        // Apply movement
-        this.root.position.x += movement.x;
-        this.root.position.z += movement.z;
+        // Apply movement with environment collision check
+        const newX = this.root.position.x + movement.x;
+        const newZ = this.root.position.z + movement.z;
+        
+        if (environmentManager) {
+            const collision = environmentManager.checkCollision(newX, newZ, 0.5);
+            if (collision) {
+                // Slide along collision surface
+                if (Math.abs(collision.pushX) > 0) {
+                    this.root.position.z = newZ; // Can move in Z
+                } else {
+                    this.root.position.x = newX; // Can move in X
+                }
+            } else {
+                this.root.position.x = newX;
+                this.root.position.z = newZ;
+            }
+        } else {
+            this.root.position.x = newX;
+            this.root.position.z = newZ;
+        }
         this.velocity.copy(direction).multiplyScalar(step / Math.max(delta, 1e-6));
 
         // Rotate to face movement direction smoothly
@@ -317,11 +335,11 @@ export class EnemyCharacter extends Character {
         return { isDead: false, severed: severed };
     }
 
-    updateEnemy(time, delta, playerPos, shadowManager) {
+    updateEnemy(time, delta, playerPos, shadowManager, environmentManager = null) {
         if (this.state === 'SPAWNING') {
             this.updateSpawning(delta);
         } else if (this.state === 'ACTIVE') {
-            this.moveToward(playerPos, delta);
+            this.moveToward(playerPos, delta, environmentManager);
         }
         
         // Apply base scale from spawn/state logic, then let Character.js apply hit fx

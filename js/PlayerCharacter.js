@@ -87,7 +87,7 @@ export class PlayerCharacter extends Character {
         super.dispose();
     }
 
-    updateMovement(delta, cameraAzimuth = 0) {
+    updateMovement(delta, cameraAzimuth = 0, environmentManager = null) {
         if (this.moveDirection.length() > 0) {
             const inputDir = this.moveDirection.clone().normalize();
             const forwardX = Math.sin(cameraAzimuth);
@@ -101,8 +101,24 @@ export class PlayerCharacter extends Character {
             this.velocity.x = worldX * this.stats.moveSpeed;
             this.velocity.z = worldZ * this.stats.moveSpeed;
 
-            this.root.position.x += this.velocity.x * delta;
-            this.root.position.z += this.velocity.z * delta;
+            const newX = this.root.position.x + this.velocity.x * delta;
+            const newZ = this.root.position.z + this.velocity.z * delta;
+            
+            // Check environment collision
+            if (environmentManager) {
+                const collision = environmentManager.checkCollision(newX, newZ, 0.6);
+                if (collision) {
+                    // Push player out of collision
+                    this.root.position.x = newX + collision.pushX;
+                    this.root.position.z = newZ + collision.pushZ;
+                } else {
+                    this.root.position.x = newX;
+                    this.root.position.z = newZ;
+                }
+            } else {
+                this.root.position.x = newX;
+                this.root.position.z = newZ;
+            }
 
             this.targetRotation = Math.atan2(worldX, worldZ);
             this.root.rotation.y = THREE.MathUtils.lerp(this.root.rotation.y, this.targetRotation, 15 * delta);
@@ -120,8 +136,8 @@ export class PlayerCharacter extends Character {
         this.currentHealth = Math.min(this.stats.maxHealth, this.currentHealth + amount);
     }
 
-    updateCharacter(time, delta, attackManager, enemies, cameraAzimuth = 0) {
-        this.updateMovement(delta, cameraAzimuth);
+    updateCharacter(time, delta, attackManager, enemies, cameraAzimuth = 0, environmentManager = null) {
+        this.updateMovement(delta, cameraAzimuth, environmentManager);
         this.update(time, delta);
 
         if (this.mysticHead) {
