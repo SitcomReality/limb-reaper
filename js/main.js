@@ -5,6 +5,7 @@ import { InputManager } from './InputManager.js';
 import { UI } from './UI.js';
 import { AudioManager } from './AudioManager.js';
 import { SaveManager } from './SaveManager.js';
+import { ShadowManager } from './ShadowManager.js';
 import { BalanceTool } from '../dev/BalanceTool.js';
 import { EnvironmentManager } from './EnvironmentManager.js';
 
