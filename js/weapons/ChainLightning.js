@@ -7,6 +7,7 @@ export class ChainLightning extends Weapon {
         this.id = 'chain_lightning';
         this.name = 'Chain Lightning';
         this.type = 'projectile';
+        this.lightningLines = []; // stores { line, life, maxLife }
     }
 
     getStats() {
@@ -29,35 +30,52 @@ export class ChainLightning extends Weapon {
 
     needsTarget() { return true; }
 
+    update(delta, attackManager, enemies) {
+        super.update(delta, attackManager, enemies);
+        // Keep lightning lines alive and fade them out
+        for (let i = this.lightningLines.length - 1; i >= 0; i--) {
+            const bolt = this.lightningLines[i];
+            bolt.life -= delta;
+            if (bolt.life <= 0) {
+                this.scene.remove(bolt.line);
+                bolt.line.geometry.dispose();
+                bolt.line.material.dispose();
+                this.lightningLines.splice(i, 1);
+            } else {
+                const alpha = bolt.life / bolt.maxLife;
+                bolt.line.material.opacity = alpha;
+            }
+        }
+    }
+
     fire(attackManager, target, stats) {
-        this.chainHit(attackManager, target, stats, stats.chains, []);
+        const hitTargets = [];
+        this.chainHit(attackManager, target, stats, stats.chains, hitTargets);
     }
 
     chainHit(attackManager, target, stats, chainsLeft, hitTargets) {
         if (!target || chainsLeft <= 0 || hitTargets.includes(target)) return;
 
-        // Visual bolt
-        const geo = new THREE.SphereGeometry(0.2, 8, 8);
-        const mat = new THREE.MeshStandardMaterial({ 
+        // Visual bolt: draw a line from owner to target
+        const points = [];
+        points.push(this.owner.root.position.clone().add(new THREE.Vector3(0, 1, 0)));
+        points.push(target.root.position.clone().add(new THREE.Vector3(0, 1, 0)));
+        const geo = new THREE.BufferGeometry().setFromPoints(points);
+        const mat = new THREE.LineBasicMaterial({
             color: stats.color,
-            emissive: '#ffff00',
-            emissiveIntensity: 3
+            linewidth: 3,
+            transparent: true,
+            opacity: 1
         });
-        const mesh = new THREE.Mesh(geo, mat);
+        const line = new THREE.Line(geo, mat);
+        this.scene.add(line);
+        this.lightningLines.push({ line, life: 0.3, maxLife: 0.3 });
 
-        const targetPos = target.root.position.clone().add(new THREE.Vector3(0, 1, 0));
-
-        attackManager.addAttack({
-            mesh: mesh,
-            position: targetPos,
-            life: 0.3,
-            damage: stats.damage,
-            owner: this.owner,
-            piercing: false,
-            radius: 0.8,
-            hitColor: '#ffff00',
-            hitSound: 'shoot_lightning'
-        });
+        // Damage the target
+        const result = target.takeDamage(stats.damage);
+        if (result.isDead) {
+            // Enemy died, remove from future chains
+        }
 
         // Mark as hit
         hitTargets.push(target);
@@ -66,7 +84,6 @@ export class ChainLightning extends Weapon {
         if (chainsLeft > 1) {
             const enemies = this.findNearbyEnemies(target.root.position, stats.range * 1.5);
             const nextTarget = enemies.find(e => !hitTargets.includes(e) && e.state === 'ACTIVE');
-            
             setTimeout(() => {
                 this.chainHit(attackManager, nextTarget, stats, chainsLeft - 1, hitTargets);
             }, 100);
@@ -74,7 +91,6 @@ export class ChainLightning extends Weapon {
     }
 
     findNearbyEnemies(position, range) {
-        // Access via owner's scene - hacky but works
         if (!window.gameManagerRef) return [];
         const enemies = window.gameManagerRef.getEnemies();
         return enemies.filter(e => {
