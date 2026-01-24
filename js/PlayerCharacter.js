@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { Character } from './Character.js';
 import { CHARACTER_TYPES } from './player/CharacterConfigs.js';
-import { PlayerShadow } from './player/PlayerShadow.js';
 import { MysticHead } from './player/MysticHead.js';
 
 export class PlayerCharacter extends Character {
@@ -16,8 +15,8 @@ export class PlayerCharacter extends Character {
             this.mysticHead = new MysticHead(this.head.group, this.head.mesh, config.appearance.shirtColor);
         }
 
-        // Initialize Player Shadow
-        this.playerShadow = new PlayerShadow(this.scene);
+        // Shadow ID managed by ShadowManager
+        this.shadowId = null;
 
         // Initialize Expanded Stats System
         this.stats = {
@@ -82,7 +81,7 @@ export class PlayerCharacter extends Character {
     }
 
     dispose() {
-        if (this.playerShadow) this.playerShadow.dispose();
+        // Shadow cleanup handled by ShadowManager clear(), but good practice to release if we had ref
         if (this.mysticHead) this.mysticHead.dispose();
         super.dispose();
     }
@@ -136,7 +135,7 @@ export class PlayerCharacter extends Character {
         this.currentHealth = Math.min(this.stats.maxHealth, this.currentHealth + amount);
     }
 
-    updateCharacter(time, delta, attackManager, enemies, cameraAzimuth = 0, environmentManager = null) {
+    updateCharacter(time, delta, attackManager, enemies, cameraAzimuth = 0, environmentManager = null, shadowManager = null) {
         this.updateMovement(delta, cameraAzimuth, environmentManager);
         this.update(time, delta);
 
@@ -144,8 +143,14 @@ export class PlayerCharacter extends Character {
             this.mysticHead.update(time, delta);
         }
 
-        if (this.playerShadow) {
-            this.playerShadow.update(this.root.position, this.params, this.currentHealth, delta);
+        // Update Shadow
+        if (shadowManager) {
+            if (!this.shadowId) {
+                this.shadowId = shadowManager.addShadowCaster({ mode: 'simple' });
+            }
+            // Use torso dimensions for shadow size
+            const size = (this.params.torsoWidth || 1.0) * 0.8;
+            shadowManager.updateShadow(this.shadowId, this.root.position, 0, size, size, true);
         }
 
         this.weapons.forEach(weapon => weapon.update(delta, attackManager, enemies));

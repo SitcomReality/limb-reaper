@@ -229,35 +229,24 @@ export class EnvironmentManager {
     update(playerPos) {
         if (!this.shadowManager) return;
         
+        // Pillars are static, but we need to ensure they are registered/updated if needed.
+        // Actually, with the new projection system, we need to pass the "Top" of the pillar
+        // as the shadow casting source so the shadow footprint looks correct.
+        
         this.pillars.forEach(pillar => {
             if (pillar.shadowId !== null) {
-                // Calculate vector from player to pillar
-                const dx = pillar.x - playerPos.x;
-                const dz = pillar.z - playerPos.z;
-                const dist = Math.sqrt(dx*dx + dz*dz);
-                const angleToLight = Math.atan2(dx, dz);
-                const angleAway = angleToLight + Math.PI;
+                // Position shadow caster at the top of the pillar
+                // This ensures the shadow projects "from" the top down to the ground
+                const topY = pillar.height;
+                const casterPos = new THREE.Vector3(pillar.x, topY, pillar.z);
                 
-                // --- Projected Width Calculation ---
-                // Pillar is axis-aligned (Rot=0). Width is X-size, Depth is Z-size.
-                // If angleToLight is 0 (Light at +Z), we look at Front Face (Width). Cos(0)=1.
-                // If angleToLight is 90 (Light at +X), we look at Side Face (Depth). Sin(90)=1.
-                // Apparent Width = Width * |cos(a)| + Depth * |sin(a)|
-                const apparentWidth = pillar.width * Math.abs(Math.cos(angleToLight)) + 
-                                      pillar.depth * Math.abs(Math.sin(angleToLight));
-                
-                // --- Shadow Length Calculation ---
-                // Shadow Length scales with distance from light
-                const lightHeight = 12.0; // Virtual light height
-                // Simple perspective projection scaling
-                const shadowLength = pillar.height * (dist / lightHeight);
-                
+                // Use pillar width/depth as the blob size
                 this.shadowManager.updateShadow(
                     pillar.shadowId,
-                    new THREE.Vector3(pillar.x, 0, pillar.z),
-                    angleAway,
-                    apparentWidth,
-                    Math.max(1.0, shadowLength), // Minimum length to prevent popping
+                    casterPos,
+                    0, 
+                    pillar.width,
+                    pillar.depth,
                     true
                 );
             }

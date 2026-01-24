@@ -83,54 +83,17 @@ export class PhysicsLimb {
     update(delta, playerPos) {
         // Update shadow projection each frame if we have one
         if (this.shadowManager && this.shadowId != null) {
-            // Vector from Player (Light) to Limb
-            const dx = this.mesh.position.x - (playerPos ? playerPos.x : 0);
-            const dz = this.mesh.position.z - (playerPos ? playerPos.z : 0);
-            const dist = Math.sqrt(dx*dx + dz*dz);
-            const angleToLight = Math.atan2(dx, dz);
-            const angleAway = angleToLight + Math.PI;
-
-            // --- Calculate Projected "Apparent" Width ---
-            // Limb is a capsule/cylinder. We need the width of its projection onto the view plane.
-            // View Plane Normal is the Light Direction (normalized dx, dz).
-            // Width = Thickness + Length * |sin(angle_between_axis_and_light)|
-            
-            // Get Limb Orientation Axis
-            const up = new THREE.Vector3(0, 1, 0);
-            up.applyEuler(this.mesh.rotation); // Current axis in world space
-            
-            // Light Direction (horizontal approx is sufficient for width)
-            const lightDir = new THREE.Vector3(dx, 0, dz).normalize();
-            
-            // Cross product magnitude gives sine of angle between vectors
-            const crossMag = new THREE.Vector3().crossVectors(up, lightDir).length();
-            
-            // Dimensions
-            const thickness = 0.3; // Approx limb thickness
-            const length = this.limbType === 'boss_head' ? 0.8 : 0.6; // Approx capsule length
-            
-            // Calculate apparent width
-            let projectedWidth = thickness + (length - thickness) * crossMag;
-            
-            // --- Calculate Shadow Length ---
-            const height = Math.max(0, this.mesh.position.y);
-            const baseLengthFactor = this.limbType === 'boss_head' ? 1.5 : 1.0;
-            // Height makes shadow longer + Distance makes shadow longer
-            // Formula: Length = ObjectHeight * (Dist / LightHeight)
-            // Plus base length of object on ground
-            const lightHeight = 12.0;
-            const shadowLength = (0.5 + height * 2.0) * (dist / lightHeight) * 5.0 * baseLengthFactor;
-
-            // Apply scaling (lifecycle shrinking)
+            // New system: Pass object transform. Shader handles projection.
             const visualScale = (this.mesh && this.mesh.scale) ? this.mesh.scale.x : 1.0;
-            const scaleFactor = Math.max(0.001, Math.min(1.0, visualScale));
+            const baseSize = this.isCollectible ? 0.6 : 0.4;
+            const size = baseSize * visualScale;
 
             this.shadowManager.updateShadow(
                 this.shadowId,
                 this.mesh.position,
-                angleAway,
-                projectedWidth * scaleFactor * 1.5, // 1.5x to ensure it covers geometry
-                shadowLength * scaleFactor + 0.5, // Min length 0.5
+                0, // Rotation doesn't matter much for circle blob
+                size,
+                size,
                 true
             );
         }
@@ -144,22 +107,6 @@ export class PhysicsLimb {
 
             // Speed up the rotation as it gets collected
             this.mesh.rotation.y += 20 * delta;
-
-            // Ensure shadow remains visible under collection until fully collected
-            if (this.shadowManager && this.shadowId != null) {
-                const baseWidth = 0.4;
-                const baseLength = 1.0; // shrink while flying in
-                const dx = this.mesh.position.x - (playerPos ? playerPos.x : 0);
-                const dz = this.mesh.position.z - (playerPos ? playerPos.z : 0);
-                const angleAway = Math.atan2(dx, dz) + Math.PI;
-
-                // Use mesh scale to shrink shadow as it flies in; also clamp to small positive value
-                const visualScale = (this.mesh && this.mesh.scale) ? this.mesh.scale.x : 1.0;
-                const finalWidth = Math.max(0.001, baseWidth * visualScale);
-                const finalLength = Math.max(0.001, baseLength * visualScale);
-
-                this.shadowManager.updateShadow(this.shadowId, this.mesh.position, angleAway, finalWidth, finalLength, true);
-            }
 
             return this.collectProgress < 1.0;
         }

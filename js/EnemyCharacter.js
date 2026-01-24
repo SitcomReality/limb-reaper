@@ -358,42 +358,19 @@ export class EnemyCharacter extends Character {
             }
             
             if (this.state === 'ACTIVE' || this.state === 'SPAWNING') {
-                const dx = this.root.position.x - playerPos.x;
-                const dz = this.root.position.z - playerPos.z;
-                const dist = Math.sqrt(dx*dx + dz*dz);
-                const angleToLight = Math.atan2(dx, dz); // Angle from player to enemy
-                const shadowAngle = angleToLight + Math.PI; // Shadow points away
-                
                 const appearance = EnemyCharacter.ENEMY_TYPES[this.type].appearance;
                 const spawnProgress = this.state === 'SPAWNING' ? Math.min(this.spawnTimer / this.spawnDuration, 1) : 1;
                 
-                // Calculate Apparent Width based on rotation relative to light
-                // Torso is roughly a box (Width x Depth). Depth is implicit, assume torsoDepth ~ torsoWidth * 0.6
-                const w = appearance.torsoWidth * spawnProgress;
-                const d = appearance.torsoWidth * 0.6 * spawnProgress;
-                const h = appearance.torsoHeight * spawnProgress;
+                // Pass the object's actual footprint dimensions
+                // The shader handles projection stretching
+                const size = Math.max(appearance.torsoWidth, appearance.torsoHeight) * spawnProgress;
                 
-                // Relative angle between object facing (Y rotation) and light direction
-                // Note: Standard model facing is usually along Z or -Z. 
-                // Light comes from 'angleToLight'.
-                const relativeAngle = this.root.rotation.y - angleToLight;
-                
-                // Projected width of a box: w*|cos(a)| + d*|sin(a)|
-                // Assuming rotation 0 faces "forward" (Z?), and Width is along X.
-                // If light is at Z (angle 0), and rot is 0, we see width -> cos(0)=1. Correct.
-                const projectedWidth = (w * Math.abs(Math.cos(relativeAngle)) + d * Math.abs(Math.sin(relativeAngle))) * 1.2;
-                
-                // Dynamic Shadow Length based on distance
-                // Fake light height ~12 units. 
-                // length = h * (dist / (H_light - h)) ~ h * dist * const
-                const shadowLength = Math.max(1.0, h * (dist * 0.6));
-
                 shadowManager.updateShadow(
                     this.shadowId,
                     this.root.position,
-                    shadowAngle,
-                    projectedWidth,
-                    shadowLength,
+                    this.root.rotation.y,
+                    size,
+                    size,
                     true
                 );
             } else {
