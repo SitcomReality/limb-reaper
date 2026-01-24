@@ -236,8 +236,13 @@ export class EnvironmentManager {
                 const dz = pillar.z - playerPos.z;
                 const angle = Math.atan2(dx, dz) + Math.PI;
                 
-                // Shadow size based on pillar dimensions
-                const shadowWidth = pillar.width * 1.1;
+                // Calculate perceived width of the rectangular pillar
+                // Since pillars are axis-aligned, the angle to the player is sufficient
+                const rayAngle = Math.atan2(dx, dz);
+                const perceivedWidth = Math.abs(pillar.width * Math.cos(rayAngle)) + Math.abs(pillar.depth * Math.sin(rayAngle));
+
+                // Shadow size based on perceived width and pillar height
+                const shadowWidth = perceivedWidth * 1.05;
                 const shadowLength = pillar.height * 0.8;
                 
                 this.shadowManager.updateShadow(

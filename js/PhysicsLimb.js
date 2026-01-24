@@ -83,33 +83,43 @@ export class PhysicsLimb {
     update(delta, playerPos) {
         // Update shadow projection each frame if we have one
         if (this.shadowManager && this.shadowId != null) {
-            // compute angle to project shadow away from player (same convention used by EnemyCharacter)
-            const dx = this.mesh.position.x - (playerPos ? playerPos.x : 0);
-            const dz = this.mesh.position.z - (playerPos ? playerPos.z : 0);
+            const px = playerPos ? playerPos.x : 0;
+            const pz = playerPos ? playerPos.z : 0;
+            const dx = this.mesh.position.x - px;
+            const dz = this.mesh.position.z - pz;
+            const dist = Math.sqrt(dx * dx + dz * dz) || 1;
             const angleAway = Math.atan2(dx, dz) + Math.PI;
 
-            // Base dimensions depending on limb type and height
-            const baseWidth = this.isCollectible ? 0.6 : 0.5;
-            const baseLength = this.limbType === 'boss_head' ? 6.0 : 2.0; // boss heads cast much longer shadows
-            const height = Math.max(0, this.mesh.position.y);
-            const heightLength = baseLength + height * 6.0; // make high-moving heads cast much longer shadows
+            // Calculate perceived width based on limb's 3D orientation
+            // A capsule in Three.js is Y-up. Get its world orientation vector.
+            const limbDir = new THREE.Vector3(0, 1, 0);
+            limbDir.applyQuaternion(this.mesh.quaternion);
+            
+            // Projection of the limb axis onto the shadow's width axis (perpendicular to player-limb vector)
+            const shadowWidthAxisX = dz / dist;
+            const shadowWidthAxisZ = -dx / dist;
+            
+            // Perceived width = thickness + length * absolute dot product with width axis
+            const thickness = this.isCollectible ? 0.6 : 0.4;
+            const limbLength = 0.6; // Matches CapsuleGeometry(0.15, 0.6)
+            const projection = Math.abs(limbDir.x * shadowWidthAxisX + limbDir.z * shadowWidthAxisZ);
+            
+            const perceivedWidth = thickness + (limbLength * projection);
 
-            // Use current mesh scale for shadow sizing. This naturally captures 
-            // the shrinking behavior at the end of the limb's life and the 
-            // collection fly-in animation, without shrinking prematurely.
+            // Base dimensions depending on limb type and height
+            const baseLength = this.limbType === 'boss_head' ? 6.0 : 2.0; 
+            const height = Math.max(0, this.mesh.position.y);
+            const heightLength = baseLength + height * 6.0;
+
             const visualScale = (this.mesh && this.mesh.scale) ? this.mesh.scale.x : 1.0;
             const scaleFactor = Math.max(0.001, Math.min(1.0, visualScale));
-
-            // Final width/length applied to shadow
-            const finalWidth = baseWidth * scaleFactor;
-            const finalLength = heightLength * scaleFactor;
 
             this.shadowManager.updateShadow(
                 this.shadowId,
                 this.mesh.position,
                 angleAway,
-                finalWidth,
-                finalLength,
+                perceivedWidth * scaleFactor,
+                heightLength * scaleFactor,
                 true
             );
         }

@@ -360,12 +360,24 @@ export class EnemyCharacter extends Character {
             if (this.state === 'ACTIVE' || this.state === 'SPAWNING') {
                 const dx = this.root.position.x - playerPos.x;
                 const dz = this.root.position.z - playerPos.z;
+                const dist = Math.sqrt(dx * dx + dz * dz) || 1;
                 const angle = Math.atan2(dx, dz) + Math.PI;
                 
                 const appearance = EnemyCharacter.ENEMY_TYPES[this.type].appearance;
                 const spawnProgress = this.state === 'SPAWNING' ? Math.min(this.spawnTimer / this.spawnDuration, 1) : 1;
                 
-                const shadowWidth = appearance.torsoWidth * 1.2 * spawnProgress;
+                // Calculate perceived width based on character rotation
+                // Torso is roughly an oriented rectangle in XZ plane
+                const charAngle = this.root.rotation.y;
+                const rayAngle = Math.atan2(dx, dz); // angle from player to enemy
+                const relativeAngle = charAngle - rayAngle;
+                
+                // Effective width of an oriented rectangle seen from angle theta: W*|cos(theta)| + D*|sin(theta)|
+                const baseW = (appearance.torsoWidth || 1.0) * 0.9;
+                const baseD = 0.4; // Average torso depth
+                const perceivedWidth = (baseW * Math.abs(Math.cos(relativeAngle)) + baseD * Math.abs(Math.sin(relativeAngle))) * 1.3;
+
+                const shadowWidth = perceivedWidth * spawnProgress;
                 const shadowLength = appearance.torsoHeight * 20.0 * spawnProgress;
                 
                 shadowManager.updateShadow(
