@@ -226,11 +226,11 @@ function animate() {
     if (gameManager.state === 'PLAYING' && player) {
         const moveDir = inputManager.getMoveDirection();
         player.setMoveDirection(moveDir.x, moveDir.y);
+        player.updateCharacter(time, delta, gameManager.attackManager, gameManager.spawnManager.enemies, cameraAzimuth, environmentManager);
         
-        // Update shadow manager light position first
-        gameManager.shadowManager.update(player.root.position);
-        
-        player.updateCharacter(time, delta, gameManager.attackManager, gameManager.spawnManager.enemies, cameraAzimuth, environmentManager, gameManager.shadowManager);
+        // Update light position for shadow system (player's head)
+        const headPos = player.root.position.clone().add(new THREE.Vector3(0, 2, 0));
+        gameManager.shadowManager.setLightPosition(headPos.x, headPos.y, headPos.z);
         
         gameManager.update(delta, player, time);
         

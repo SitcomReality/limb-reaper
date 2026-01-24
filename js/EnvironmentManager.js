@@ -229,24 +229,20 @@ export class EnvironmentManager {
     update(playerPos) {
         if (!this.shadowManager) return;
         
-        // Pillars are static, but we need to ensure they are registered/updated if needed.
-        // Actually, with the new projection system, we need to pass the "Top" of the pillar
-        // as the shadow casting source so the shadow footprint looks correct.
-        
         this.pillars.forEach(pillar => {
             if (pillar.shadowId !== null) {
-                // Position shadow caster at the top of the pillar
-                // This ensures the shadow projects "from" the top down to the ground
-                const topY = pillar.height;
-                const casterPos = new THREE.Vector3(pillar.x, topY, pillar.z);
+                const objectHeight = pillar.height;
+                const objectWidth = pillar.width;
+                const objectDepth = pillar.depth;
+                const groundGap = 0; // Pillars are on ground
                 
-                // Use pillar width/depth as the blob size
                 this.shadowManager.updateShadow(
                     pillar.shadowId,
-                    casterPos,
-                    0, 
-                    pillar.width,
-                    pillar.depth,
+                    new THREE.Vector3(pillar.x, 0, pillar.z),
+                    objectHeight,
+                    objectWidth,
+                    objectDepth,
+                    groundGap,
                     true
                 );
             }

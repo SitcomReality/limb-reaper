@@ -361,20 +361,22 @@ export class EnemyCharacter extends Character {
                 const appearance = EnemyCharacter.ENEMY_TYPES[this.type].appearance;
                 const spawnProgress = this.state === 'SPAWNING' ? Math.min(this.spawnTimer / this.spawnDuration, 1) : 1;
                 
-                // Pass the object's actual footprint dimensions
-                // The shader handles projection stretching
-                const size = Math.max(appearance.torsoWidth, appearance.torsoHeight) * spawnProgress;
+                const objectHeight = 1.5 * spawnProgress; // Average character height
+                const objectWidth = appearance.torsoWidth * 1.2 * spawnProgress;
+                const objectDepth = appearance.torsoHeight * 1.0 * spawnProgress;
+                const groundGap = 0; // Enemies are always on ground
                 
                 shadowManager.updateShadow(
                     this.shadowId,
                     this.root.position,
-                    this.root.rotation.y,
-                    size,
-                    size,
+                    objectHeight,
+                    objectWidth,
+                    objectDepth,
+                    groundGap,
                     true
                 );
             } else {
-                shadowManager.updateShadow(this.shadowId, this.root.position, 0, 1, 1, false);
+                shadowManager.updateShadow(this.shadowId, this.root.position, 0, 0.1, 0.1, 0, false);
             }
         }
     }

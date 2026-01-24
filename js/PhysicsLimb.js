@@ -83,17 +83,29 @@ export class PhysicsLimb {
     update(delta, playerPos) {
         // Update shadow projection each frame if we have one
         if (this.shadowManager && this.shadowId != null) {
-            // New system: Pass object transform. Shader handles projection.
+            // Base dimensions
+            const baseWidth = this.isCollectible ? 0.6 : 0.5;
+            const baseDepth = this.isCollectible ? 0.6 : 0.5;
+            const baseHeight = this.isCollectible ? 0.5 : 0.3;
+            
+            // Ground gap (how far above ground the object is)
+            const groundGap = Math.max(0, this.mesh.position.y - 0.12);
+            
+            // Visual scale for life/collection animation
             const visualScale = (this.mesh && this.mesh.scale) ? this.mesh.scale.x : 1.0;
-            const baseSize = this.isCollectible ? 0.6 : 0.4;
-            const size = baseSize * visualScale;
-
+            const scaleFactor = Math.max(0.001, Math.min(1.0, visualScale));
+            
+            const objectHeight = baseHeight * scaleFactor;
+            const objectWidth = baseWidth * scaleFactor;
+            const objectDepth = baseDepth * scaleFactor;
+            
             this.shadowManager.updateShadow(
                 this.shadowId,
                 this.mesh.position,
-                0, // Rotation doesn't matter much for circle blob
-                size,
-                size,
+                objectHeight,
+                objectWidth,
+                objectDepth,
+                groundGap,
                 true
             );
         }
