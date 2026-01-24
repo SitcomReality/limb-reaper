@@ -360,31 +360,39 @@ export class EnemyCharacter extends Character {
             if (this.state === 'ACTIVE' || this.state === 'SPAWNING') {
                 const dx = this.root.position.x - playerPos.x;
                 const dz = this.root.position.z - playerPos.z;
-                const dist = Math.sqrt(dx * dx + dz * dz) || 1;
-                const angle = Math.atan2(dx, dz) + Math.PI;
+                const dist = Math.sqrt(dx*dx + dz*dz);
+                const angleToLight = Math.atan2(dx, dz); // Angle from player to enemy
+                const shadowAngle = angleToLight + Math.PI; // Shadow points away
                 
                 const appearance = EnemyCharacter.ENEMY_TYPES[this.type].appearance;
                 const spawnProgress = this.state === 'SPAWNING' ? Math.min(this.spawnTimer / this.spawnDuration, 1) : 1;
                 
-                // Calculate perceived width based on character rotation
-                // Torso is roughly an oriented rectangle in XZ plane
-                const charAngle = this.root.rotation.y;
-                const rayAngle = Math.atan2(dx, dz); // angle from player to enemy
-                const relativeAngle = charAngle - rayAngle;
+                // Calculate Apparent Width based on rotation relative to light
+                // Torso is roughly a box (Width x Depth). Depth is implicit, assume torsoDepth ~ torsoWidth * 0.6
+                const w = appearance.torsoWidth * spawnProgress;
+                const d = appearance.torsoWidth * 0.6 * spawnProgress;
+                const h = appearance.torsoHeight * spawnProgress;
                 
-                // Effective width of an oriented rectangle seen from angle theta: W*|cos(theta)| + D*|sin(theta)|
-                const baseW = (appearance.torsoWidth || 1.0) * 0.9;
-                const baseD = 0.4; // Average torso depth
-                const perceivedWidth = (baseW * Math.abs(Math.cos(relativeAngle)) + baseD * Math.abs(Math.sin(relativeAngle))) * 1.3;
+                // Relative angle between object facing (Y rotation) and light direction
+                // Note: Standard model facing is usually along Z or -Z. 
+                // Light comes from 'angleToLight'.
+                const relativeAngle = this.root.rotation.y - angleToLight;
+                
+                // Projected width of a box: w*|cos(a)| + d*|sin(a)|
+                // Assuming rotation 0 faces "forward" (Z?), and Width is along X.
+                // If light is at Z (angle 0), and rot is 0, we see width -> cos(0)=1. Correct.
+                const projectedWidth = (w * Math.abs(Math.cos(relativeAngle)) + d * Math.abs(Math.sin(relativeAngle))) * 1.2;
+                
+                // Dynamic Shadow Length based on distance
+                // Fake light height ~12 units. 
+                // length = h * (dist / (H_light - h)) ~ h * dist * const
+                const shadowLength = Math.max(1.0, h * (dist * 0.6));
 
-                const shadowWidth = perceivedWidth * spawnProgress;
-                const shadowLength = appearance.torsoHeight * 20.0 * spawnProgress;
-                
                 shadowManager.updateShadow(
                     this.shadowId,
                     this.root.position,
-                    angle,
-                    shadowWidth,
+                    shadowAngle,
+                    projectedWidth,
                     shadowLength,
                     true
                 );

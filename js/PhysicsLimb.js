@@ -83,34 +83,45 @@ export class PhysicsLimb {
     update(delta, playerPos) {
         // Update shadow projection each frame if we have one
         if (this.shadowManager && this.shadowId != null) {
-            const px = playerPos ? playerPos.x : 0;
-            const pz = playerPos ? playerPos.z : 0;
-            const dx = this.mesh.position.x - px;
-            const dz = this.mesh.position.z - pz;
-            const dist = Math.sqrt(dx * dx + dz * dz) || 1;
-            const angleAway = Math.atan2(dx, dz) + Math.PI;
+            // Vector from Player (Light) to Limb
+            const dx = this.mesh.position.x - (playerPos ? playerPos.x : 0);
+            const dz = this.mesh.position.z - (playerPos ? playerPos.z : 0);
+            const dist = Math.sqrt(dx*dx + dz*dz);
+            const angleToLight = Math.atan2(dx, dz);
+            const angleAway = angleToLight + Math.PI;
 
-            // Calculate perceived width based on limb's 3D orientation
-            // A capsule in Three.js is Y-up. Get its world orientation vector.
-            const limbDir = new THREE.Vector3(0, 1, 0);
-            limbDir.applyQuaternion(this.mesh.quaternion);
+            // --- Calculate Projected "Apparent" Width ---
+            // Limb is a capsule/cylinder. We need the width of its projection onto the view plane.
+            // View Plane Normal is the Light Direction (normalized dx, dz).
+            // Width = Thickness + Length * |sin(angle_between_axis_and_light)|
             
-            // Projection of the limb axis onto the shadow's width axis (perpendicular to player-limb vector)
-            const shadowWidthAxisX = dz / dist;
-            const shadowWidthAxisZ = -dx / dist;
+            // Get Limb Orientation Axis
+            const up = new THREE.Vector3(0, 1, 0);
+            up.applyEuler(this.mesh.rotation); // Current axis in world space
             
-            // Perceived width = thickness + length * absolute dot product with width axis
-            const thickness = this.isCollectible ? 0.6 : 0.4;
-            const limbLength = 0.6; // Matches CapsuleGeometry(0.15, 0.6)
-            const projection = Math.abs(limbDir.x * shadowWidthAxisX + limbDir.z * shadowWidthAxisZ);
+            // Light Direction (horizontal approx is sufficient for width)
+            const lightDir = new THREE.Vector3(dx, 0, dz).normalize();
             
-            const perceivedWidth = thickness + (limbLength * projection);
-
-            // Base dimensions depending on limb type and height
-            const baseLength = this.limbType === 'boss_head' ? 6.0 : 2.0; 
+            // Cross product magnitude gives sine of angle between vectors
+            const crossMag = new THREE.Vector3().crossVectors(up, lightDir).length();
+            
+            // Dimensions
+            const thickness = 0.3; // Approx limb thickness
+            const length = this.limbType === 'boss_head' ? 0.8 : 0.6; // Approx capsule length
+            
+            // Calculate apparent width
+            let projectedWidth = thickness + (length - thickness) * crossMag;
+            
+            // --- Calculate Shadow Length ---
             const height = Math.max(0, this.mesh.position.y);
-            const heightLength = baseLength + height * 6.0;
+            const baseLengthFactor = this.limbType === 'boss_head' ? 1.5 : 1.0;
+            // Height makes shadow longer + Distance makes shadow longer
+            // Formula: Length = ObjectHeight * (Dist / LightHeight)
+            // Plus base length of object on ground
+            const lightHeight = 12.0;
+            const shadowLength = (0.5 + height * 2.0) * (dist / lightHeight) * 5.0 * baseLengthFactor;
 
+            // Apply scaling (lifecycle shrinking)
             const visualScale = (this.mesh && this.mesh.scale) ? this.mesh.scale.x : 1.0;
             const scaleFactor = Math.max(0.001, Math.min(1.0, visualScale));
 
@@ -118,8 +129,8 @@ export class PhysicsLimb {
                 this.shadowId,
                 this.mesh.position,
                 angleAway,
-                perceivedWidth * scaleFactor,
-                heightLength * scaleFactor,
+                projectedWidth * scaleFactor * 1.5, // 1.5x to ensure it covers geometry
+                shadowLength * scaleFactor + 0.5, // Min length 0.5
                 true
             );
         }

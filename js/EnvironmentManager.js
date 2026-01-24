@@ -231,26 +231,33 @@ export class EnvironmentManager {
         
         this.pillars.forEach(pillar => {
             if (pillar.shadowId !== null) {
-                // Calculate shadow angle away from player
+                // Calculate vector from player to pillar
                 const dx = pillar.x - playerPos.x;
                 const dz = pillar.z - playerPos.z;
-                const angle = Math.atan2(dx, dz) + Math.PI;
+                const dist = Math.sqrt(dx*dx + dz*dz);
+                const angleToLight = Math.atan2(dx, dz);
+                const angleAway = angleToLight + Math.PI;
                 
-                // Calculate perceived width of the rectangular pillar
-                // Since pillars are axis-aligned, the angle to the player is sufficient
-                const rayAngle = Math.atan2(dx, dz);
-                const perceivedWidth = Math.abs(pillar.width * Math.cos(rayAngle)) + Math.abs(pillar.depth * Math.sin(rayAngle));
-
-                // Shadow size based on perceived width and pillar height
-                const shadowWidth = perceivedWidth * 1.05;
-                const shadowLength = pillar.height * 0.8;
+                // --- Projected Width Calculation ---
+                // Pillar is axis-aligned (Rot=0). Width is X-size, Depth is Z-size.
+                // If angleToLight is 0 (Light at +Z), we look at Front Face (Width). Cos(0)=1.
+                // If angleToLight is 90 (Light at +X), we look at Side Face (Depth). Sin(90)=1.
+                // Apparent Width = Width * |cos(a)| + Depth * |sin(a)|
+                const apparentWidth = pillar.width * Math.abs(Math.cos(angleToLight)) + 
+                                      pillar.depth * Math.abs(Math.sin(angleToLight));
+                
+                // --- Shadow Length Calculation ---
+                // Shadow Length scales with distance from light
+                const lightHeight = 12.0; // Virtual light height
+                // Simple perspective projection scaling
+                const shadowLength = pillar.height * (dist / lightHeight);
                 
                 this.shadowManager.updateShadow(
                     pillar.shadowId,
                     new THREE.Vector3(pillar.x, 0, pillar.z),
-                    angle,
-                    shadowWidth,
-                    shadowLength,
+                    angleAway,
+                    apparentWidth,
+                    Math.max(1.0, shadowLength), // Minimum length to prevent popping
                     true
                 );
             }

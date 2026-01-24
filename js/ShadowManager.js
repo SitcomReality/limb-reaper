@@ -8,21 +8,33 @@ export class ShadowManager {
         this.nextId = 0;
         
         // Create shared shadow geometry (trapezoid)
+        // We use a PlaneGeometry(1, 1) as base.
+        // Base vertices (index 2,3) are at y=-0.5 (which becomes z=0 after pivot/rot).
+        // Tip vertices (index 0,1) are at y=0.5 (which becomes z=-1 after pivot/rot).
+        // We widen the tip to create perspective flare.
         const shadowGeo = new THREE.PlaneGeometry(1, 1, 1, 1);
         const posAttr = shadowGeo.attributes.position;
-        posAttr.setX(0, -1.8); // Top Left (far)
-        posAttr.setX(1, 1.8);  // Top Right (far)
+        
+        // Original [-1.8, 1.8] was extremely wide (3.6x flare).
+        // Reduced to [-1.0, 1.0] (2.0x flare) for a more coherent look that doesn't disconnect as much.
+        posAttr.setX(0, -1.0); // Top Left (far)
+        posAttr.setX(1, 1.0);  // Top Right (far)
         posAttr.needsUpdate = true;
-        shadowGeo.translate(0, 0.5, 0); // Pivot at bottom center
-        shadowGeo.rotateX(-Math.PI / 2); // Lay flat
+        
+        // Pivot adjustments:
+        // 1. Move Y center to 0.5 so the bottom edge (originally y=-0.5) is at y=0.
+        // 2. Rotate X -90 to lay flat on XZ plane.
+        // Result: The mesh's local origin is at the center of its "base" edge.
+        shadowGeo.translate(0, 0.5, 0); 
+        shadowGeo.rotateX(-Math.PI / 2); 
         
         // Single material for all shadows
         const shadowMat = new THREE.MeshBasicMaterial({
             color: 0x000000,
             transparent: true,
-            opacity: 1.0,
+            opacity: 0.8, // Slightly reduced opacity for realism overlap
             side: THREE.DoubleSide,
-            depthWrite: true
+            depthWrite: false // Disable depth write to prevent self-occlusion artifacts with ground
         });
         
         // Use instanced mesh for performance
