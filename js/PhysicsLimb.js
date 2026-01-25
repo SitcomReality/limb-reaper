@@ -75,12 +75,18 @@ export class PhysicsLimb {
         this.shadowManager = shadowManager || null;
         this.shadowId = null;
         if (this.shadowManager) {
-            const size = this.limbType === 'boss_head' ? 1.2 : 0.4;
+            let width, length, height, offset;
+            if (this.limbType === 'boss_head') {
+                width = 1.2; length = 1.2; height = 1.2; offset = new THREE.Vector3(0, 0, 0);
+            } else {
+                // Approximate for a limb capsule translated by (0, -0.3, 0)
+                width = 0.3; length = 0.3; height = 0.9;
+                offset = new THREE.Vector3(0, -0.3, 0);
+            }
             this.shadowId = this.shadowManager.addShadowCaster({
                 object: this.mesh,
-                size: new THREE.Vector2(size, size),
-                height: size,
-                groundDistance: () => this.mesh.position.y
+                size: new THREE.Vector3(width, height, length),
+                offset: offset
             });
         }
     }
@@ -89,10 +95,17 @@ export class PhysicsLimb {
         // Update shadow projection each frame if we have one
         if (this.shadowManager && this.shadowId != null) {
             const visualScale = (this.mesh && this.mesh.scale) ? this.mesh.scale.x : 1.0;
-            const size = this.limbType === 'boss_head' ? 1.2 : 0.4;
+            let width, length, height;
+            if (this.limbType === 'boss_head') {
+                width = length = height = 1.2 * visualScale;
+            } else {
+                width = length = 0.3 * visualScale;
+                height = 0.9 * visualScale;
+            }
+
             this.shadowManager.updateCasterParams(this.shadowId, {
                 visible: this.life > 0,
-                size: new THREE.Vector2(size * visualScale, size * visualScale)
+                size: new THREE.Vector3(width, height, length)
             });
         }
 

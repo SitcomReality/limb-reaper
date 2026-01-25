@@ -24,17 +24,24 @@ export class ShadowManager {
 
     addShadowCaster(config) {
         const id = this.nextId++;
+        const isV3 = config.size instanceof THREE.Vector3;
         const caster = {
             id,
             // References to objects or direct values
             object: config.object || null, // Optional source object
             position: config.position || new THREE.Vector3(),
-            size: config.size || new THREE.Vector2(1, 1),
-            height: config.height || 1,
-            groundDistance: config.groundDistance || (() => 0),
+            // size: if Vector2, it's (width, depth). if Vector3, it's (width, height, depth)
+            size: isV3 ? config.size : new THREE.Vector3(config.size.x, config.height || 1, config.size.y),
+            // If Vector3 size is provided, assume it's a centered box unless offset is given.
+            // If Vector2 (footprint) is provided, assume it starts at Y=0 and goes up by 'height'.
+            offset: config.offset || (isV3 ? new THREE.Vector3(0, 0, 0) : new THREE.Vector3(0, (config.height || 1) / 2, 0)),
             visible: true,
             mesh: null
         };
+
+        if (config.height !== undefined && !isV3) {
+            caster.size.y = config.height;
+        }
 
         // Create shadow mesh with dynamic geometry
         const geometry = new THREE.BufferGeometry();
@@ -65,8 +72,16 @@ export class ShadowManager {
         const caster = this.casters.get(id);
         if (caster) {
             if (params.position) caster.position.copy(params.position);
-            if (params.size) caster.size.copy(params.size);
-            if (params.height !== undefined) caster.height = params.height;
+            if (params.size) {
+                if (params.size instanceof THREE.Vector3) {
+                    caster.size.copy(params.size);
+                } else {
+                    caster.size.x = params.size.x;
+                    caster.size.z = params.size.y;
+                }
+            }
+            if (params.height !== undefined) caster.size.y = params.height;
+            if (params.offset) caster.offset.copy(params.offset);
             if (params.visible !== undefined) caster.visible = params.visible;
         }
     }
@@ -80,70 +95,35 @@ export class ShadowManager {
 
         this.casters.forEach(caster => {
             if (!caster.visible) {
-                caster.mesh.visible = false;
+                if (caster.mesh) caster.mesh.visible = false;
                 return;
             }
 
-            const pos = caster.object ? caster.object.position : caster.position;
-            const groundDist = typeof caster.groundDistance === 'function' 
-                ? caster.groundDistance() 
-                : (caster.groundDistance || 0);
-            
             const hw = caster.size.x / 2;
-            const hd = caster.size.y / 2;
-            const h = caster.height;
+            const hh = caster.size.y / 2;
+            const hd = caster.size.z / 2;
+            const off = caster.offset;
             
-            // 8 corners of the bounding box
-            // If caster is backed by an object that may be rotated (e.g. limbs),
-            // construct the corners using the object's world rotation so the projected
-            // shadow reflects the actual footprint from the light's perspective.
-            let corners = [];
+            // 8 corners of the bounding box in local space
+            const localCorners = [
+                new THREE.Vector3(off.x - hw, off.y - hh, off.z - hd),
+                new THREE.Vector3(off.x + hw, off.y - hh, off.z - hd),
+                new THREE.Vector3(off.x + hw, off.y - hh, off.z + hd),
+                new THREE.Vector3(off.x - hw, off.y - hh, off.z + hd),
+                new THREE.Vector3(off.x - hw, off.y + hh, off.z - hd),
+                new THREE.Vector3(off.x + hw, off.y + hh, off.z - hd),
+                new THREE.Vector3(off.x + hw, off.y + hh, off.z + hd),
+                new THREE.Vector3(off.x - hw, off.y + hh, off.z + hd)
+            ];
 
-            if (caster.object) {
-                // World position and quaternion of source object
-                const worldPos = new THREE.Vector3();
-                caster.object.getWorldPosition(worldPos);
-                const worldQuat = new THREE.Quaternion();
-                caster.object.getWorldQuaternion(worldQuat);
-
-                // Local ground-projected axes from object's orientation
-                const xAxis = new THREE.Vector3(1, 0, 0).applyQuaternion(worldQuat).setY(0).normalize();
-                const zAxis = new THREE.Vector3(0, 0, 1).applyQuaternion(worldQuat).setY(0).normalize();
-
-                // Half extents in world-space along those axes
-                const hx = hw;
-                const hz = hd;
-
-                // bottom four corners (at groundDist)
-                const b0 = worldPos.clone().add(xAxis.clone().multiplyScalar(-hx)).add(zAxis.clone().multiplyScalar(-hz));
-                const b1 = worldPos.clone().add(xAxis.clone().multiplyScalar(hx)).add(zAxis.clone().multiplyScalar(-hz));
-                const b2 = worldPos.clone().add(xAxis.clone().multiplyScalar(hx)).add(zAxis.clone().multiplyScalar(hz));
-                const b3 = worldPos.clone().add(xAxis.clone().multiplyScalar(-hx)).add(zAxis.clone().multiplyScalar(hz));
-
-                // top four corners (at groundDist + height)
-                const topOffset = new THREE.Vector3(0, h, 0);
-                const t0 = b0.clone().add(topOffset);
-                const t1 = b1.clone().add(topOffset);
-                const t2 = b2.clone().add(topOffset);
-                const t3 = b3.clone().add(topOffset);
-
-                // Ensure y is set to groundDistance / world (use provided groundDist)
-                b0.y = groundDist; b1.y = groundDist; b2.y = groundDist; b3.y = groundDist;
-                t0.y = groundDist + h; t1.y = groundDist + h; t2.y = groundDist + h; t3.y = groundDist + h;
-
-                corners = [b0, b1, b2, b3, t0, t1, t2, t3];
-            } else {
-                corners = [
-                    new THREE.Vector3(pos.x - hw, groundDist, pos.z - hd),
-                    new THREE.Vector3(pos.x + hw, groundDist, pos.z - hd),
-                    new THREE.Vector3(pos.x + hw, groundDist, pos.z + hd),
-                    new THREE.Vector3(pos.x - hw, groundDist, pos.z + hd),
-                    new THREE.Vector3(pos.x - hw, groundDist + h, pos.z - hd),
-                    new THREE.Vector3(pos.x + hw, groundDist + h, pos.z - hd),
-                    new THREE.Vector3(pos.x + hw, groundDist + h, pos.z + hd),
-                    new THREE.Vector3(pos.x - hw, groundDist + h, pos.z + hd)
-                ];
-            }
+            const corners = localCorners.map(lc => {
+                if (caster.object) {
+                    caster.object.updateMatrixWorld();
+                    return lc.applyMatrix4(caster.object.matrixWorld);
+                } else {
+                    return lc.add(caster.position);
+                }
+            });
 
             // Project vertices to ground plane (y=0)
             const projected = corners.map(c => this.projectPointToGround(c, lightPos));
