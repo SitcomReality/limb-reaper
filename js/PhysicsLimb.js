@@ -78,70 +78,63 @@ export class PhysicsLimb {
             // register a caster; we store a small payload for debugging if needed
             this.shadowId = this.shadowManager.addShadowCaster({ limb: this });
         }
-
-        // Helper: compute footprint width, depth and dominant angle from the mesh's world-space bbox
-        this._computeFootprint = () => {
-            if (!this.mesh || !this.mesh.geometry) return { width: 0.3, depth: 0.3, angle: this.mesh.rotation.y || 0 };
-            // Ensure geometry bbox exists
-            if (!this.mesh.geometry.boundingBox) {
-                this.mesh.geometry.computeBoundingBox();
-            }
-            const bbox = this.mesh.geometry.boundingBox;
-            const min = new THREE.Vector3(bbox.min.x, bbox.min.y, bbox.min.z);
-            const max = new THREE.Vector3(bbox.max.x, bbox.max.y, bbox.max.z);
-            // Local-space corners of the footprint (y is ignored for footprint)
-            const localCorners = [
-                new THREE.Vector3(min.x, 0, min.z),
-                new THREE.Vector3(max.x, 0, min.z),
-                new THREE.Vector3(max.x, 0, max.z),
-                new THREE.Vector3(min.x, 0, max.z)
-            ];
-            // Transform to world space using mesh matrixWorld
-            const worldCorners = localCorners.map(c => c.clone().applyMatrix4(this.mesh.matrixWorld));
-            // Determine axis-aligned extents on XZ plane
-            let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-            for (const wc of worldCorners) {
-                if (wc.x < minX) minX = wc.x;
-                if (wc.x > maxX) maxX = wc.x;
-                if (wc.z < minZ) minZ = wc.z;
-                if (wc.z > maxZ) maxZ = wc.z;
-            }
-            const width = Math.max(0.001, maxX - minX);
-            const depth = Math.max(0.001, maxZ - minZ);
-            // Determine dominant axis (vector between furthest corner pair) to provide angle
-            let maxDist = -1;
-            let pair = [worldCorners[0], worldCorners[1]];
-            for (let i = 0; i < 4; i++) {
-                for (let j = i + 1; j < 4; j++) {
-                    const d = worldCorners[i].distanceToSquared(worldCorners[j]);
-                    if (d > maxDist) {
-                        maxDist = d;
-                        pair = [worldCorners[i], worldCorners[j]];
-                    }
-                }
-            }
-            const dx = pair[1].x - pair[0].x;
-            const dz = pair[1].z - pair[0].z;
-            const angle = Math.atan2(dx, dz);
-            return { width, depth, angle };
-        };
     }
 
     update(delta, playerPos) {
         // Update shadow projection each frame if we have one
         if (this.shadowManager && this.shadowId != null) {
-            // Compute accurate footprint dims and dominant angle from mesh geometry in world space
-            const fp = this._computeFootprint();
-            const footprintPos = this.mesh.position.clone().setY(0);
-            // Pass object's current height for projection math
-            const objHeight = Math.max(0.01, this.mesh.position.y);
+            const visualScale = (this.mesh && this.mesh.scale) ? this.mesh.scale.x : 1.0;
+            
+            let centerPos = this.mesh.position.clone();
+            let rotation = 0;
+            let width = 0;
+            let depth = 0;
+
+            if (this.isCollectible) {
+                // HEAD (Sphere) - simple circular shadow
+                const size = (this.limbType === 'boss_head' ? 1.0 : 0.6) * visualScale;
+                width = size;
+                depth = size;
+                rotation = 0;
+            } else {
+                // LIMB (Capsule) - calculate projected footprint based on tumbling rotation
+                
+                // 1. Calculate world center of the capsule (offset from pivot)
+                // Geometry has a -0.3 Y translation (pivot at top). 
+                // We offset by -0.3 scaled by current visual scale.
+                const localOffset = new THREE.Vector3(0, -0.3 * visualScale, 0);
+                localOffset.applyQuaternion(this.mesh.quaternion);
+                centerPos.add(localOffset);
+
+                // 2. Determine orientation of the long axis (local Y) on ground plane
+                const axis = new THREE.Vector3(0, 1, 0);
+                axis.applyQuaternion(this.mesh.quaternion);
+                
+                // Get rotation on XZ plane
+                const flatDir = new THREE.Vector2(axis.x, axis.z);
+                const horizLen = flatDir.length();
+                
+                if (horizLen > 0.001) {
+                    rotation = Math.atan2(axis.x, axis.z);
+                }
+
+                // 3. Calculate dimensions based on geometry constants
+                const radius = 0.15 * visualScale;
+                const totalLength = 0.9 * visualScale;
+                
+                // Width (perp to axis) is diameter
+                width = radius * 2;
+                // Depth (along axis) scales with horizontal projection
+                depth = Math.max(width, totalLength * horizLen);
+            }
+
             this.shadowManager.updateShadow(
                 this.shadowId,
-                footprintPos,
-                fp.angle,
-                fp.width,
-                fp.depth,
-                objHeight,
+                centerPos.setY(0),
+                rotation,
+                width,
+                depth,
+                this.mesh.position.y + 0.1, 
                 true
             );
         }
