@@ -230,70 +230,67 @@ export class PhysicsLimb {
             this.rotationVelocity.multiplyScalar(friction);
         }
 
-        // Immediate topple bias: when on the ground and nearly stopped we begin
-        // easing the capsule toward a sideways (horizontal) pose without a delay.
-        // Make topple generally faster and reduce variance between upright and near-flat cases.
+        // Immediate topple bias: when on the ground we guide the capsule's long axis
+        // toward a horizontal orientation using the shortest possible rotation instead
+        // of snapping to a small set of angle "candidates". This avoids weird twisting.
         const linSpeedSq = this.velocity.lengthSq();
         const angSpeedSq = this.rotationVelocity.lengthSq();
         const isAtGround = this.mesh.position.y <= groundY + 0.005;
         const nearlyStill = linSpeedSq < TOPPLE_NEARLY_STILL_LIN_SQ && angSpeedSq < TOPPLE_NEARLY_STILL_ANG_SQ;
 
-        // Only run topple logic when touching the ground
         if (isAtGround) {
-            // Normalize angles helper
-            const normAngle = (a) => {
-                const twoPi = Math.PI * 2;
-                return THREE.MathUtils.euclideanModulo(a + Math.PI, twoPi) - Math.PI;
-            };
+            // Compute the limb's "up" axis in world space (capsule length axis).
+            const upLocal = new THREE.Vector3(0, 1, 0);
+            const upWorld = upLocal.clone().applyQuaternion(this.mesh.quaternion);
 
-            const rx = normAngle(this.mesh.rotation.x);
-            const rz = normAngle(this.mesh.rotation.z);
+            // Target up vector is the projection of current up onto the ground plane.
+            const targetUp = new THREE.Vector3(upWorld.x, 0, upWorld.z);
+            const len = targetUp.length();
 
-            const candidates = [
-                { x:  Math.PI / 2, z: 0 },
-                { x: -Math.PI / 2, z: 0 },
-                { x: 0,            z:  Math.PI / 2 },
-                { x: 0,            z: -Math.PI / 2 }
-            ];
+            if (len > 1e-3) {
+                targetUp.divideScalar(len);
 
-            // Find the nearest sideways target
-            let best = candidates[0];
-            let bestScore = Infinity;
-            for (const c of candidates) {
-                const dx = normAngle(c.x - rx);
-                const dz = normAngle(c.z - rz);
-                const score = dx * dx + dz * dz;
-                if (score < bestScore) {
-                    bestScore = score;
-                    best = c;
+                // Shortest rotation from current up to targetUp.
+                const dot = THREE.MathUtils.clamp(upWorld.dot(targetUp), -1, 1);
+                const angle = Math.acos(dot);
+
+                if (angle > 1e-3) {
+                    const axis = new THREE.Vector3().crossVectors(upWorld, targetUp).normalize();
+                    const rotQuat = new THREE.Quaternion().setFromAxisAngle(axis, angle);
+
+                    const currentQuat = this.mesh.quaternion.clone();
+                    const targetQuat = rotQuat.multiply(currentQuat);
+
+                    // Easing strength based on how upright we are: more upright = stronger pull.
+                    const normalized = Math.min(1, angle / (Math.PI / 2)); // 0..1
+                    const easeFactor = 1 - normalized;
+                    const settleStrength = delta * (TOPPLE_BASE_SETTLE_STRENGTH + easeFactor * TOPPLE_EASE_FACTOR_MULT);
+
+                    this.mesh.quaternion.slerp(targetQuat, THREE.MathUtils.clamp(settleStrength, 0, 1));
+
+                    // If quite upright and almost still, add a one‑off nudge to help it commit to falling.
+                    if (normalized > 0.3 && nearlyStill) {
+                        const impulse = TOPPLE_UPRIGHT_IMPULSE_SCALE * normalized * delta * TOPPLE_UPRIGHT_IMPULSE_MULT;
+                        // Push rotation velocity around the axis perpendicular to up/targetUp, not around the limb's own axis.
+                        this.rotationVelocity.add(axis.multiplyScalar(impulse));
+                    }
+
+                    // Dampen rotation more as we get closer to horizontal to kill jitter
+                    const damping = Math.max(0, 1.0 - delta * (TOPPLE_DAMPING_BASE + normalized * TOPPLE_DAMPING_NORMALIZED_MULT));
+                    this.rotationVelocity.multiplyScalar(damping);
+
+                    // Reduce spin around the limb's long axis specifically to avoid unnecessary twisting.
+                    this.rotationVelocity.y *= 0.4;
+                } else {
+                    // Already basically horizontal: strongly damp residual spin.
+                    this.rotationVelocity.multiplyScalar(1.0 - delta * (TOPPLE_DAMPING_BASE + TOPPLE_DAMPING_NORMALIZED_MULT));
+                    this.rotationVelocity.y *= 0.2;
                 }
+            } else {
+                // If targetUp is degenerate (already flat), just heavily damp remaining rotation.
+                this.rotationVelocity.multiplyScalar(1.0 - delta * (TOPPLE_DAMPING_BASE + TOPPLE_DAMPING_NORMALIZED_MULT));
+                this.rotationVelocity.y *= 0.2;
             }
-
-            // Angle distance (0..PI/2). 0 -> already horizontal, PI/2 -> fully upright.
-            const angleDist = Math.sqrt(bestScore);
-            const normalized = Math.min(1, angleDist / (Math.PI / 2)); // 0..1
-
-            // Easing behavior adjustments use top-level tuning constants:
-            const easeFactor = 1 - normalized; // 1 -> flat, 0 -> upright
-            const settleStrength = delta * (TOPPLE_BASE_SETTLE_STRENGTH + easeFactor * TOPPLE_EASE_FACTOR_MULT);
-
-            // Lerp toward the best sideways orientation
-            this.mesh.rotation.x = THREE.MathUtils.lerp(rx, best.x, settleStrength);
-            this.mesh.rotation.z = THREE.MathUtils.lerp(rz, best.z, settleStrength);
-
-            // If sufficiently upright, give a firmer initial nudge so topple doesn't drag
-            if (normalized > 0.3 && nearlyStill) {
-                // impulse scaled to normalized but with configurable multipliers
-                const impulse = TOPPLE_UPRIGHT_IMPULSE_SCALE * normalized * delta * TOPPLE_UPRIGHT_IMPULSE_MULT;
-                const targetDx = normAngle(best.x - rx);
-                const targetDz = normAngle(best.z - rz);
-                this.rotationVelocity.x += Math.sign(targetDx) * impulse;
-                this.rotationVelocity.z += Math.sign(targetDz) * impulse;
-            }
-
-            // Apply damping scaled with how settled we are to avoid jitter
-            const damping = Math.max(0, 1.0 - delta * (TOPPLE_DAMPING_BASE + normalized * TOPPLE_DAMPING_NORMALIZED_MULT));
-            this.rotationVelocity.multiplyScalar(damping);
         }
 
         if (!this.isCollectible && this.life < 1.0) {
