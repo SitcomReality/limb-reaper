@@ -240,13 +240,6 @@ export class GameManager {
 
         const playerPos = player.root.position;
 
-        // Update Shadow Manager light source
-        if (this.shadowManager && player.mysticHead && player.mysticHead.light) {
-            const headWorldPos = new THREE.Vector3();
-            player.mysticHead.light.getWorldPosition(headWorldPos);
-            this.shadowManager.setLightPosition(headWorldPos);
-        }
-
         // Update Managers
         this.spawnManager.update(delta, playerPos);
         

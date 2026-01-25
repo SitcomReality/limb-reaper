@@ -115,7 +115,12 @@ export class EnvironmentManager {
         
         // Register shadow
         if (this.shadowManager) {
-            pillar.shadowId = this.shadowManager.addShadowCaster({ pillar });
+            pillar.shadowId = this.shadowManager.addShadowCaster({
+                position: new THREE.Vector3(x, 0, z),
+                size: new THREE.Vector2(width, depth),
+                height: height,
+                groundDistance: 0
+            });
         }
         
         this.pillars.push(pillar);
@@ -227,21 +232,7 @@ export class EnvironmentManager {
      * Update pillar shadows based on player position
      */
     update(playerPos) {
-        if (!this.shadowManager) return;
-        
-        this.pillars.forEach(pillar => {
-            if (pillar.shadowId !== null) {
-                this.shadowManager.updateShadow(
-                    pillar.shadowId,
-                    new THREE.Vector3(pillar.x, 0, pillar.z),
-                    0, // Box rotation handled inside manager usually
-                    pillar.width,
-                    pillar.depth,
-                    pillar.height,
-                    true
-                );
-            }
-        });
+        // Shadows are now updated globally by GameManager calling shadowManager.update()
     }
     
     /**

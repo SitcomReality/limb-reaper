@@ -353,34 +353,18 @@ export class EnemyCharacter extends Character {
 
         // Update shadow via ShadowManager
         if (shadowManager) {
-            if (!this.shadowId) {
-                this.shadowId = shadowManager.addShadowCaster({ enemy: this });
+            if (this.shadowId === null) {
+                const appearance = EnemyCharacter.ENEMY_TYPES[this.type].appearance;
+                this.shadowId = shadowManager.addShadowCaster({
+                    object: this.root,
+                    size: new THREE.Vector2(appearance.torsoWidth * 0.8, 0.6),
+                    height: appearance.torsoHeight + 0.5,
+                    groundDistance: () => this.root.position.y
+                });
             }
             
-            if (this.state === 'ACTIVE' || this.state === 'SPAWNING') {
-                const dx = this.root.position.x - playerPos.x;
-                const dz = this.root.position.z - playerPos.z;
-                const angle = Math.atan2(dx, dz) + Math.PI;
-                
-                const appearance = EnemyCharacter.ENEMY_TYPES[this.type].appearance;
-                const spawnProgress = this.state === 'SPAWNING' ? Math.min(this.spawnTimer / this.spawnDuration, 1) : 1;
-                
-                const shadowWidth = appearance.torsoWidth * 0.9 * spawnProgress;
-                const shadowDepth = appearance.torsoWidth * 0.6 * spawnProgress; // Depth matches width roughly for enemies
-                const shadowHeight = appearance.torsoHeight * 1.5 * spawnProgress;
-                
-                shadowManager.updateShadow(
-                    this.shadowId,
-                    this.root.position,
-                    this.root.rotation.y,
-                    shadowWidth,
-                    shadowDepth,
-                    shadowHeight,
-                    true
-                );
-            } else {
-                shadowManager.updateShadow(this.shadowId, this.root.position, 0, 1, 1, false);
-            }
+            const isVisible = this.state === 'ACTIVE' || this.state === 'SPAWNING';
+            shadowManager.updateCasterParams(this.shadowId, { visible: isVisible });
         }
     }
 

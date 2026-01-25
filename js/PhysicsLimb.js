@@ -75,8 +75,13 @@ export class PhysicsLimb {
         this.shadowManager = shadowManager || null;
         this.shadowId = null;
         if (this.shadowManager) {
-            // register a caster; we store a small payload for debugging if needed
-            this.shadowId = this.shadowManager.addShadowCaster({ limb: this });
+            const size = this.limbType === 'boss_head' ? 1.2 : 0.4;
+            this.shadowId = this.shadowManager.addShadowCaster({
+                object: this.mesh,
+                size: new THREE.Vector2(size, size),
+                height: size,
+                groundDistance: () => this.mesh.position.y
+            });
         }
     }
 
@@ -84,49 +89,11 @@ export class PhysicsLimb {
         // Update shadow projection each frame if we have one
         if (this.shadowManager && this.shadowId != null) {
             const visualScale = (this.mesh && this.mesh.scale) ? this.mesh.scale.x : 1.0;
-            
-            let anchorPos = this.mesh.position.clone();
-            let rotation = 0;
-            let width = 0;
-            let depth = 0;
-
-            if (this.isCollectible) {
-                // HEAD (Sphere) - simple circular shadow
-                const size = (this.limbType === 'boss_head' ? 0.8 : 0.6) * visualScale;
-                width = size;
-                depth = size;
-                rotation = 0;
-            } else {
-                // LIMB (Capsule) - Use more stable bounding logic to reduce jitter
-                const radius = 0.15 * visualScale;
-                const totalLength = 0.6 * visualScale; // Length of the cylinder part
-                
-                // Determine orientation of the long axis (local Y)
-                const axis = new THREE.Vector3(0, 1, 0).applyQuaternion(this.mesh.quaternion);
-                const flatDir = new THREE.Vector2(axis.x, axis.z);
-                const horizLen = flatDir.length();
-                
-                // Use a stable rotation even when nearly vertical
-                rotation = Math.atan2(axis.x, axis.z);
-                
-                // Stabilize dimensions: width is constant diameter, depth is projection of total length
-                width = radius * 2.5; // Slightly oversized for cleaner shadow look
-                depth = Math.max(width, totalLength * horizLen + radius * 2);
-                
-                // Anchor at world center of capsule
-                const centerOffset = new THREE.Vector3(0, -0.3 * visualScale, 0).applyQuaternion(this.mesh.quaternion);
-                anchorPos.add(centerOffset);
-            }
-
-            this.shadowManager.updateShadow(
-                this.shadowId,
-                anchorPos.setY(0),
-                rotation,
-                width,
-                depth,
-                this.mesh.position.y + 0.1, 
-                true
-            );
+            const size = this.limbType === 'boss_head' ? 1.2 : 0.4;
+            this.shadowManager.updateCasterParams(this.shadowId, {
+                visible: this.life > 0,
+                size: new THREE.Vector2(size * visualScale, size * visualScale)
+            });
         }
 
         if (this.isCollected) {

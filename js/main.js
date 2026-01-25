@@ -229,6 +229,7 @@ function animate() {
         player.updateCharacter(time, delta, gameManager.attackManager, gameManager.spawnManager.enemies, cameraAzimuth, environmentManager);
         
         gameManager.update(delta, player, time);
+        shadowManager.update(player.root.position);
         
         environmentManager.update(player.root.position);
         

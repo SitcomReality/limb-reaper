@@ -1,223 +1,198 @@
 import * as THREE from 'three';
 
 /**
- * Overhauled ShadowManager
- * Uses dynamic BufferGeometry to create 5-sided shadow polygons based on light rays.
- * Rays are cast from a light source (the player's mystic head) to the corners of objects.
+ * ShadowManager
+ * Implements a high-fidelity projection shadow system.
+ * Projectes box-based hulls from a light source onto the ground plane.
  */
 export class ShadowManager {
-    constructor(scene, maxShadows = 300) {
+    constructor(scene) {
         this.scene = scene;
-        this.maxShadows = maxShadows;
-        this.lightPosition = new THREE.Vector3(0, 5, 0); // Default, updated by GameManager
-        
-        this.shadowPool = [];
-        this.activeShadows = new Map();
+        this.casters = new Map();
         this.nextId = 0;
+        this.lightHeightOffset = 1.8;
+        this.shadowOpacity = 0.5;
 
         this.shadowMaterial = new THREE.MeshBasicMaterial({
             color: 0x000000,
             transparent: true,
-            opacity: 0.5,
-            side: THREE.DoubleSide,
-            depthWrite: false
+            opacity: this.shadowOpacity,
+            depthWrite: false,
+            side: THREE.DoubleSide
         });
-
-        this.initPool();
-    }
-
-    initPool() {
-        for (let i = 0; i < this.maxShadows; i++) {
-            // Silhouette of a box projected onto a plane can have up to 6 vertices
-            const geometry = new THREE.BufferGeometry();
-            const positions = new Float32Array(6 * 3); 
-            const indices = [
-                0, 1, 2,
-                0, 2, 3,
-                0, 3, 4,
-                0, 4, 5
-            ];
-            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-            geometry.setIndex(indices);
-            
-            const mesh = new THREE.Mesh(geometry, this.shadowMaterial);
-            mesh.visible = false;
-            mesh.frustumCulled = false;
-            mesh.renderOrder = 1; // Above ground
-            this.scene.add(mesh);
-            this.shadowPool.push(mesh);
-        }
-    }
-
-    setLightPosition(pos) {
-        this.lightPosition.copy(pos);
     }
 
     addShadowCaster(config) {
         const id = this.nextId++;
-        this.activeShadows.set(id, {
-            ...config,
-            visible: true
-        });
+        const caster = {
+            id,
+            // References to objects or direct values
+            object: config.object || null, // Optional source object
+            position: config.position || new THREE.Vector3(),
+            size: config.size || new THREE.Vector2(1, 1),
+            height: config.height || 1,
+            groundDistance: config.groundDistance || (() => 0),
+            visible: true,
+            mesh: null
+        };
+
+        // Create shadow mesh with dynamic geometry
+        const geometry = new THREE.BufferGeometry();
+        caster.mesh = new THREE.Mesh(geometry, this.shadowMaterial);
+        caster.mesh.position.y = 0.005; // Tiny offset to prevent z-fighting with ground
+        caster.mesh.frustumCulled = false;
+        this.scene.add(caster.mesh);
+
+        this.casters.set(id, caster);
         return id;
     }
 
     removeShadowCaster(id) {
-        const caster = this.activeShadows.get(id);
+        const caster = this.casters.get(id);
         if (caster) {
-            // Find the mesh and hide it
-            for (let mesh of this.shadowPool) {
-                if (mesh.userData.casterId === id) {
-                    mesh.visible = false;
-                    mesh.userData.casterId = null;
-                    break;
-                }
+            if (caster.mesh) {
+                this.scene.remove(caster.mesh);
+                caster.mesh.geometry.dispose();
             }
-            this.activeShadows.delete(id);
+            this.casters.delete(id);
         }
     }
 
     /**
-     * updateShadow is now responsible for a robust, non-concave projected shadow polygon.
-     * It uses all 8 corner points (4 footprint base, 4 projected top) to determine the shadow shape.
+     * Update a specific caster's properties if they aren't provided via references
      */
-    updateShadow(id, position, rotation, width, depth, height, visible = true) {
-        const caster = this.activeShadows.get(id);
-        if (!caster) return;
+    updateCasterParams(id, params) {
+        const caster = this.casters.get(id);
+        if (caster) {
+            if (params.position) caster.position.copy(params.position);
+            if (params.size) caster.size.copy(params.size);
+            if (params.height !== undefined) caster.height = params.height;
+            if (params.visible !== undefined) caster.visible = params.visible;
+        }
+    }
 
-        let mesh = null;
-        for (let m of this.shadowPool) {
-            if (m.userData.casterId === id) {
-                mesh = m;
-                break;
+    update(lightPosition) {
+        const lightPos = new THREE.Vector3(
+            lightPosition.x,
+            lightPosition.y + this.lightHeightOffset,
+            lightPosition.z
+        );
+
+        this.casters.forEach(caster => {
+            if (!caster.visible) {
+                caster.mesh.visible = false;
+                return;
             }
+
+            const pos = caster.object ? caster.object.position : caster.position;
+            const groundDist = typeof caster.groundDistance === 'function' 
+                ? caster.groundDistance() 
+                : (caster.groundDistance || 0);
+            
+            const hw = caster.size.x / 2;
+            const hd = caster.size.y / 2;
+            const h = caster.height;
+            
+            // 8 corners of the bounding box
+            const corners = [
+                new THREE.Vector3(pos.x - hw, groundDist, pos.z - hd),
+                new THREE.Vector3(pos.x + hw, groundDist, pos.z - hd),
+                new THREE.Vector3(pos.x + hw, groundDist, pos.z + hd),
+                new THREE.Vector3(pos.x - hw, groundDist, pos.z + hd),
+                new THREE.Vector3(pos.x - hw, groundDist + h, pos.z - hd),
+                new THREE.Vector3(pos.x + hw, groundDist + h, pos.z - hd),
+                new THREE.Vector3(pos.x + hw, groundDist + h, pos.z + hd),
+                new THREE.Vector3(pos.x - hw, groundDist + h, pos.z + hd)
+            ];
+
+            // Project vertices to ground plane (y=0)
+            const projected = corners.map(c => this.projectPointToGround(c, lightPos));
+            
+            // Convex hull of projected points
+            const hull = this.getConvexHull(projected);
+            
+            this.updateShadowGeometry(caster.mesh, hull);
+        });
+    }
+
+    projectPointToGround(point, lightPos) {
+        const direction = new THREE.Vector3().subVectors(point, lightPos);
+        
+        // Safety: if point is above light, push shadow far away
+        if (point.y >= lightPos.y - 0.05) {
+            const farPoint = lightPos.clone().add(direction.normalize().multiplyScalar(50));
+            return new THREE.Vector2(farPoint.x, farPoint.z);
         }
-        if (!mesh && visible) {
-            mesh = this.shadowPool.find(m => !m.userData.casterId);
-            if (mesh) mesh.userData.casterId = id;
+        
+        const t = -lightPos.y / direction.y;
+        const shadowPoint = new THREE.Vector3(
+            lightPos.x + direction.x * t,
+            0,
+            lightPos.z + direction.z * t
+        );
+        
+        return new THREE.Vector2(shadowPoint.x, shadowPoint.z);
+    }
+
+    getConvexHull(points) {
+        if (points.length <= 2) return points;
+        const pts = points.slice().sort((a, b) => a.x !== b.x ? a.x - b.x : a.y - b.y);
+        
+        const cross = (a, b, o) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+
+        const lower = [];
+        for (let p of pts) {
+            while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) {
+                lower.pop();
+            }
+            lower.push(p);
         }
 
-        if (!mesh) return;
-        if (!visible) {
+        const upper = [];
+        for (let i = pts.length - 1; i >= 0; i--) {
+            let p = pts[i];
+            while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) {
+                upper.pop();
+            }
+            upper.push(p);
+        }
+
+        lower.pop();
+        upper.pop();
+        return lower.concat(upper);
+    }
+
+    updateShadowGeometry(mesh, v) {
+        if (v.length < 3) {
             mesh.visible = false;
             return;
         }
-
         mesh.visible = true;
 
-        const hw = width / 2;
-        const hd = depth / 2;
+        const positions = [];
+        // Triangle fan from index 0
+        for (let i = 1; i < v.length - 1; i++) {
+            positions.push(v[0].x, 0, v[0].y);
+            positions.push(v[i].x, 0, v[i].y);
+            positions.push(v[i+1].x, 0, v[i+1].y);
+        }
         
-        const localCorners = [
-            new THREE.Vector3(-hw, 0, -hd),
-            new THREE.Vector3(hw, 0, -hd),
-            new THREE.Vector3(hw, 0, hd),
-            new THREE.Vector3(-hw, 0, hd)
-        ];
-
-        const worldBaseCorners = localCorners.map(c => {
-            c.applyAxisAngle(new THREE.Vector3(0, 1, 0), rotation);
-            c.add(position);
-            return c;
-        });
-
-        const worldTopCorners = worldBaseCorners.map(c => {
-            const tc = c.clone();
-            const worldTopY = tc.y + height;
-            // Clamp to avoid flipping projections when object is above light
-            tc.y = Math.min(worldTopY, this.lightPosition.y - 0.1);
-            return tc;
-        });
-
-        // Proximity factor to collapse shadow gracefully when object is on top of light source
-        const dxObj = position.x - this.lightPosition.x;
-        const dzObj = position.z - this.lightPosition.z;
-        const distSq = dxObj * dxObj + dzObj * dzObj;
-        const proximityThreshold = 1.0;
-        const proximityFactor = Math.max(0, 1 - Math.sqrt(distSq) / proximityThreshold);
-
-        const project = (p, baseP) => {
-            const dir = p.clone().sub(this.lightPosition);
-            let projected;
-            if (dir.y >= -0.05) {
-                dir.y = -0.05; // Force slight downward slope for "infinity" rays
-                dir.normalize().multiplyScalar(100);
-                projected = this.lightPosition.clone().add(dir).setY(0);
-            } else {
-                const t = -this.lightPosition.y / dir.y;
-                projected = this.lightPosition.clone().add(dir.multiplyScalar(t)).setY(0);
-            }
-            if (proximityFactor > 0) {
-                const base = baseP.clone().setY(0);
-                projected.lerp(base, proximityFactor);
-            }
-            return projected;
-        };
-
-        const candidates = [];
-        // Add all base corners (ensuring they are on ground)
-        worldBaseCorners.forEach(c => candidates.push(c.clone().setY(0.01)));
-        // Add all projected top corners
-        worldTopCorners.forEach((tc, i) => candidates.push(project(tc, worldBaseCorners[i])));
-
-        // Robust Convex Sorting:
-        // Calculate centroid of all candidate points to sort by angle
-        const centroid = new THREE.Vector2(0, 0);
-        candidates.forEach(c => {
-            centroid.x += c.x;
-            centroid.y += c.z;
-        });
-        centroid.divideScalar(candidates.length);
-
-        // Sort candidates angularly
-        candidates.sort((a, b) => {
-            const angA = Math.atan2(a.z - centroid.y, a.x - centroid.x);
-            const angB = Math.atan2(b.z - centroid.y, b.x - centroid.x);
-            return angA - angB;
-        });
-
-        // Filter out very close points to simplify and find the boundary
-        const unique = [];
-        candidates.forEach(c => {
-            if (unique.length === 0) {
-                unique.push(c);
-            } else {
-                const last = unique[unique.length - 1];
-                if (last.distanceTo(c) > 0.05) {
-                    unique.push(c);
-                }
-            }
-        });
-
-        // We have 6 vertices in our buffer. If we have more than 6, we must decimate.
-        // If we have fewer, we repeat the last vertex to avoid geometry corruption.
-        const finalPts = unique.slice(0, 6);
-        while (finalPts.length < 6) {
-            finalPts.push(finalPts[finalPts.length - 1] || new THREE.Vector3());
-        }
-
-        const posAttr = mesh.geometry.attributes.position;
-        for (let i = 0; i < 6; i++) {
-            posAttr.setXYZ(i, finalPts[i].x, finalPts[i].y, finalPts[i].z);
-        }
-        posAttr.needsUpdate = true;
+        mesh.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3));
+        mesh.geometry.attributes.position.needsUpdate = true;
         mesh.geometry.computeBoundingSphere();
     }
 
     clear() {
-        this.activeShadows.clear();
-        this.shadowPool.forEach(m => {
-            m.visible = false;
-            m.userData.casterId = null;
+        this.casters.forEach(caster => {
+            this.scene.remove(caster.mesh);
+            caster.mesh.geometry.dispose();
         });
+        this.casters.clear();
         this.nextId = 0;
     }
 
     dispose() {
-        this.shadowPool.forEach(m => {
-            m.geometry.dispose();
-            this.scene.remove(m);
-        });
+        this.clear();
         this.shadowMaterial.dispose();
     }
 }
