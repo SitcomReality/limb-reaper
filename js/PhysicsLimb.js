@@ -55,6 +55,11 @@ export class PhysicsLimb {
             Math.random() * 10
         );
 
+        // Soft settling state so we can let fake physics play out and
+        // only gently bias orientation once the limb has almost stopped.
+        this.settleTimer = 0;
+        this.hasSettled = false;
+
         // Base lifetime: longer for collectible heads, shorter for normal limbs
         const baseLife = this.isCollectible ? 15.0 : 5.0;
         // Add a small random jitter so limbs don't all expire simultaneously (±0.5s)
@@ -185,52 +190,93 @@ export class PhysicsLimb {
         }
 
         // Physics integration
-        // Continue simulation if moving, falling, or not yet settled horizontally on the ground
         const groundY = 0.12;
-        // Check if the limb's long axis (Y) is roughly perpendicular to the world UP (horizontal)
-        const isFlat = Math.abs(Math.cos(this.mesh.rotation.x)) < 0.05 && Math.abs(Math.sin(this.mesh.rotation.z)) < 0.05;
-        const isAtGround = this.mesh.position.y <= groundY + 0.01;
-        const isMoving = this.velocity.lengthSq() > 0.01 || this.rotationVelocity.lengthSq() > 0.05;
 
-        if (isMoving || !isAtGround || !isFlat) {
-            // Apply Gravity
-            this.velocity.y -= 22 * delta; 
-            
-            // Apply Velocity
-            this.mesh.position.add(this.velocity.clone().multiplyScalar(delta));
-            
-            // Apply Rotation
-            this.mesh.rotation.x += this.rotationVelocity.x * delta;
-            this.mesh.rotation.y += this.rotationVelocity.y * delta;
-            this.mesh.rotation.z += this.rotationVelocity.z * delta;
+        // Apply gravity
+        this.velocity.y -= 22 * delta;
 
-            if (this.mesh.position.y <= groundY) {
-                this.mesh.position.y = groundY;
-                
-                // Bounce
-                if (Math.abs(this.velocity.y) > 0.8) {
-                    this.velocity.y *= -0.3; 
-                } else {
-                    this.velocity.y = 0;
-                }
-                
-                // Friction
-                const friction = Math.max(0, 1.0 - delta * 3.5);
-                this.velocity.x *= friction;
-                this.velocity.z *= friction;
-                this.rotationVelocity.multiplyScalar(friction);
+        // Integrate linear motion
+        this.mesh.position.add(this.velocity.clone().multiplyScalar(delta));
 
-                // "Toppling" - if near ground and slow, gravitate towards a flat orientation.
-                // For a Y-up capsule, "flat" means X or Z rotation is ±PI/2.
-                const currentX = this.mesh.rotation.x;
-                const targetX = Math.round(currentX / (Math.PI / 2)) * (Math.PI / 2);
-                // Ensure target is an odd multiple of PI/2 (horizontal)
-                const isTargetHorizontal = Math.abs(Math.round(targetX / (Math.PI / 2)) % 2) === 1;
-                const finalTargetX = isTargetHorizontal ? targetX : targetX + (currentX > targetX ? Math.PI/2 : -Math.PI/2);
+        // Integrate angular motion
+        this.mesh.rotation.x += this.rotationVelocity.x * delta;
+        this.mesh.rotation.y += this.rotationVelocity.y * delta;
+        this.mesh.rotation.z += this.rotationVelocity.z * delta;
 
-                this.mesh.rotation.x = THREE.MathUtils.lerp(this.mesh.rotation.x, finalTargetX, delta * 5);
-                this.mesh.rotation.z = THREE.MathUtils.lerp(this.mesh.rotation.z, 0, delta * 5);
+        // Ground contact, bounce and friction
+        if (this.mesh.position.y <= groundY) {
+            this.mesh.position.y = groundY;
+
+            // Simple vertical bounce
+            if (Math.abs(this.velocity.y) > 0.8) {
+                this.velocity.y *= -0.3;
+            } else {
+                this.velocity.y = 0;
             }
+
+            // Lateral friction and spin damping
+            const friction = Math.max(0, 1.0 - delta * 3.5);
+            this.velocity.x *= friction;
+            this.velocity.z *= friction;
+            this.rotationVelocity.multiplyScalar(friction);
+        }
+
+        // Settling logic: once the limb is on the ground and almost stopped,
+        // gently bias it towards a sideways (horizontal) pose instead of forcing
+        // an abrupt snap while it's still moving.
+        const linSpeedSq = this.velocity.lengthSq();
+        const angSpeedSq = this.rotationVelocity.lengthSq();
+        const isAtGround = this.mesh.position.y <= groundY + 0.005;
+        const nearlyStill = linSpeedSq < 0.01 && angSpeedSq < 0.05;
+
+        if (isAtGround && nearlyStill) {
+            this.settleTimer += delta;
+        } else {
+            this.settleTimer = 0;
+            this.hasSettled = false;
+        }
+
+        // After a short delay of being nearly still, mark as settled
+        if (!this.hasSettled && this.settleTimer > 0.35) {
+            this.hasSettled = true;
+        }
+
+        if (this.hasSettled) {
+            // Pick the closest "sideways" orientation:
+            // either tipped over in X or Z by ±PI/2, whichever is nearer
+            const normAngle = (a) => {
+                const twoPi = Math.PI * 2;
+                return THREE.MathUtils.euclideanModulo(a + Math.PI, twoPi) - Math.PI;
+            };
+
+            const rx = normAngle(this.mesh.rotation.x);
+            const rz = normAngle(this.mesh.rotation.z);
+
+            const candidates = [
+                { x:  Math.PI / 2, z: 0 },
+                { x: -Math.PI / 2, z: 0 },
+                { x: 0,            z:  Math.PI / 2 },
+                { x: 0,            z: -Math.PI / 2 }
+            ];
+
+            let best = candidates[0];
+            let bestScore = Infinity;
+            for (const c of candidates) {
+                const dx = normAngle(c.x - rx);
+                const dz = normAngle(c.z - rz);
+                const score = dx * dx + dz * dz;
+                if (score < bestScore) {
+                    bestScore = score;
+                    best = c;
+                }
+            }
+
+            const settleStrength = Math.min(1, delta * 2.5);
+            this.mesh.rotation.x = THREE.MathUtils.lerp(rx, best.x, settleStrength);
+            this.mesh.rotation.z = THREE.MathUtils.lerp(rz, best.z, settleStrength);
+
+            // Extra damping so we don't jitter after we've "fallen over"
+            this.rotationVelocity.multiplyScalar(Math.max(0, 1.0 - delta * 4.0));
         }
 
         if (!this.isCollectible && this.life < 1.0) {
