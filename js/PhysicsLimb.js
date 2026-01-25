@@ -101,11 +101,11 @@ export class PhysicsLimb {
                     offset: new THREE.Vector3(0, 0, 0)
                 });
             } else {
-                // Standard limbs use the box projection convention
+                // Standard limbs use the limb projection convention
                 const width = 0.3, length = 0.3, height = 0.9;
                 const offset = new THREE.Vector3(0, -0.3, 0);
                 this.shadowId = this.shadowManager.addShadowCaster({
-                    type: 'box',
+                    type: 'limb',
                     object: this.mesh,
                     size: new THREE.Vector3(width, height, length),
                     offset: offset

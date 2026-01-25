@@ -97,15 +97,17 @@ export class ShadowManager {
 
             if (caster.type === 'head') {
                 this.updateHeadShadow(caster, lightPos);
+            } else if (caster.type === 'limb') {
+                this.updateBoxShadow(caster, lightPos, true);
             } else {
-                this.updateBoxShadow(caster, lightPos);
+                this.updateBoxShadow(caster, lightPos, false);
             }
         });
     }
 
-    updateBoxShadow(caster, lightPos) {
-        // Shrink dimensions slightly to compensate for rounded capsule edges
-        const profileScale = 0.85;
+    updateBoxShadow(caster, lightPos, isLimb = false) {
+        // Shrink dimensions only for limbs to compensate for rounded capsule edges
+        const profileScale = isLimb ? 0.85 : 1.0;
         const hw = (caster.size.x / 2) * profileScale;
         const hh = (caster.size.y / 2) * profileScale;
         const hd = (caster.size.z / 2) * profileScale;
@@ -139,13 +141,13 @@ export class ShadowManager {
         });
 
         const toCaster = new THREE.Vector3().subVectors(casterWorldPos, lightPos).normalize();
-        // Offset for the base of the shadow to keep it hidden under the limb mesh
-        const shadowBaseNudge = 0.2; 
+        // Offset for the base of the shadow to keep it hidden under the mesh - only for limbs
+        const shadowBaseNudge = isLimb ? 0.2 : 0.0; 
 
         const projected = corners.map((c, i) => {
             const p = this.projectPointToGround(c, lightPos);
-            // If it's a bottom corner (0-3), nudge its base projection away from the light source
-            if (i < 4) {
+            // If it's a bottom corner (0-3), nudge its base projection away from the light source if nudge is set
+            if (i < 4 && shadowBaseNudge > 0) {
                 p.x += toCaster.x * shadowBaseNudge;
                 p.y += toCaster.z * shadowBaseNudge;
             }
@@ -164,18 +166,14 @@ export class ShadowManager {
             worldPos.copy(caster.position);
         }
 
-        // Slightly shrink radius to compensate for rounded edges and make shadow feel tighter
-        const headRadius = (caster.size.x / 2) * 0.85;
+        // Standard radius for head shadows
+        const headRadius = (caster.size.x / 2);
         
         // Direction from light to head center
         const toHead = new THREE.Vector3().subVectors(worldPos, lightPos).normalize();
         
-        // Point on the ground under the head, nudged away from light to hide the leading edge
-        // Increase base nudge so the near edge of the shadow stays tucked under the head
-        const shadowBaseNudge = 0.35;
-        const groundPos = new THREE.Vector3(worldPos.x, 0, worldPos.z).add(
-            new THREE.Vector3(toHead.x, 0, toHead.z).multiplyScalar(shadowBaseNudge)
-        );
+        // Point on the ground under the head
+        const groundPos = new THREE.Vector3(worldPos.x, 0, worldPos.z);
         
         const perp = new THREE.Vector3(-toHead.z, 0, toHead.x).normalize();
 
@@ -187,11 +185,9 @@ export class ShadowManager {
         const projection = this.projectPointToGround(worldPos, lightPos);
         const projCenter = new THREE.Vector3(projection.x, 0, projection.y);
         
-        // Distance from footprint to projected point determines spread.
-        // Exaggerate the spread so head shadows become significantly longer and visible from farther lights.
+        // Distance from footprint to projected point determines spread
         const dist = groundPos.distanceTo(projCenter);
-        // larger multiplier and base elongation to ensure perceptible shadow even at modest light heights
-        const wideRadius = headRadius * (2.0 + dist * 2.5);
+        const wideRadius = headRadius * (1 + dist * 1.2); 
         
         const p3 = projCenter.clone().add(perp.clone().multiplyScalar(wideRadius));
         const p4 = projCenter.clone().sub(perp.clone().multiplyScalar(wideRadius));
