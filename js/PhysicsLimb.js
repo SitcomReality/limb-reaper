@@ -83,79 +83,34 @@ export class PhysicsLimb {
     update(delta, playerPos) {
         // Update shadow projection each frame if we have one
         if (this.shadowManager && this.shadowId != null) {
-            // Derive an accurate footprint size by projecting the limb's geometry bounding box
-            // into world space so the shadow covers the whole footprint (length + thickness),
-            // rather than treating the limb as a single point.
-            try {
-                // Ensure geometry bounding box exists
-                const geom = this.mesh.geometry;
-                if (!geom.boundingBox) geom.computeBoundingBox();
+            const visualScale = (this.mesh && this.mesh.scale) ? this.mesh.scale.x : 1.0;
+            
+            // Determine orientation to elongate footprint correctly (especially for capsule limbs)
+            const limbUp = new THREE.Vector3(0, 1, 0).applyQuaternion(this.mesh.quaternion);
+            const horizDir = new THREE.Vector2(limbUp.x, limbUp.z);
+            const tilt = horizDir.length(); // 0 = vertical, 1 = horizontal
+            
+            // Capsule dimensions (from Character.js: radius 0.15, total length ~0.9) vs Heads (radius 0.4)
+            const radius = (this.isCollectible ? 0.4 : 0.15) * visualScale;
+            const totalLen = (this.isCollectible ? 0.8 : 0.9) * visualScale; // sphere vs capsule length
+            
+            const shadowWidth = radius * 2;
+            const shadowDepth = THREE.MathUtils.lerp(radius * 2, totalLen, tilt);
+            // Fallback to basic mesh rotation if standing vertical to avoid jitter
+            const shadowRotation = tilt > 0.05 ? Math.atan2(horizDir.x, horizDir.y) : this.mesh.rotation.y;
+            
+            // Absolute height of the highest part of the limb for projection math
+            const shadowHeight = Math.max(0.1, this.mesh.position.y + radius);
 
-                // Collect the 8 bbox corners in local space
-                const bb = geom.boundingBox;
-                const corners = [
-                    new THREE.Vector3(bb.min.x, bb.min.y, bb.min.z),
-                    new THREE.Vector3(bb.min.x, bb.min.y, bb.max.z),
-                    new THREE.Vector3(bb.max.x, bb.min.y, bb.min.z),
-                    new THREE.Vector3(bb.max.x, bb.min.y, bb.max.z),
-                    new THREE.Vector3(bb.min.x, bb.max.y, bb.min.z),
-                    new THREE.Vector3(bb.min.x, bb.max.y, bb.max.z),
-                    new THREE.Vector3(bb.max.x, bb.max.y, bb.min.z),
-                    new THREE.Vector3(bb.max.x, bb.max.y, bb.max.z)
-                ];
-
-                // Transform to world space using mesh.matrixWorld
-                const worldCorners = corners.map(c => c.clone().applyMatrix4(this.mesh.matrixWorld));
-
-                // Compute footprint extents on XZ plane
-                let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity, maxY = -Infinity, minY = Infinity;
-                worldCorners.forEach(wc => {
-                    minX = Math.min(minX, wc.x);
-                    maxX = Math.max(maxX, wc.x);
-                    minZ = Math.min(minZ, wc.z);
-                    maxZ = Math.max(maxZ, wc.z);
-                    minY = Math.min(minY, wc.y);
-                    maxY = Math.max(maxY, wc.y);
-                });
-
-                const footprintWidth = Math.max(0.01, maxX - minX);
-                const footprintDepth = Math.max(0.01, maxZ - minZ);
-                const objectHeight = Math.max(0.01, maxY - minY);
-
-                // Use the mesh's world position (flattened to ground) and Y rotation for orientation
-                const footprintPos = new THREE.Vector3(
-                    (minX + maxX) / 2,
-                    0,
-                    (minZ + maxZ) / 2
-                );
-
-                // Use the mesh's Y rotation as a heuristic for orientation
-                const rotY = this.mesh.rotation ? this.mesh.rotation.y : this.mesh.rotationY || 0;
-
-                this.shadowManager.updateShadow(
-                    this.shadowId,
-                    footprintPos,
-                    rotY,
-                    footprintWidth,
-                    footprintDepth,
-                    objectHeight,
-                    true
-                );
-            } catch (err) {
-                // Fallback to previous simple behavior if anything goes wrong
-                const visualScale = (this.mesh && this.mesh.scale) ? this.mesh.scale.x : 1.0;
-                const size = (this.isCollectible ? 0.6 : 0.3) * visualScale;
-                
-                this.shadowManager.updateShadow(
-                    this.shadowId,
-                    this.mesh.position.clone().setY(0),
-                    this.mesh.rotation.y,
-                    size,
-                    size,
-                    Math.max(0.1, this.mesh.position.y),
-                    true
-                );
-            }
+            this.shadowManager.updateShadow(
+                this.shadowId,
+                this.mesh.position.clone().setY(0),
+                shadowRotation,
+                shadowWidth,
+                shadowDepth,
+                shadowHeight,
+                true
+            );
         }
 
         if (this.isCollected) {
@@ -170,20 +125,18 @@ export class PhysicsLimb {
 
             // Ensure shadow remains visible under collection until fully collected
             if (this.shadowManager && this.shadowId != null) {
-                const baseWidth = 0.4;
-                const baseLength = 1.0; // shrink while flying in
-                const dx = this.mesh.position.x - (playerPos ? playerPos.x : 0);
-                const dz = this.mesh.position.z - (playerPos ? playerPos.z : 0);
-                const angleAway = Math.atan2(dx, dz) + Math.PI;
-
-                // Use mesh scale to shrink shadow as it flies in; also clamp to small positive value
                 const visualScale = (this.mesh && this.mesh.scale) ? this.mesh.scale.x : 1.0;
-                const finalWidth = Math.max(0.001, baseWidth * visualScale);
-                const finalLength = Math.max(0.001, baseLength * visualScale);
+                const size = 0.4 * visualScale; // Heads/Limbs being sucked in
 
-                // Compute a reasonable height for the shrinking shadow: remaining mesh height above ground
-                const approxHeight = Math.max(0.01, this.mesh.position.y);
-                this.shadowManager.updateShadow(this.shadowId, this.mesh.position.clone().setY(0), angleAway, finalWidth, finalLength, approxHeight, true);
+                this.shadowManager.updateShadow(
+                    this.shadowId, 
+                    this.mesh.position.clone().setY(0), 
+                    0, 
+                    size, 
+                    size, 
+                    this.mesh.position.y, 
+                    true
+                );
             }
 
             return this.collectProgress < 1.0;
