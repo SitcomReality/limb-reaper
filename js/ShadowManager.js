@@ -171,7 +171,8 @@ export class ShadowManager {
         const toHead = new THREE.Vector3().subVectors(worldPos, lightPos).normalize();
         
         // Point on the ground under the head, nudged away from light to hide the leading edge
-        const shadowBaseNudge = 0.15;
+        // Increase base nudge so the near edge of the shadow stays tucked under the head
+        const shadowBaseNudge = 0.35;
         const groundPos = new THREE.Vector3(worldPos.x, 0, worldPos.z).add(
             new THREE.Vector3(toHead.x, 0, toHead.z).multiplyScalar(shadowBaseNudge)
         );
@@ -186,9 +187,11 @@ export class ShadowManager {
         const projection = this.projectPointToGround(worldPos, lightPos);
         const projCenter = new THREE.Vector3(projection.x, 0, projection.y);
         
-        // Distance from footprint to projected point determines spread
+        // Distance from footprint to projected point determines spread.
+        // Exaggerate the spread so head shadows become significantly longer and visible from farther lights.
         const dist = groundPos.distanceTo(projCenter);
-        const wideRadius = headRadius * (1 + dist * 0.8); 
+        // larger multiplier and base elongation to ensure perceptible shadow even at modest light heights
+        const wideRadius = headRadius * (2.0 + dist * 2.5);
         
         const p3 = projCenter.clone().add(perp.clone().multiplyScalar(wideRadius));
         const p4 = projCenter.clone().sub(perp.clone().multiplyScalar(wideRadius));
