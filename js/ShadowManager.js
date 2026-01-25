@@ -94,16 +94,56 @@ export class ShadowManager {
             const h = caster.height;
             
             // 8 corners of the bounding box
-            const corners = [
-                new THREE.Vector3(pos.x - hw, groundDist, pos.z - hd),
-                new THREE.Vector3(pos.x + hw, groundDist, pos.z - hd),
-                new THREE.Vector3(pos.x + hw, groundDist, pos.z + hd),
-                new THREE.Vector3(pos.x - hw, groundDist, pos.z + hd),
-                new THREE.Vector3(pos.x - hw, groundDist + h, pos.z - hd),
-                new THREE.Vector3(pos.x + hw, groundDist + h, pos.z - hd),
-                new THREE.Vector3(pos.x + hw, groundDist + h, pos.z + hd),
-                new THREE.Vector3(pos.x - hw, groundDist + h, pos.z + hd)
-            ];
+            // If caster is backed by an object that may be rotated (e.g. limbs),
+            // construct the corners using the object's world rotation so the projected
+            // shadow reflects the actual footprint from the light's perspective.
+            let corners = [];
+
+            if (caster.object) {
+                // World position and quaternion of source object
+                const worldPos = new THREE.Vector3();
+                caster.object.getWorldPosition(worldPos);
+                const worldQuat = new THREE.Quaternion();
+                caster.object.getWorldQuaternion(worldQuat);
+
+                // Local ground-projected axes from object's orientation
+                const xAxis = new THREE.Vector3(1, 0, 0).applyQuaternion(worldQuat).setY(0).normalize();
+                const zAxis = new THREE.Vector3(0, 0, 1).applyQuaternion(worldQuat).setY(0).normalize();
+
+                // Half extents in world-space along those axes
+                const hx = hw;
+                const hz = hd;
+
+                // bottom four corners (at groundDist)
+                const b0 = worldPos.clone().add(xAxis.clone().multiplyScalar(-hx)).add(zAxis.clone().multiplyScalar(-hz));
+                const b1 = worldPos.clone().add(xAxis.clone().multiplyScalar(hx)).add(zAxis.clone().multiplyScalar(-hz));
+                const b2 = worldPos.clone().add(xAxis.clone().multiplyScalar(hx)).add(zAxis.clone().multiplyScalar(hz));
+                const b3 = worldPos.clone().add(xAxis.clone().multiplyScalar(-hx)).add(zAxis.clone().multiplyScalar(hz));
+
+                // top four corners (at groundDist + height)
+                const topOffset = new THREE.Vector3(0, h, 0);
+                const t0 = b0.clone().add(topOffset);
+                const t1 = b1.clone().add(topOffset);
+                const t2 = b2.clone().add(topOffset);
+                const t3 = b3.clone().add(topOffset);
+
+                // Ensure y is set to groundDistance / world (use provided groundDist)
+                b0.y = groundDist; b1.y = groundDist; b2.y = groundDist; b3.y = groundDist;
+                t0.y = groundDist + h; t1.y = groundDist + h; t2.y = groundDist + h; t3.y = groundDist + h;
+
+                corners = [b0, b1, b2, b3, t0, t1, t2, t3];
+            } else {
+                corners = [
+                    new THREE.Vector3(pos.x - hw, groundDist, pos.z - hd),
+                    new THREE.Vector3(pos.x + hw, groundDist, pos.z - hd),
+                    new THREE.Vector3(pos.x + hw, groundDist, pos.z + hd),
+                    new THREE.Vector3(pos.x - hw, groundDist, pos.z + hd),
+                    new THREE.Vector3(pos.x - hw, groundDist + h, pos.z - hd),
+                    new THREE.Vector3(pos.x + hw, groundDist + h, pos.z - hd),
+                    new THREE.Vector3(pos.x + hw, groundDist + h, pos.z + hd),
+                    new THREE.Vector3(pos.x - hw, groundDist + h, pos.z + hd)
+                ];
+            }
 
             // Project vertices to ground plane (y=0)
             const projected = corners.map(c => this.projectPointToGround(c, lightPos));
