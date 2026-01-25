@@ -78,37 +78,70 @@ export class PhysicsLimb {
             // register a caster; we store a small payload for debugging if needed
             this.shadowId = this.shadowManager.addShadowCaster({ limb: this });
         }
+
+        // Helper: compute footprint width, depth and dominant angle from the mesh's world-space bbox
+        this._computeFootprint = () => {
+            if (!this.mesh || !this.mesh.geometry) return { width: 0.3, depth: 0.3, angle: this.mesh.rotation.y || 0 };
+            // Ensure geometry bbox exists
+            if (!this.mesh.geometry.boundingBox) {
+                this.mesh.geometry.computeBoundingBox();
+            }
+            const bbox = this.mesh.geometry.boundingBox;
+            const min = new THREE.Vector3(bbox.min.x, bbox.min.y, bbox.min.z);
+            const max = new THREE.Vector3(bbox.max.x, bbox.max.y, bbox.max.z);
+            // Local-space corners of the footprint (y is ignored for footprint)
+            const localCorners = [
+                new THREE.Vector3(min.x, 0, min.z),
+                new THREE.Vector3(max.x, 0, min.z),
+                new THREE.Vector3(max.x, 0, max.z),
+                new THREE.Vector3(min.x, 0, max.z)
+            ];
+            // Transform to world space using mesh matrixWorld
+            const worldCorners = localCorners.map(c => c.clone().applyMatrix4(this.mesh.matrixWorld));
+            // Determine axis-aligned extents on XZ plane
+            let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+            for (const wc of worldCorners) {
+                if (wc.x < minX) minX = wc.x;
+                if (wc.x > maxX) maxX = wc.x;
+                if (wc.z < minZ) minZ = wc.z;
+                if (wc.z > maxZ) maxZ = wc.z;
+            }
+            const width = Math.max(0.001, maxX - minX);
+            const depth = Math.max(0.001, maxZ - minZ);
+            // Determine dominant axis (vector between furthest corner pair) to provide angle
+            let maxDist = -1;
+            let pair = [worldCorners[0], worldCorners[1]];
+            for (let i = 0; i < 4; i++) {
+                for (let j = i + 1; j < 4; j++) {
+                    const d = worldCorners[i].distanceToSquared(worldCorners[j]);
+                    if (d > maxDist) {
+                        maxDist = d;
+                        pair = [worldCorners[i], worldCorners[j]];
+                    }
+                }
+            }
+            const dx = pair[1].x - pair[0].x;
+            const dz = pair[1].z - pair[0].z;
+            const angle = Math.atan2(dx, dz);
+            return { width, depth, angle };
+        };
     }
 
     update(delta, playerPos) {
         // Update shadow projection each frame if we have one
         if (this.shadowManager && this.shadowId != null) {
-            const visualScale = (this.mesh && this.mesh.scale) ? this.mesh.scale.x : 1.0;
-            
-            // Determine orientation to elongate footprint correctly (especially for capsule limbs)
-            const limbUp = new THREE.Vector3(0, 1, 0).applyQuaternion(this.mesh.quaternion);
-            const horizDir = new THREE.Vector2(limbUp.x, limbUp.z);
-            const tilt = horizDir.length(); // 0 = vertical, 1 = horizontal
-            
-            // Capsule dimensions (from Character.js: radius 0.15, total length ~0.9) vs Heads (radius 0.4)
-            const radius = (this.isCollectible ? 0.4 : 0.15) * visualScale;
-            const totalLen = (this.isCollectible ? 0.8 : 0.9) * visualScale; // sphere vs capsule length
-            
-            const shadowWidth = radius * 2;
-            const shadowDepth = THREE.MathUtils.lerp(radius * 2, totalLen, tilt);
-            // Fallback to basic mesh rotation if standing vertical to avoid jitter
-            const shadowRotation = tilt > 0.05 ? Math.atan2(horizDir.x, horizDir.y) : this.mesh.rotation.y;
-            
-            // Absolute height of the highest part of the limb for projection math
-            const shadowHeight = Math.max(0.1, this.mesh.position.y + radius);
-
+            // Compute accurate footprint dims and dominant angle from mesh geometry in world space
+            const fp = this._computeFootprint();
+            const footprintPos = this.mesh.position.clone().setY(0);
+            // Pass object's current height for projection math
+            const objHeight = Math.max(0.01, this.mesh.position.y);
             this.shadowManager.updateShadow(
                 this.shadowId,
-                this.mesh.position.clone().setY(0),
-                shadowRotation,
-                shadowWidth,
-                shadowDepth,
-                shadowHeight,
+                footprintPos,
+                fp.angle,
+                fp.width,
+                fp.depth,
+                objHeight,
                 true
             );
         }
@@ -125,18 +158,18 @@ export class PhysicsLimb {
 
             // Ensure shadow remains visible under collection until fully collected
             if (this.shadowManager && this.shadowId != null) {
-                const visualScale = (this.mesh && this.mesh.scale) ? this.mesh.scale.x : 1.0;
-                const size = 0.4 * visualScale; // Heads/Limbs being sucked in
+                const baseWidth = 0.4;
+                const baseLength = 1.0; // shrink while flying in
+                const dx = this.mesh.position.x - (playerPos ? playerPos.x : 0);
+                const dz = this.mesh.position.z - (playerPos ? playerPos.z : 0);
+                const angleAway = Math.atan2(dx, dz) + Math.PI;
 
-                this.shadowManager.updateShadow(
-                    this.shadowId, 
-                    this.mesh.position.clone().setY(0), 
-                    0, 
-                    size, 
-                    size, 
-                    this.mesh.position.y, 
-                    true
-                );
+                // Use mesh scale to shrink shadow as it flies in; also clamp to small positive value
+                const visualScale = (this.mesh && this.mesh.scale) ? this.mesh.scale.x : 1.0;
+                const finalWidth = Math.max(0.001, baseWidth * visualScale);
+                const finalLength = Math.max(0.001, baseLength * visualScale);
+
+                this.shadowManager.updateShadow(this.shadowId, this.mesh.position, angleAway, finalWidth, finalLength, true);
             }
 
             return this.collectProgress < 1.0;
