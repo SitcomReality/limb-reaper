@@ -83,29 +83,16 @@ export class PhysicsLimb {
     update(delta, playerPos) {
         // Update shadow projection each frame if we have one
         if (this.shadowManager && this.shadowId != null) {
-            // Base dimensions
-            const baseWidth = this.isCollectible ? 0.6 : 0.5;
-            const baseDepth = this.isCollectible ? 0.6 : 0.5;
-            const baseHeight = this.isCollectible ? 0.5 : 0.3;
-            
-            // Ground gap (how far above ground the object is)
-            const groundGap = Math.max(0, this.mesh.position.y - 0.12);
-            
-            // Visual scale for life/collection animation
             const visualScale = (this.mesh && this.mesh.scale) ? this.mesh.scale.x : 1.0;
-            const scaleFactor = Math.max(0.001, Math.min(1.0, visualScale));
-            
-            const objectHeight = baseHeight * scaleFactor;
-            const objectWidth = baseWidth * scaleFactor;
-            const objectDepth = baseDepth * scaleFactor;
+            const size = (this.isCollectible ? 0.6 : 0.3) * visualScale;
             
             this.shadowManager.updateShadow(
                 this.shadowId,
-                this.mesh.position,
-                objectHeight,
-                objectWidth,
-                objectDepth,
-                groundGap,
+                this.mesh.position.clone().setY(0), // Use projected footprint pos
+                this.mesh.rotation.y,
+                size,
+                size,
+                this.mesh.position.y, // Current height of the limb
                 true
             );
         }
@@ -119,6 +106,22 @@ export class PhysicsLimb {
 
             // Speed up the rotation as it gets collected
             this.mesh.rotation.y += 20 * delta;
+
+            // Ensure shadow remains visible under collection until fully collected
+            if (this.shadowManager && this.shadowId != null) {
+                const baseWidth = 0.4;
+                const baseLength = 1.0; // shrink while flying in
+                const dx = this.mesh.position.x - (playerPos ? playerPos.x : 0);
+                const dz = this.mesh.position.z - (playerPos ? playerPos.z : 0);
+                const angleAway = Math.atan2(dx, dz) + Math.PI;
+
+                // Use mesh scale to shrink shadow as it flies in; also clamp to small positive value
+                const visualScale = (this.mesh && this.mesh.scale) ? this.mesh.scale.x : 1.0;
+                const finalWidth = Math.max(0.001, baseWidth * visualScale);
+                const finalLength = Math.max(0.001, baseLength * visualScale);
+
+                this.shadowManager.updateShadow(this.shadowId, this.mesh.position, angleAway, finalWidth, finalLength, true);
+            }
 
             return this.collectProgress < 1.0;
         }

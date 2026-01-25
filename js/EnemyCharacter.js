@@ -358,25 +358,28 @@ export class EnemyCharacter extends Character {
             }
             
             if (this.state === 'ACTIVE' || this.state === 'SPAWNING') {
+                const dx = this.root.position.x - playerPos.x;
+                const dz = this.root.position.z - playerPos.z;
+                const angle = Math.atan2(dx, dz) + Math.PI;
+                
                 const appearance = EnemyCharacter.ENEMY_TYPES[this.type].appearance;
                 const spawnProgress = this.state === 'SPAWNING' ? Math.min(this.spawnTimer / this.spawnDuration, 1) : 1;
                 
-                const objectHeight = 1.5 * spawnProgress; // Average character height
-                const objectWidth = appearance.torsoWidth * 1.2 * spawnProgress;
-                const objectDepth = appearance.torsoHeight * 1.0 * spawnProgress;
-                const groundGap = 0; // Enemies are always on ground
+                const shadowWidth = appearance.torsoWidth * 0.9 * spawnProgress;
+                const shadowDepth = appearance.torsoWidth * 0.6 * spawnProgress; // Depth matches width roughly for enemies
+                const shadowHeight = appearance.torsoHeight * 1.5 * spawnProgress;
                 
                 shadowManager.updateShadow(
                     this.shadowId,
                     this.root.position,
-                    objectHeight,
-                    objectWidth,
-                    objectDepth,
-                    groundGap,
+                    this.root.rotation.y,
+                    shadowWidth,
+                    shadowDepth,
+                    shadowHeight,
                     true
                 );
             } else {
-                shadowManager.updateShadow(this.shadowId, this.root.position, 0, 0.1, 0.1, 0, false);
+                shadowManager.updateShadow(this.shadowId, this.root.position, 0, 1, 1, false);
             }
         }
     }
