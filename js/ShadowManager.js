@@ -108,6 +108,17 @@ export class ShadowManager {
         const hh = caster.size.y / 2;
         const hd = caster.size.z / 2;
         const off = caster.offset;
+
+        const worldPos = new THREE.Vector3();
+        if (caster.object) {
+            caster.object.updateMatrixWorld();
+            caster.object.getWorldPosition(worldPos);
+        } else {
+            worldPos.copy(caster.position);
+        }
+
+        // Direction from light source towards the object center
+        const lightDir = new THREE.Vector3().subVectors(worldPos, lightPos).normalize();
         
         const localCorners = [
             new THREE.Vector3(off.x - hw, off.y - hh, off.z - hd),
@@ -121,12 +132,22 @@ export class ShadowManager {
         ];
 
         const corners = localCorners.map(lc => {
+            let worldPoint;
             if (caster.object) {
-                caster.object.updateMatrixWorld();
-                return lc.applyMatrix4(caster.object.matrixWorld);
+                worldPoint = lc.clone().applyMatrix4(caster.object.matrixWorld);
             } else {
-                return lc.add(caster.position);
+                worldPoint = lc.clone().add(caster.position);
             }
+
+            // Snap the "near" half of the object to its center plane (sagittal plane relative to light)
+            // This treats the capsule as if the front half is absent, preventing shadow peeking.
+            const toCorner = new THREE.Vector3().subVectors(worldPoint, worldPos);
+            const dot = toCorner.dot(lightDir);
+            if (dot < 0) {
+                worldPoint.sub(lightDir.clone().multiplyScalar(dot));
+            }
+
+            return worldPoint;
         });
 
         const projected = corners.map(c => this.projectPointToGround(c, lightPos));
