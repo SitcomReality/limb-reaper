@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { EnemyCharacter } from '../js/EnemyCharacter.js';
+import { ENEMY_TYPES } from '../js/configs/EnemyConfigs.js';
 
 export class BalanceTool {
     constructor() {
@@ -348,7 +349,7 @@ export class BalanceTool {
                 upgradeHistory: gameManager && gameManager.upgradeManager ? gameManager.upgradeManager.appliedUpgrades : []
             },
             definitions: {
-                enemies: EnemyCharacter.ENEMY_TYPES,
+                enemies: ENEMY_TYPES,
                 upgradePool: gameManager && gameManager.upgradeManager ? 
                     Object.values(gameManager.upgradeManager.availableUpgrades).map(u => ({
                         id: u.id,
