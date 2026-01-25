@@ -142,7 +142,8 @@ export class ShadowManager {
 
         const toCaster = new THREE.Vector3().subVectors(casterWorldPos, lightPos).normalize();
         // Offset for the base of the shadow to keep it hidden under the mesh - only for limbs
-        const shadowBaseNudge = isLimb ? 0.2 : 0.0; 
+        // Scale the nudge relative to the current size of the limb to keep it visually attached during shrinking
+        const shadowBaseNudge = isLimb ? 0.2 * (caster.size.x / 0.3) : 0.0; 
 
         const projected = corners.map((c, i) => {
             const p = this.projectPointToGround(c, lightPos);
