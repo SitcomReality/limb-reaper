@@ -41,6 +41,7 @@
 /* HUD right side */
 .hud-right { display:flex; align-items:center; gap:20px; }
 .head-display { text-align: right; color: #ff8888; }
+.limb-display { text-align: right; color: #aaaaaa; }
 .kill-display { text-align: right; }
 .pause-btn {
   background: transparent; border: 2px solid rgba(255,255,255,0.5);

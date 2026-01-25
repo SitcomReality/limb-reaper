@@ -39,6 +39,10 @@ export class HUD {
         this.headDisplay.className = 'head-display';
         this.headDisplay.innerHTML = `<div class="health-label">HEADS</div><div class="wave-display" style="margin:0">0</div>`;
 
+        this.limbDisplay = document.createElement('div');
+        this.limbDisplay.className = 'limb-display';
+        this.limbDisplay.innerHTML = `<div class="health-label">LIMBS</div><div class="wave-display" style="margin:0">0</div>`;
+
         this.killDisplay = document.createElement('div');
         this.killDisplay.className = 'kill-display';
         this.killDisplay.innerHTML = `<div class="health-label">KILLS</div><div class="wave-display" style="margin:0">0</div>`;
@@ -49,6 +53,7 @@ export class HUD {
         pauseBtn.onclick = onPause;
 
         rightSide.appendChild(this.headDisplay);
+        rightSide.appendChild(this.limbDisplay);
         rightSide.appendChild(this.killDisplay);
         rightSide.appendChild(pauseBtn);
 
@@ -186,6 +191,10 @@ export class HUD {
 
     updateHeads(collected) {
         this.headDisplay.innerHTML = `<div class="health-label">HEADS</div><div class="wave-display" style="margin:0">${collected}</div>`;
+    }
+
+    updateLimbs(collected) {
+        this.limbDisplay.innerHTML = `<div class="health-label">LIMBS</div><div class="wave-display" style="margin:0">${collected}</div>`;
     }
 
     updateStats(player) {

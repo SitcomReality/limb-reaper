@@ -28,7 +28,8 @@ export class GameManager {
         this.particleManager = new ParticleManager(scene);
         this.upgradeManager = new UpgradeManager();
         this.limbs = [];
-        this.headsCollected = 0; // Total currency
+        this.headsCollected = 0; // Primary currency
+        this.limbsCollected = 0; // Secondary currency / score
         this.waitingForNextWave = false;
         this.waveTimer = 0;
         this.waveDuration = 90;
@@ -50,6 +51,7 @@ export class GameManager {
             waveNumber: this.waveNumber,
             killCount: this.killCount,
             headsCollected: this.headsCollected,
+            limbsCollected: this.limbsCollected,
             characterType: player.type,
             stats: player.stats,
             currentHealth: player.currentHealth,
@@ -67,6 +69,7 @@ export class GameManager {
         this.waveNumber = data.waveNumber;
         this.killCount = data.killCount;
         this.headsCollected = data.headsCollected || 0;
+        this.limbsCollected = data.limbsCollected || 0;
         this.selectedCharacter = data.characterType;
         this.upgradeManager.appliedUpgrades = data.upgrades || [];
         
@@ -79,6 +82,7 @@ export class GameManager {
         this.waveNumber = 0;
         this.killCount = 0;
         this.headsCollected = 0;
+        this.limbsCollected = 0;
         this.upgradeManager = new UpgradeManager();
         this.selectedCharacter = characterType;
         
@@ -278,35 +282,43 @@ export class GameManager {
             }
         }
         
-        // Check for head collection
+        // Check for head/limb collection
+        const pickupRadius = 0.5; // Player body radius approximation
+        
         for (let i = this.limbs.length - 1; i >= 0; i--) {
             const limb = this.limbs[i];
             if (limb.isCollectible && !limb.isCollected && limb.life > 0) {
-                const dx = playerPos.x - limb.mesh.position.x;
-                const dz = playerPos.z - limb.mesh.position.z;
-                const distSq = dx * dx + dz * dz;
                 
-                if (distSq < 6.25) { // Magnetic pickup range 2.5^2
+                // Use robust segment-based collision for accurate pickup
+                if (limb.checkOverlap(playerPos, pickupRadius)) {
                     limb.isCollected = true;
-                    this.collectHead(limb);
+                    this.collectLimb(limb);
+                    
                     // Spawn collection burst
-                    this.particleManager.spawnImpact(playerPos, limb.limbType === 'boss_head' ? '#ffaa00' : '#ff4444', 10);
+                    let color = '#ff4444';
+                    if (limb.limbType === 'boss_head') color = '#ffaa00';
+                    else if (limb.limbType === 'limb') color = '#884444'; // Darker/distinct for limbs
+                    
+                    this.particleManager.spawnImpact(playerPos, color, 5);
                 }
             }
         }
     }
 
-    collectHead(limb) {
+    collectLimb(limb) {
         if (limb.limbType === 'boss_head') {
             this.headsCollected += 10;
-            this.audioManager.playSound('hit', 0.1); // Pitch down for heavy item
-
-            // Main boss head ends the wave and triggers the shop
+            this.audioManager.playSound('hit', 0.1); 
             this.waitingForNextWave = true;
             this.triggerShop();
-        } else {
+        } else if (limb.limbType === 'head') {
             this.headsCollected++;
-            this.audioManager.playSound('hit', 2.0); // High pitch for small item
+            this.audioManager.playSound('hit', 2.0);
+        } else {
+            // Standard limb
+            this.limbsCollected++;
+            // Make a distinct, softer sound? High pitch 'squish'
+            this.audioManager.playSound('sever', 2.5);
         }
     }
 
@@ -447,12 +459,15 @@ export class GameManager {
         ['head', 'lArm', 'rArm', 'lLeg', 'rLeg'].forEach(partName => {
             const data = enemy.severPart(partName);
             if (data) {
-                // Only the head is a collectible
                 const isHead = (partName === 'head');
-                let type = 'basic';
-                if (isHead && enemy.type === 'boss') type = 'boss_head';
                 
-                this.spawnLimb(data, isHead, type);
+                let type = 'limb';
+                if (isHead) {
+                     type = (enemy.type === 'boss') ? 'boss_head' : 'head';
+                }
+                
+                // All parts are now collectible
+                this.spawnLimb(data, true, type);
             }
         });
 

@@ -140,6 +140,8 @@ ui.onContinue = () => {
         ui.showHUD();
         ui.updateWave(gameManager.waveNumber);
         ui.updateKills(gameManager.killCount);
+        ui.updateHeads(gameManager.headsCollected);
+        ui.updateLimbs(gameManager.limbsCollected);
     } else {
         gameManager.setState('CHARACTER_SELECT');
     }
@@ -266,6 +268,7 @@ function animate() {
         ui.updateKills(gameManager.killCount);
         ui.updateWave(gameManager.waveNumber); 
         ui.updateHeads(gameManager.headsCollected);
+        ui.updateLimbs(gameManager.limbsCollected);
         ui.updateTimer(gameManager.waveTimer);
         ui.updateStats(player);
         ui.updateWeapons(player.weapons);
@@ -275,7 +278,10 @@ function animate() {
         const padding = 0.05; // Screen edge padding in NDC
         
         gameManager.limbs.forEach(limb => {
-            if (limb.isCollectible && !limb.isCollected) {
+            // Only show indicators for heads/boss heads, not regular limbs
+            const showIndicator = limb.isCollectible && !limb.isCollected && (limb.limbType === 'head' || limb.limbType === 'boss_head');
+            
+            if (showIndicator) {
                 const pos = limb.mesh.position.clone().project(camera);
                 
                 // Check if behind camera or outside viewport

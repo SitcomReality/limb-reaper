@@ -69,18 +69,32 @@ export class PhysicsLimb {
         // limbs to fall to their sideways pose immediately with easing.
         this.toppleAccum = 0;
 
-        // Base lifetime: longer for collectible heads, shorter for normal limbs
-        const baseLife = this.isCollectible ? 15.0 : 5.0;
-        // Add a small random jitter so limbs don't all expire simultaneously (±0.5s)
-        const lifeJitter = (Math.random() - 0.5) * 1.0;
-        this.life = Math.max(0.1, baseLife + lifeJitter);
-        this.maxLife = this.life;
+        // Base lifetime config
+        let baseLife = 5.0;
+        let jitterAmount = 1.0;
 
-        // Main boss heads should never expire
         if (this.limbType === 'boss_head') {
-            this.life = Infinity;
-            this.maxLife = Infinity;
+            baseLife = Infinity;
+        } else if (this.limbType === 'head' || (this.isCollectible && this.limbType !== 'limb')) {
+            // Heads last 15s
+            baseLife = 15.0;
+        } else if (this.limbType === 'limb') {
+            // Collectible limbs last 5s
+            baseLife = 5.0;
+            jitterAmount = 0.5;
+        } else {
+            // Debris
+            baseLife = 5.0;
         }
+
+        if (baseLife !== Infinity) {
+            const lifeJitter = (Math.random() - 0.5) * jitterAmount;
+            this.life = Math.max(0.1, baseLife + lifeJitter);
+        } else {
+            this.life = Infinity;
+        }
+        
+        this.maxLife = this.life;
         this.isCollected = false;
         this.collectProgress = 0;
         this.scene.add(this.mesh);
@@ -130,8 +144,7 @@ export class PhysicsLimb {
 
             this.shadowManager.updateCasterParams(this.shadowId, {
                 visible: this.life > 0,
-                size: size,
-                offset: isHead ? new THREE.Vector3(0, 0, 0) : new THREE.Vector3(0, -0.3 * visualScale, 0)
+                size: size
             });
         }
 
@@ -186,16 +199,23 @@ export class PhysicsLimb {
             if (this.shadowInner) this.shadowInner.scale.setScalar(lifePercent);
 
             // Blink when low on time (but boss heads never blink or expire)
-            if (this.limbType !== 'boss_head' && this.life < 5.0) {
-                const blinkSpeed = this.life < 2.0 ? 25 : 12;
+            // Heads blink at 5s, Limbs blink at 1s
+            const isHead = (this.limbType === 'head' || this.limbType === 'boss_head');
+            const blinkThreshold = isHead ? 5.0 : 1.0;
+
+            if (this.limbType !== 'boss_head' && this.life < blinkThreshold) {
+                const blinkSpeed = this.life < (blinkThreshold * 0.4) ? 25 : 12;
                 const opacity = (Math.sin(Date.now() * 0.001 * blinkSpeed) * 0.4 + 0.6);
 
                 if (this.shadowRing) this.shadowRing.material.opacity = 0.8 * opacity;
                 if (this.shadowInner) this.shadowInner.material.opacity = 0.4 * opacity;
 
-                // Head itself pulses
+                // Mesh pulses
                 const pulse = 1.0 + Math.sin(Date.now() * 0.001 * blinkSpeed) * 0.15;
-                this.mesh.scale.setScalar(pulse * Math.min(1.0, this.life * 2));
+                
+                // For limbs, we want a more dramatic "popping out" feeling in the last second
+                const scaleFade = isHead ? Math.min(1.0, this.life * 2) : Math.min(1.0, this.life * 4);
+                this.mesh.scale.setScalar(pulse * scaleFade);
             }
         }
 
@@ -299,6 +319,63 @@ export class PhysicsLimb {
         }
 
         return this.life > 0;
+    }
+
+    checkOverlap(playerPos, playerRadius) {
+        // Simple radius check if it's airborne or vertical to save math
+        // PhysicsLimb geometry is usually CapsuleGeometry(0.15, 0.6).
+        // Cylinder height 0.6. Total extent 0.9. Radius 0.15.
+        
+        const limbRadius = 0.15;
+        const capsuleCylinderLen = 0.6; 
+        
+        // 1. Get Limb position (center)
+        const C = this.mesh.position;
+        const P = new THREE.Vector2(playerPos.x, playerPos.z);
+        const C2 = new THREE.Vector2(C.x, C.z);
+
+        // Optimization: Quick bounding circle check first
+        // Max extent is half length (0.45) + radius (0.15) = 0.6
+        if (P.distanceToSquared(C2) > (0.6 + playerRadius) ** 2) {
+            return false;
+        }
+
+        // 2. Get Limb Axis (Y is up in CapsuleGeometry)
+        const axis = new THREE.Vector3(0, 1, 0).applyQuaternion(this.mesh.quaternion);
+        
+        // Project axis to 2D (xz)
+        const axis2D = new THREE.Vector2(axis.x, axis.z);
+        const len2D = axis2D.length();
+        
+        // If standing perfectly straight up (or mostly so), treat as circle
+        if (len2D < 0.1) {
+            return P.distanceTo(C2) < (limbRadius + playerRadius);
+        }
+        
+        // 3. Segment vs Point Distance
+        // The segment represents the cylinder axis projected on ground
+        // 3D Half-length is 0.3
+        const halfLen = capsuleCylinderLen * 0.5;
+        
+        // Calculate start/end of cylinder axis in 3D, then project to 2D
+        // (This handles tilting correctly)
+        const start3 = C.clone().addScaledVector(axis, -halfLen);
+        const end3 = C.clone().addScaledVector(axis, halfLen);
+        
+        const S = new THREE.Vector2(start3.x, start3.z);
+        const E = new THREE.Vector2(end3.x, end3.z);
+        
+        const SE = new THREE.Vector2().subVectors(E, S);
+        const SP = new THREE.Vector2().subVectors(P, S);
+        
+        // Project P onto line segment SE
+        const t = SP.dot(SE) / SE.lengthSq();
+        const tClamped = Math.max(0, Math.min(1, t));
+        
+        const closest = S.clone().addScaledVector(SE, tClamped);
+        const dist = P.distanceTo(closest);
+        
+        return dist < (limbRadius + playerRadius);
     }
 
     dispose() {
