@@ -55,10 +55,9 @@ export class PhysicsLimb {
             Math.random() * 10
         );
 
-        // Soft settling state so we can let fake physics play out and
-        // only gently bias orientation once the limb has almost stopped.
-        this.settleTimer = 0;
-        this.hasSettled = false;
+        // Topple accumulator: we removed the artificial delay and will bias
+        // limbs to fall to their sideways pose immediately with easing.
+        this.toppleAccum = 0;
 
         // Base lifetime: longer for collectible heads, shorter for normal limbs
         const baseLife = this.isCollectible ? 15.0 : 5.0;
@@ -221,29 +220,16 @@ export class PhysicsLimb {
             this.rotationVelocity.multiplyScalar(friction);
         }
 
-        // Settling logic: once the limb is on the ground and almost stopped,
-        // gently bias it towards a sideways (horizontal) pose instead of forcing
-        // an abrupt snap while it's still moving.
+        // Immediate topple bias: when on the ground and nearly stopped we begin
+        // easing the capsule toward a sideways (horizontal) pose without a delay.
         const linSpeedSq = this.velocity.lengthSq();
         const angSpeedSq = this.rotationVelocity.lengthSq();
         const isAtGround = this.mesh.position.y <= groundY + 0.005;
         const nearlyStill = linSpeedSq < 0.01 && angSpeedSq < 0.05;
 
-        if (isAtGround && nearlyStill) {
-            this.settleTimer += delta;
-        } else {
-            this.settleTimer = 0;
-            this.hasSettled = false;
-        }
-
-        // After a short delay of being nearly still, mark as settled
-        if (!this.hasSettled && this.settleTimer > 0.35) {
-            this.hasSettled = true;
-        }
-
-        if (this.hasSettled) {
-            // Pick the closest "sideways" orientation:
-            // either tipped over in X or Z by ±PI/2, whichever is nearer
+        // Only run topple logic when touching the ground
+        if (isAtGround) {
+            // Normalize angles helper
             const normAngle = (a) => {
                 const twoPi = Math.PI * 2;
                 return THREE.MathUtils.euclideanModulo(a + Math.PI, twoPi) - Math.PI;
@@ -259,6 +245,7 @@ export class PhysicsLimb {
                 { x: 0,            z: -Math.PI / 2 }
             ];
 
+            // Find the nearest sideways target
             let best = candidates[0];
             let bestScore = Infinity;
             for (const c of candidates) {
@@ -271,12 +258,36 @@ export class PhysicsLimb {
                 }
             }
 
-            const settleStrength = Math.min(1, delta * 2.5);
+            // Angle distance (0..PI/2). 0 -> already horizontal, PI/2 -> fully upright.
+            const angleDist = Math.sqrt(bestScore);
+            const normalized = Math.min(1, angleDist / (Math.PI / 2)); // 0..1
+
+            // Easing behavior:
+            // - If the capsule is very upright (normalized near 1) we start gently (small lerp),
+            //   but we also allow rotation velocity to "wake up" so the motion accelerates naturally.
+            // - If the capsule is already near-horizontal (normalized near 0) we apply a stronger immediate lerp.
+            const easeFactor = 1 - normalized; // 1 -> flat, 0 -> upright
+            const settleStrength = delta * (0.06 + easeFactor * 1.2); // stronger when already near horizontal
+
+            // Lerp toward the best sideways orientation
             this.mesh.rotation.x = THREE.MathUtils.lerp(rx, best.x, settleStrength);
             this.mesh.rotation.z = THREE.MathUtils.lerp(rz, best.z, settleStrength);
 
-            // Extra damping so we don't jitter after we've "fallen over"
-            this.rotationVelocity.multiplyScalar(Math.max(0, 1.0 - delta * 4.0));
+            // If very upright, gently increase rotational energy so the topple accelerates (ease-in feel)
+            if (normalized > 0.45 && nearlyStill) {
+                // add a small impulse proportional to how upright it is and frame time
+                const impulse = 0.5 * normalized * delta * 10;
+                // nudge rotation velocity toward the target orientation direction
+                // compute simple sign-based nudges
+                const targetDx = normAngle(best.x - rx);
+                const targetDz = normAngle(best.z - rz);
+                this.rotationVelocity.x += Math.sign(targetDx) * impulse;
+                this.rotationVelocity.z += Math.sign(targetDz) * impulse;
+            }
+
+            // Apply damping scaled with how settled we are to avoid jitter
+            const damping = Math.max(0, 1.0 - delta * (0.5 + normalized * 3.0));
+            this.rotationVelocity.multiplyScalar(damping);
         }
 
         if (!this.isCollectible && this.life < 1.0) {
