@@ -106,149 +106,55 @@ export class ShadowManager {
     }
 
     updateBoxShadow(caster, lightPos, isLimb = false) {
-        // For non-limb casters, keep the original box-based projection (unchanged)
-        if (!isLimb) {
-            // Shrink dimensions only for limbs to compensate for rounded capsule edges
-            const profileScale = 1.0;
-            const hw = (caster.size.x / 2) * profileScale;
-            const hh = (caster.size.y / 2) * profileScale;
-            const hd = (caster.size.z / 2) * profileScale;
-            const off = caster.offset;
-            
-            const localCorners = [
-                new THREE.Vector3(off.x - hw, off.y - hh, off.z - hd),
-                new THREE.Vector3(off.x + hw, off.y - hh, off.z - hd),
-                new THREE.Vector3(off.x + hw, off.y - hh, off.z + hd),
-                new THREE.Vector3(off.x - hw, off.y - hh, off.z + hd),
-                new THREE.Vector3(off.x - hw, off.y + hh, off.z - hd),
-                new THREE.Vector3(off.x + hw, off.y + hh, off.z - hd),
-                new THREE.Vector3(off.x + hw, off.y + hh, off.z + hd),
-                new THREE.Vector3(off.x - hw, off.y + hh, off.z + hd)
-            ];
-
-            const casterWorldPos = new THREE.Vector3();
-            if (caster.object) {
-                caster.object.updateMatrixWorld();
-                caster.object.getWorldPosition(casterWorldPos);
-            } else {
-                casterWorldPos.copy(caster.position);
-            }
-
-            const corners = localCorners.map(lc => {
-                if (caster.object) {
-                    return lc.clone().applyMatrix4(caster.object.matrixWorld);
-                } else {
-                    return lc.clone().add(caster.position);
-                }
-            });
-
-            const toCaster = new THREE.Vector3().subVectors(casterWorldPos, lightPos).normalize();
-
-            const projected = corners.map((c, i) => {
-                const p = this.projectPointToGround(c, lightPos);
-                return p;
-            });
-
-            const hull = this.getConvexHull(projected);
-            this.updateShadowGeometry(caster.mesh, hull);
-            return;
-        }
-
-        // Limb-specific projection:
-        // Build a compact capsule-like footprint on the ground, shrink it, and nudge the near edge
-        // toward the caster so the "front" of the shadow is hidden beneath the limb.
-
-        // Determine world-space axis and endpoints for the limb capsule (assume caster.size.z is capsule length)
-        const halfLen = (caster.size.z / 2) || 0.1;
-        const radius = (caster.size.x / 2) || 0.1;
-        const profileScale = 0.78; // stronger shrink for limb profile
-        const effectiveRadius = radius * profileScale;
-
-        // Compute the two endpoints in world space along local Z (capsule major axis)
-        const localA = new THREE.Vector3(0, 0, -halfLen).add(caster.offset || new THREE.Vector3());
-        const localB = new THREE.Vector3(0, 0, halfLen).add(caster.offset || new THREE.Vector3());
-
-        let worldA = localA.clone();
-        let worldB = localB.clone();
-
-        if (caster.object) {
-            caster.object.updateMatrixWorld();
-            worldA.applyMatrix4(caster.object.matrixWorld);
-            worldB.applyMatrix4(caster.object.matrixWorld);
-        } else {
-            worldA.add(caster.position);
-            worldB.add(caster.position);
-        }
-
-        // Project the center and the two endpoints onto the ground relative to light
-        const centerWorld = new THREE.Vector3().addVectors(worldA, worldB).multiplyScalar(0.5);
-        const projCenter2 = this.projectPointToGround(centerWorld, lightPos);
-        const projA2 = this.projectPointToGround(worldA, lightPos);
-        const projB2 = this.projectPointToGround(worldB, lightPos);
-
-        const projCenter = new THREE.Vector3(projCenter2.x, 0, projCenter2.y);
-        const projA = new THREE.Vector3(projA2.x, 0, projA2.y);
-        const projB = new THREE.Vector3(projB2.x, 0, projB2.y);
-
-        // Axis on ground from A to B
-        const axis = new THREE.Vector3().subVectors(projB, projA).normalize();
-        if (axis.length() < 1e-4) {
-            // Fallback to small square if axis degenerate
-            const fallback = [
-                new THREE.Vector2(projCenter.x - effectiveRadius, projCenter.z - effectiveRadius),
-                new THREE.Vector2(projCenter.x + effectiveRadius, projCenter.z - effectiveRadius),
-                new THREE.Vector2(projCenter.x + effectiveRadius, projCenter.z + effectiveRadius),
-                new THREE.Vector2(projCenter.x - effectiveRadius, projCenter.z + effectiveRadius)
-            ];
-            this.updateShadowGeometry(caster.mesh, fallback);
-            return;
-        }
-
-        // Perpendicular on ground
-        const perp = new THREE.Vector3(-axis.z, 0, axis.x).normalize();
-
-        // Determine a nudge (move the near/front edge away toward caster to hide front rim)
-        const lightToCaster = new THREE.Vector3().subVectors(centerWorld, lightPos).normalize();
-        // Compute which end is closer to light (the "front" that would poke out)
-        const distA = worldA.distanceTo(lightPos);
-        const distB = worldB.distanceTo(lightPos);
-        const front = distA < distB ? projA : projB;
-        const back = distA < distB ? projB : projA;
-
-        // Nudge amount scaled by radius and light incidence
-        const nudgeAmt = Math.min(0.35, effectiveRadius * 0.8);
-
-        // Create four core points forming an elongated capsule quad (two long edges)
-        // But to hide the front half, collapse the front edge slightly under the caster by nudging it toward center
-        const frontEdgeCenter = front.clone().add(lightToCaster.clone().setY(0).normalize().multiplyScalar(nudgeAmt));
-        const backEdgeCenter = back.clone();
-
-        // Build polygon points: back-left, back-right, front-right (nudged), front-left (nudged)
-        const bl = backEdgeCenter.clone().add(perp.clone().multiplyScalar(effectiveRadius));
-        const br = backEdgeCenter.clone().add(perp.clone().multiplyScalar(-effectiveRadius));
-        const fr = frontEdgeCenter.clone().add(perp.clone().multiplyScalar(-effectiveRadius * 0.6));
-        const fl = frontEdgeCenter.clone().add(perp.clone().multiplyScalar(effectiveRadius * 0.6));
-
-        // Also add small semicircular caps as extra points for hull stability
-        const capCount = 4;
-        const extra = [];
-        for (let i = 0; i <= capCount; i++) {
-            const a = (i / capCount) * Math.PI; // semicircle
-            const dir = perp.clone().multiplyScalar(Math.cos(a)).add(axis.clone().multiplyScalar(Math.sin(a)));
-            const pt = backEdgeCenter.clone().add(dir.multiplyScalar(effectiveRadius * 0.9));
-            extra.push(new THREE.Vector2(pt.x, pt.z));
-        }
-
-        const pts = [
-            new THREE.Vector2(bl.x, bl.z),
-            new THREE.Vector2(br.x, br.z),
-            new THREE.Vector2(fr.x, fr.z),
-            new THREE.Vector2(fl.x, fl.z),
-            ...extra
+        // Shrink dimensions only for limbs to compensate for rounded capsule edges
+        const profileScale = isLimb ? 0.85 : 1.0;
+        const hw = (caster.size.x / 2) * profileScale;
+        const hh = (caster.size.y / 2) * profileScale;
+        const hd = (caster.size.z / 2) * profileScale;
+        const off = caster.offset;
+        
+        const localCorners = [
+            new THREE.Vector3(off.x - hw, off.y - hh, off.z - hd),
+            new THREE.Vector3(off.x + hw, off.y - hh, off.z - hd),
+            new THREE.Vector3(off.x + hw, off.y - hh, off.z + hd),
+            new THREE.Vector3(off.x - hw, off.y - hh, off.z + hd),
+            new THREE.Vector3(off.x - hw, off.y + hh, off.z - hd),
+            new THREE.Vector3(off.x + hw, off.y + hh, off.z - hd),
+            new THREE.Vector3(off.x + hw, off.y + hh, off.z + hd),
+            new THREE.Vector3(off.x - hw, off.y + hh, off.z + hd)
         ];
 
-        const hull = this.getConvexHull(pts.map(p => new THREE.Vector2(p.x, p.y)));
-        // getConvexHull expects objects with x/y; our pts are already that shape (Vec2) so pass through
+        const casterWorldPos = new THREE.Vector3();
+        if (caster.object) {
+            caster.object.updateMatrixWorld();
+            caster.object.getWorldPosition(casterWorldPos);
+        } else {
+            casterWorldPos.copy(caster.position);
+        }
+
+        const corners = localCorners.map(lc => {
+            if (caster.object) {
+                return lc.clone().applyMatrix4(caster.object.matrixWorld);
+            } else {
+                return lc.clone().add(caster.position);
+            }
+        });
+
+        const toCaster = new THREE.Vector3().subVectors(casterWorldPos, lightPos).normalize();
+        // Offset for the base of the shadow to keep it hidden under the mesh - only for limbs
+        const shadowBaseNudge = isLimb ? 0.2 : 0.0; 
+
+        const projected = corners.map((c, i) => {
+            const p = this.projectPointToGround(c, lightPos);
+            // If it's a bottom corner (0-3), nudge its base projection away from the light source if nudge is set
+            if (i < 4 && shadowBaseNudge > 0) {
+                p.x += toCaster.x * shadowBaseNudge;
+                p.y += toCaster.z * shadowBaseNudge;
+            }
+            return p;
+        });
+
+        const hull = this.getConvexHull(projected);
         this.updateShadowGeometry(caster.mesh, hull);
     }
 
