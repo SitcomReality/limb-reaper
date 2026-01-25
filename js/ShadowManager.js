@@ -121,16 +121,12 @@ export class ShadowManager {
         ];
 
         const corners = localCorners.map(lc => {
-            let worldPoint;
             if (caster.object) {
                 caster.object.updateMatrixWorld();
-                worldPoint = lc.applyMatrix4(caster.object.matrixWorld);
+                return lc.applyMatrix4(caster.object.matrixWorld);
             } else {
-                worldPoint = lc.add(caster.position);
+                return lc.add(caster.position);
             }
-            // Clamp underground parts to ground level to prevent inverse shadows
-            worldPoint.y = Math.max(0.01, worldPoint.y);
-            return worldPoint;
         });
 
         const projected = corners.map(c => this.projectPointToGround(c, lightPos));
@@ -146,36 +142,26 @@ export class ShadowManager {
             worldPos.copy(caster.position);
         }
 
-        // Clamp head center to ground level for shadow source
-        const clampedY = Math.max(0.01, worldPos.y);
-        const sourcePos = new THREE.Vector3(worldPos.x, clampedY, worldPos.z);
-
         const headRadius = caster.size.x / 2;
         
-        // Footprint directly under the head center
+        // Point on the ground directly under the head
         const groundPos = new THREE.Vector3(worldPos.x, 0, worldPos.z);
         
-        // Direction from light to footprint
+        // Direction from light source towards the ground position
         const lightToGround = new THREE.Vector3().subVectors(groundPos, lightPos).normalize();
         const perp = new THREE.Vector3(-lightToGround.z, 0, lightToGround.x).normalize();
 
-        // Thin edge: source diameter at footprint
+        // Thin edge: located at the ground position under the head
         const p1 = groundPos.clone().add(perp.clone().multiplyScalar(headRadius));
         const p2 = groundPos.clone().sub(perp.clone().multiplyScalar(headRadius));
 
-        // Wide edge: projection of the head center
-        const projection = this.projectPointToGround(sourcePos, lightPos);
-        let projCenter = new THREE.Vector3(projection.x, 0, projection.y);
+        // Wide edge: Projection of the head's center from the light source onto the ground
+        const projection = this.projectPointToGround(worldPos, lightPos);
+        const projCenter = new THREE.Vector3(projection.x, 0, projection.y);
         
-        // EXAGGERATION: Stretch head shadows further when near ground
-        const distToGround = clampedY;
-        const stretchMultiplier = Math.max(1.2, 2.5 - distToGround * 1.5);
-        const dirFromFootprint = new THREE.Vector3().subVectors(projCenter, groundPos);
-        projCenter.add(dirFromFootprint.multiplyScalar(stretchMultiplier));
-
         // Distance from footprint to projected point determines spread
         const dist = groundPos.distanceTo(projCenter);
-        const wideRadius = headRadius * (1 + dist * 1.2); // Increased spread
+        const wideRadius = headRadius * (1 + dist * 0.8); 
         
         const p3 = projCenter.clone().add(perp.clone().multiplyScalar(wideRadius));
         const p4 = projCenter.clone().sub(perp.clone().multiplyScalar(wideRadius));
@@ -190,13 +176,10 @@ export class ShadowManager {
     }
 
     projectPointToGround(point, lightPos) {
-        // Prevent points below ground from casting inverted shadows
-        const safeY = Math.max(0.01, point.y);
-        const safePoint = new THREE.Vector3(point.x, safeY, point.z);
-        const direction = new THREE.Vector3().subVectors(safePoint, lightPos);
+        const direction = new THREE.Vector3().subVectors(point, lightPos);
         
         // Safety: if point is above light, push shadow far away
-        if (safeY >= lightPos.y - 0.05) {
+        if (point.y >= lightPos.y - 0.05) {
             const farPoint = lightPos.clone().add(direction.normalize().multiplyScalar(50));
             return new THREE.Vector2(farPoint.x, farPoint.z);
         }
