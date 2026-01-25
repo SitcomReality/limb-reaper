@@ -137,24 +137,33 @@ export class ShadowManager {
     updateHeadShadow(caster, lightPos) {
         // Head is treated as a sphere or square box.
         // We create a trapezoid starting from the head's position projected on ground.
+
         const worldPos = new THREE.Vector3();
         if (caster.object) {
+            // Ensure object's world matrix is up-to-date so projected points match visual placement
+            if (typeof caster.object.updateMatrixWorld === 'function') {
+                caster.object.updateMatrixWorld();
+            }
             caster.object.getWorldPosition(worldPos);
         } else {
             worldPos.copy(caster.position);
         }
 
-        const headRadius = caster.size.x / 2;
-        
+        const headRadius = Math.max(0.0001, caster.size.x / 2);
+
         // Direction from light to head (horizontal only for width calc)
         const lightToHead = new THREE.Vector3().subVectors(worldPos, lightPos);
         const distance = lightToHead.length();
-        
+
+        // If the head is exactly at the light position (rare), nudge to avoid degenerate math
+        if (distance < 1e-4) {
+            lightToHead.set(0, 0, 1);
+        }
+
         // Find perpendicular vector in XZ plane
         const perp = new THREE.Vector3(-lightToHead.z, 0, lightToHead.x).normalize();
         
         // "Thin" edge: Diameter of head at its current position, projected to ground
-        // We project the two sides of the head to the ground
         const p1 = worldPos.clone().add(perp.clone().multiplyScalar(headRadius));
         const p2 = worldPos.clone().sub(perp.clone().multiplyScalar(headRadius));
         
@@ -162,11 +171,10 @@ export class ShadowManager {
         const proj2 = this.projectPointToGround(p2, lightPos);
 
         // "Wide" edge: Derived from distance. We simulate the light spreading.
-        // We project two points further along the ray.
         const shadowVector1 = new THREE.Vector3().subVectors(p1, lightPos).normalize();
         const shadowVector2 = new THREE.Vector3().subVectors(p2, lightPos).normalize();
-        
-        // Extend the shadow out quite far to ensure it looks like a long cast
+
+        // Extend the shadow out to create a visible trapezoid
         const shadowLength = Math.max(5, distance * 1.5);
         const p3 = p1.clone().add(shadowVector1.multiplyScalar(shadowLength));
         const p4 = p2.clone().add(shadowVector2.multiplyScalar(shadowLength));
@@ -174,7 +182,14 @@ export class ShadowManager {
         const proj3 = this.projectPointToGround(p3, lightPos);
         const proj4 = this.projectPointToGround(p4, lightPos);
 
-        const hull = [proj1, proj2, proj4, proj3];
+        // Defensive: ensure projected points are finite and distinct enough to form a polygon
+        const hull = [proj1, proj2, proj4, proj3].filter(pt => Number.isFinite(pt.x) && Number.isFinite(pt.y));
+        // If degenerate, bail out gracefully (hide mesh)
+        if (hull.length < 3) {
+            this.updateShadowGeometry(caster.mesh, []);
+            return;
+        }
+
         this.updateShadowGeometry(caster.mesh, hull);
     }
 
