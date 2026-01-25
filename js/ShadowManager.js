@@ -1,241 +1,154 @@
 import * as THREE from 'three';
 
-/**
- * Overhauled ShadowManager
- * Uses dynamic BufferGeometry to create 5-sided shadow polygons based on light rays.
- * Rays are cast from a light source (the player's mystic head) to the corners of objects.
- */
 export class ShadowManager {
-    constructor(scene, maxShadows = 300) {
+    constructor(scene, maxShadows = 200) {
         this.scene = scene;
         this.maxShadows = maxShadows;
-        this.lightPosition = new THREE.Vector3(0, 5, 0); // Default, updated by GameManager
-        
-        this.shadowPool = [];
-        this.activeShadows = new Map();
+        this.shadowCasters = new Map();
         this.nextId = 0;
-
-        this.shadowMaterial = new THREE.MeshBasicMaterial({
+        
+        // Light source position (player's head)
+        this.lightPos = new THREE.Vector3(0, 2, 0);
+        
+        // Create shared shadow geometry (circle for smoother shadows)
+        const shadowGeo = new THREE.CircleGeometry(0.5, 32);
+        shadowGeo.rotateX(-Math.PI / 2);
+        
+        // Single material for all shadows
+        const shadowMat = new THREE.MeshBasicMaterial({
             color: 0x000000,
             transparent: true,
-            opacity: 0.5,
+            opacity: 0.7,
             side: THREE.DoubleSide,
             depthWrite: false
         });
-
-        this.initPool();
+        
+        // Use instanced mesh for performance
+        this.instancedMesh = new THREE.InstancedMesh(shadowGeo, shadowMat, maxShadows);
+        this.instancedMesh.renderOrder = 0;
+        this.instancedMesh.count = 0;
+        this.instancedMesh.frustumCulled = false;
+        this.scene.add(this.instancedMesh);
+        
+        this.dummy = new THREE.Object3D();
     }
-
-    initPool() {
-        for (let i = 0; i < this.maxShadows; i++) {
-            // Create a 5-vertex polygon geometry (fan of 3 triangles)
-            const geometry = new THREE.BufferGeometry();
-            const positions = new Float32Array(5 * 3); // 5 vertices, 3 components each
-            const indices = [
-                0, 1, 2,
-                0, 2, 3,
-                0, 3, 4
-            ];
-            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-            geometry.setIndex(indices);
-            
-            const mesh = new THREE.Mesh(geometry, this.shadowMaterial);
-            mesh.visible = false;
-            mesh.frustumCulled = false;
-            mesh.renderOrder = 1; // Above ground
-            this.scene.add(mesh);
-            this.shadowPool.push(mesh);
-        }
+    
+    setLightPosition(x, y, z) {
+        this.lightPos.set(x, y, z);
     }
-
-    setLightPosition(pos) {
-        this.lightPosition.copy(pos);
-    }
-
+    
     addShadowCaster(config) {
         const id = this.nextId++;
-        this.activeShadows.set(id, {
+        this.shadowCasters.set(id, {
             ...config,
-            visible: true
+            instanceIndex: this.instancedMesh.count
         });
+        this.instancedMesh.count++;
         return id;
     }
-
+    
     removeShadowCaster(id) {
-        const caster = this.activeShadows.get(id);
-        if (caster) {
-            // Find the mesh and hide it
-            for (let mesh of this.shadowPool) {
-                if (mesh.userData.casterId === id) {
-                    mesh.visible = false;
-                    mesh.userData.casterId = null;
+        const caster = this.shadowCasters.get(id);
+        if (!caster) return;
+        
+        const lastIndex = this.instancedMesh.count - 1;
+        if (caster.instanceIndex !== lastIndex) {
+            for (const [otherId, other] of this.shadowCasters) {
+                if (other.instanceIndex === lastIndex) {
+                    other.instanceIndex = caster.instanceIndex;
                     break;
                 }
             }
-            this.activeShadows.delete(id);
         }
+        
+        this.shadowCasters.delete(id);
+        this.instancedMesh.count--;
     }
-
-    /**
-     * updateShadow is now responsible for the complex 5-point shadow geometry.
-     * @param {number} id 
-     * @param {THREE.Vector3} position - Bottom center of object
-     * @param {number} rotation - Object Y rotation
-     * @param {number} width - Object width (x-axis)
-     * @param {number} depth - Object depth (z-axis)
-     * @param {number} height - Object height
-     * @param {boolean} visible 
-     */
-    updateShadow(id, position, rotation, width, depth, height, visible = true) {
-        const caster = this.activeShadows.get(id);
+    
+    updateShadow(id, objectPos, objectHeight, objectWidth, objectDepth, groundGap = 0, visible = true) {
+        const caster = this.shadowCasters.get(id);
         if (!caster) return;
-
-        // Find available mesh from pool
-        let mesh = null;
-        for (let m of this.shadowPool) {
-            if (m.userData.casterId === id) {
-                mesh = m;
-                break;
-            }
-        }
-        if (!mesh && visible) {
-            mesh = this.shadowPool.find(m => !m.userData.casterId);
-            if (mesh) mesh.userData.casterId = id;
-        }
-
-        if (!mesh) return;
-
+        
         if (!visible) {
-            mesh.visible = false;
-            return;
-        }
+            this.dummy.position.set(0, -1000, 0);
+            this.dummy.scale.set(0.01, 1, 0.01);
+        } else {
+            const L = this.lightPos;
+            
+            // 1. Calculate Base Projection (S_base)
+            // The point on the ground cast by the bottom of the object (or floating base)
+            const baseY = objectPos.y + groundGap;
+            const V_base = new THREE.Vector3(objectPos.x - L.x, baseY - L.y, objectPos.z - L.z);
+            
+            // Intersect with ground (y=0)
+            // t = -L.y / V.y. Clamp positive to ensure forward projection.
+            let t_base = (Math.abs(V_base.y) > 0.001) ? -L.y / V_base.y : 0;
+            t_base = Math.max(0, t_base);
+            
+            const S_baseX = L.x + t_base * V_base.x;
+            const S_baseZ = L.z + t_base * V_base.z;
 
-        mesh.visible = true;
+            // 2. Calculate Top Projection (S_top)
+            // Clamp top height so it doesn't exceed light height (which causes infinite shadows)
+            // We use a virtual top slightly below light level for stable projection
+            const realTopY = baseY + objectHeight;
+            const effectiveTopY = Math.min(realTopY, L.y - 0.2); 
+            
+            const V_top = new THREE.Vector3(objectPos.x - L.x, effectiveTopY - L.y, objectPos.z - L.z);
+            let t_top = (Math.abs(V_top.y) > 0.001) ? -L.y / V_top.y : 0;
+            t_top = Math.max(0, t_top);
+            
+            let S_topX = L.x + t_top * V_top.x;
+            let S_topZ = L.z + t_top * V_top.z;
 
-        // Calculate 8 corners of the bounding box
-        const hw = width / 2;
-        const hd = depth / 2;
-        
-        // Footprint corners in local space
-        const localCorners = [
-            new THREE.Vector3(-hw, 0, -hd),
-            new THREE.Vector3(hw, 0, -hd),
-            new THREE.Vector3(hw, 0, hd),
-            new THREE.Vector3(-hw, 0, hd)
-        ];
-
-        // World corners
-        const worldCorners = localCorners.map(c => {
-            c.applyAxisAngle(new THREE.Vector3(0, 1, 0), rotation);
-            c.add(position);
-            return c;
-        });
-
-        const topCorners = worldCorners.map(c => {
-            const tc = c.clone();
-            tc.y += height;
-            return tc;
-        });
-
-        // 1. Identify the two lateral edges of the footprint from the light's perspective
-        // We calculate angles relative to light to find the "outer" bounds
-        const light2D = new THREE.Vector2(this.lightPosition.x, this.lightPosition.z);
-        const cornerAngles = worldCorners.map(c => {
-            const diff = new THREE.Vector2(c.x, c.z).sub(light2D);
-            return Math.atan2(diff.y, diff.x);
-        });
-
-        // Handle wrap-around for sorting angles
-        let sortedIndices = [0, 1, 2, 3].sort((a, b) => cornerAngles[a] - cornerAngles[b]);
-        
-        // Check if the range bridges the -PI/PI gap
-        const diffMaxMin = cornerAngles[sortedIndices[3]] - cornerAngles[sortedIndices[0]];
-        if (diffMaxMin > Math.PI) {
-            // Find largest gap between adjacent angles
-            let maxGap = -1;
-            let gapIndex = -1;
-            for(let i=0; i<4; i++) {
-                const a1 = cornerAngles[sortedIndices[i]];
-                const a2 = cornerAngles[sortedIndices[(i+1)%4]];
-                let gap = a2 - a1;
-                if (gap < 0) gap += Math.PI * 2;
-                if (gap > maxGap) {
-                    maxGap = gap;
-                    gapIndex = i;
-                }
+            // Vector representing the shadow spine on the ground
+            let spineX = S_topX - S_baseX;
+            let spineZ = S_topZ - S_baseZ;
+            let spineLen = Math.sqrt(spineX*spineX + spineZ*spineZ);
+            
+            // Clamp maximal shadow length to prevent artifacts
+            const MAX_SHADOW_LEN = 15;
+            if (spineLen > MAX_SHADOW_LEN) {
+                const ratio = MAX_SHADOW_LEN / spineLen;
+                spineX *= ratio;
+                spineZ *= ratio;
+                S_topX = S_baseX + spineX;
+                S_topZ = S_baseZ + spineZ;
+                spineLen = MAX_SHADOW_LEN;
             }
-            // The lateral corners are indices (gapIndex + 1) and gapIndex
-            sortedIndices = [
-                sortedIndices[(gapIndex + 1) % 4],
-                sortedIndices[(gapIndex + 2) % 4],
-                sortedIndices[(gapIndex + 3) % 4],
-                sortedIndices[gapIndex]
-            ];
+
+            // 3. Construct Transform
+            // Position is midpoint of the spine
+            const centerX = (S_baseX + S_topX) / 2;
+            const centerZ = (S_baseZ + S_topZ) / 2;
+            const angle = Math.atan2(spineZ, spineX);
+            
+            // Use width/depth to determine shadow thickness
+            const thickness = Math.max(objectWidth, objectDepth || objectWidth);
+            
+            // Scale: X is along spine (Length + Thickness for rounded caps), Z is Thickness
+            const scaleX = spineLen + thickness;
+            const scaleZ = thickness;
+
+            this.dummy.position.set(centerX, 0.015, centerZ);
+            this.dummy.rotation.y = -angle; // Rotate to align X-axis with spine
+            this.dummy.scale.set(scaleX, 1, scaleZ);
         }
-
-        const leftFootprintIdx = sortedIndices[0];
-        const rightFootprintIdx = sortedIndices[3];
-        const lateralLeft = worldCorners[leftFootprintIdx];
-        const lateralRight = worldCorners[rightFootprintIdx];
-
-        // 2. Identify the 3 far top corners to project
-        // These are the top corners corresponding to the indices 0, 1, 2 in our sorted view order (skipping the one "inside")
-        // No, actually it's indices 0, 1, 2 or 1, 2, 3 depending on distance.
-        // User specifically said "Only three of the rays cast at the top... one raycast will always go inside".
-        // In a sorted angle view (0..3), 0 and 3 are lateral. The ones "between" them from the light's side are "inside".
-        // The one that is the silhoutte from the TOP is the one that is FURTHEST from the light.
-        // Let's just project 0, Far1, Far2, 3? That's 4 points.
-        // Let's follow: "5-sided shapes": 2 lateral footprint + 3 projected top.
-        const topIdx1 = sortedIndices[0];
-        const topIdx2 = sortedIndices[1]; // One of the far ones
-        const topIdx3 = sortedIndices[2]; // The other far one
-        const topIdx4 = sortedIndices[3];
-
-        // Actually, for 5 points, we take lateral footprints, and project the 3 corners that form the silhouette.
-        // If we have indices 0, 1, 2, 3 sorted by angle:
-        // Silhouette corners (top): 0, 1, 2, 3? No, that's 4.
-        // If we use 3 top rays:
-        const project = (p) => {
-            const dir = p.clone().sub(this.lightPosition);
-            if (dir.y >= -0.01) {
-                // Ray is flat or up, extend infinitely
-                dir.normalize().multiplyScalar(100);
-                return this.lightPosition.clone().add(dir).setY(0);
-            }
-            const t = -this.lightPosition.y / dir.y;
-            return this.lightPosition.clone().add(dir.multiplyScalar(t)).setY(0);
-        };
-
-        const v1 = lateralLeft.clone().setY(0.01);
-        const v2 = project(topCorners[topIdx1]);
-        const v3 = project(topCorners[sortedIndices[1]]); // Middle ray 1
-        const v4 = project(topCorners[topIdx4]);
-        const v5 = lateralRight.clone().setY(0.01);
-
-        // Update vertex buffer
-        const posAttr = mesh.geometry.attributes.position;
-        const pts = [v1, v2, v3, v4, v5];
-        for (let i = 0; i < 5; i++) {
-            posAttr.setXYZ(i, pts[i].x, pts[i].y, pts[i].z);
-        }
-        posAttr.needsUpdate = true;
-        mesh.geometry.computeBoundingSphere();
+        
+        this.dummy.updateMatrix();
+        this.instancedMesh.setMatrixAt(caster.instanceIndex, this.dummy.matrix);
+        this.instancedMesh.instanceMatrix.needsUpdate = true;
     }
-
+    
     clear() {
-        this.activeShadows.clear();
-        this.shadowPool.forEach(m => {
-            m.visible = false;
-            m.userData.casterId = null;
-        });
+        this.shadowCasters.clear();
+        this.instancedMesh.count = 0;
         this.nextId = 0;
     }
-
+    
     dispose() {
-        this.shadowPool.forEach(m => {
-            m.geometry.dispose();
-            this.scene.remove(m);
-        });
-        this.shadowMaterial.dispose();
+        this.scene.remove(this.instancedMesh);
+        this.instancedMesh.geometry.dispose();
+        this.instancedMesh.material.dispose();
     }
 }

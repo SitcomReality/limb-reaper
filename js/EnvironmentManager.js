@@ -231,13 +231,18 @@ export class EnvironmentManager {
         
         this.pillars.forEach(pillar => {
             if (pillar.shadowId !== null) {
+                const objectHeight = pillar.height;
+                const objectWidth = pillar.width;
+                const objectDepth = pillar.depth;
+                const groundGap = 0; // Pillars are on ground
+                
                 this.shadowManager.updateShadow(
                     pillar.shadowId,
                     new THREE.Vector3(pillar.x, 0, pillar.z),
-                    0, // Box rotation handled inside manager usually
-                    pillar.width,
-                    pillar.depth,
-                    pillar.height,
+                    objectHeight,
+                    objectWidth,
+                    objectDepth,
+                    groundGap,
                     true
                 );
             }
