@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 
 // Topple / settling tuning constants (easy to tweak)
-const TOPPLE_BASE_SETTLE_STRENGTH = 0.18;   // base per-frame lerp multiplier
+const TOPPLE_BASE_SETTLE_STRENGTH = 3;   // base per-frame lerp multiplier
 const TOPPLE_EASE_FACTOR_MULT = 0.6;       // additional strength scaled by easeFactor
-const TOPPLE_UPRIGHT_IMPULSE_SCALE = 1.2;  // scale applied to upright impulse
+const TOPPLE_UPRIGHT_IMPULSE_SCALE = 1.5;  // scale applied to upright impulse
 const TOPPLE_UPRIGHT_IMPULSE_MULT = 12;    // further multiplier for impulse calculation
-const TOPPLE_NEARLY_STILL_LIN_SQ = 0.01;   // threshold for linear speed^2 considered nearly still
-const TOPPLE_NEARLY_STILL_ANG_SQ = 0.05;   // threshold for angular speed^2 considered nearly still
+const TOPPLE_NEARLY_STILL_LIN_SQ = 1;   // threshold for linear speed^2 considered nearly still
+const TOPPLE_NEARLY_STILL_ANG_SQ = 3;   // threshold for angular speed^2 considered nearly still
 const TOPPLE_DAMPING_BASE = 0.4;           // base damping per frame on rotation velocity
 const TOPPLE_DAMPING_NORMALIZED_MULT = 2.0;// extra damping scaled by normalized uprightness
 
