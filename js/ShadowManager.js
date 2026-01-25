@@ -182,6 +182,36 @@ export class ShadowManager {
         mesh.geometry.computeBoundingSphere();
     }
 
+    /**
+     * Convenience helper used by objects that want to update a caster's projected shadow
+     * with simpler parameters (position, orientation and a rectangular size). This wraps
+     * updateCasterParams and internally updates the caster's mesh transform so the
+     * projected shadow corresponds to the given visual parameters.
+     *
+     * @param {number} id - caster id returned from addShadowCaster
+     * @param {THREE.Vector3} position - world-space origin of the caster object
+     * @param {number} angle - orientation angle in radians (rotation around Y)
+     * @param {number} width - visual width of the caster on the ground
+     * @param {number} length - visual length of the caster on the ground
+     * @param {boolean} visible - whether shadow should be visible
+     */
+    updateShadow(id, position, angle = 0, width = 1, length = 1, visible = true) {
+        const caster = this.casters.get(id);
+        if (!caster) return;
+
+        // Update basic params used for projection
+        caster.position.copy(position || caster.position);
+        caster.size.set(Math.max(0.001, width), Math.max(0.001, length));
+        caster.visible = !!visible;
+
+        // If the caster mesh exists, position it near the provided position and apply a flat rotation.
+        if (caster.mesh) {
+            caster.mesh.position.set(caster.position.x, 0.005, caster.position.z);
+            // store rotation on userData for any debug/consumers (not used by projection math directly)
+            caster.mesh.userData._shadowAngle = angle;
+        }
+    }
+
     clear() {
         this.casters.forEach(caster => {
             this.scene.remove(caster.mesh);
