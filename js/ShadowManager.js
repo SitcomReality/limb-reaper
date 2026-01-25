@@ -28,13 +28,14 @@ export class ShadowManager {
 
     initPool() {
         for (let i = 0; i < this.maxShadows; i++) {
-            // Create a 5-vertex polygon geometry (fan of 3 triangles)
+            // Silhouette of a box projected onto a plane can have up to 6 vertices
             const geometry = new THREE.BufferGeometry();
-            const positions = new Float32Array(5 * 3); // 5 vertices, 3 components each
+            const positions = new Float32Array(6 * 3); 
             const indices = [
                 0, 1, 2,
                 0, 2, 3,
-                0, 3, 4
+                0, 3, 4,
+                0, 4, 5
             ];
             geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
             geometry.setIndex(indices);
@@ -77,20 +78,13 @@ export class ShadowManager {
     }
 
     /**
-     * updateShadow is now responsible for the complex 5-point shadow geometry.
-     * @param {number} id 
-     * @param {THREE.Vector3} position - Bottom center of object
-     * @param {number} rotation - Object Y rotation
-     * @param {number} width - Object width (x-axis)
-     * @param {number} depth - Object depth (z-axis)
-     * @param {number} height - Object height
-     * @param {boolean} visible 
+     * updateShadow is now responsible for a robust, non-concave projected shadow polygon.
+     * It uses all 8 corner points (4 footprint base, 4 projected top) to determine the shadow shape.
      */
     updateShadow(id, position, rotation, width, depth, height, visible = true) {
         const caster = this.activeShadows.get(id);
         if (!caster) return;
 
-        // Find available mesh from pool
         let mesh = null;
         for (let m of this.shadowPool) {
             if (m.userData.casterId === id) {
@@ -104,7 +98,6 @@ export class ShadowManager {
         }
 
         if (!mesh) return;
-
         if (!visible) {
             mesh.visible = false;
             return;
@@ -112,11 +105,9 @@ export class ShadowManager {
 
         mesh.visible = true;
 
-        // Calculate 8 corners of the bounding box
         const hw = width / 2;
         const hd = depth / 2;
         
-        // Footprint corners in local space
         const localCorners = [
             new THREE.Vector3(-hw, 0, -hd),
             new THREE.Vector3(hw, 0, -hd),
@@ -124,117 +115,90 @@ export class ShadowManager {
             new THREE.Vector3(-hw, 0, hd)
         ];
 
-        // World corners
-        const worldCorners = localCorners.map(c => {
+        const worldBaseCorners = localCorners.map(c => {
             c.applyAxisAngle(new THREE.Vector3(0, 1, 0), rotation);
             c.add(position);
             return c;
         });
 
-        const topCorners = worldCorners.map(c => {
+        const worldTopCorners = worldBaseCorners.map(c => {
             const tc = c.clone();
-            // Clamp absolute world height to just below the light source to prevent projection flipping
             const worldTopY = tc.y + height;
+            // Clamp to avoid flipping projections when object is above light
             tc.y = Math.min(worldTopY, this.lightPosition.y - 0.1);
             return tc;
         });
 
-        // Calculate proximity to light source to avoid infinite stretching and floating point glitches
+        // Proximity factor to collapse shadow gracefully when object is on top of light source
         const dxObj = position.x - this.lightPosition.x;
         const dzObj = position.z - this.lightPosition.z;
         const distSq = dxObj * dxObj + dzObj * dzObj;
-        const proximityThreshold = 1.2;
+        const proximityThreshold = 1.0;
         const proximityFactor = Math.max(0, 1 - Math.sqrt(distSq) / proximityThreshold);
 
-        // 1. Identify the two lateral edges of the footprint from the light's perspective
-        // We calculate angles relative to light to find the "outer" bounds
-        const light2D = new THREE.Vector2(this.lightPosition.x, this.lightPosition.z);
-        const cornerAngles = worldCorners.map(c => {
-            const diff = new THREE.Vector2(c.x, c.z).sub(light2D);
-            return Math.atan2(diff.y, diff.x);
-        });
-
-        // Handle wrap-around for sorting angles
-        let sortedIndices = [0, 1, 2, 3].sort((a, b) => cornerAngles[a] - cornerAngles[b]);
-        
-        // Check if the range bridges the -PI/PI gap
-        const diffMaxMin = cornerAngles[sortedIndices[3]] - cornerAngles[sortedIndices[0]];
-        if (diffMaxMin > Math.PI) {
-            // Find largest gap between adjacent angles
-            let maxGap = -1;
-            let gapIndex = -1;
-            for(let i=0; i<4; i++) {
-                const a1 = cornerAngles[sortedIndices[i]];
-                const a2 = cornerAngles[sortedIndices[(i+1)%4]];
-                let gap = a2 - a1;
-                if (gap < 0) gap += Math.PI * 2;
-                if (gap > maxGap) {
-                    maxGap = gap;
-                    gapIndex = i;
-                }
-            }
-            // The lateral corners are indices (gapIndex + 1) and gapIndex
-            sortedIndices = [
-                sortedIndices[(gapIndex + 1) % 4],
-                sortedIndices[(gapIndex + 2) % 4],
-                sortedIndices[(gapIndex + 3) % 4],
-                sortedIndices[gapIndex]
-            ];
-        }
-
-        const leftFootprintIdx = sortedIndices[0];
-        const rightFootprintIdx = sortedIndices[3];
-        const lateralLeft = worldCorners[leftFootprintIdx];
-        const lateralRight = worldCorners[rightFootprintIdx];
-
-        // 2. Identify the 3 far top corners to project
-        // These are the top corners corresponding to the indices 0, 1, 2 in our sorted view order (skipping the one "inside")
-        // No, actually it's indices 0, 1, 2 or 1, 2, 3 depending on distance.
-        // User specifically said "Only three of the rays cast at the top... one raycast will always go inside".
-        // In a sorted angle view (0..3), 0 and 3 are lateral. The ones "between" them from the light's side are "inside".
-        // The one that is the silhoutte from the TOP is the one that is FURTHEST from the light.
-        // Let's just project 0, Far1, Far2, 3? That's 4 points.
-        // Let's follow: "5-sided shapes": 2 lateral footprint + 3 projected top.
-        const topIdx1 = sortedIndices[0];
-        const topIdx2 = sortedIndices[1]; // One of the far ones
-        const topIdx3 = sortedIndices[2]; // The other far one
-        const topIdx4 = sortedIndices[3];
-
-        // Actually, for 5 points, we take lateral footprints, and project the 3 corners that form the silhouette.
-        // If we have indices 0, 1, 2, 3 sorted by angle:
-        // Silhouette corners (top): 0, 1, 2, 3? No, that's 4.
-        // If we use 3 top rays:
-        const project = (p, originalFootprint) => {
+        const project = (p, baseP) => {
             const dir = p.clone().sub(this.lightPosition);
             let projected;
-            if (dir.y >= -0.01) {
-                // Ray is flat or up, extend infinitely
+            if (dir.y >= -0.05) {
+                dir.y = -0.05; // Force slight downward slope for "infinity" rays
                 dir.normalize().multiplyScalar(100);
                 projected = this.lightPosition.clone().add(dir).setY(0);
             } else {
                 const t = -this.lightPosition.y / dir.y;
                 projected = this.lightPosition.clone().add(dir.multiplyScalar(t)).setY(0);
             }
-
-            // Shrink toward footprint base when close to light source to avoid glitching
             if (proximityFactor > 0) {
-                const base = originalFootprint.clone().setY(0);
+                const base = baseP.clone().setY(0);
                 projected.lerp(base, proximityFactor);
             }
             return projected;
         };
 
-        const v1 = lateralLeft.clone().setY(0.01);
-        const v2 = project(topCorners[topIdx1], worldCorners[topIdx1]);
-        const v3 = project(topCorners[sortedIndices[1]], worldCorners[sortedIndices[1]]); 
-        const v4 = project(topCorners[topIdx4], worldCorners[topIdx4]);
-        const v5 = lateralRight.clone().setY(0.01);
+        const candidates = [];
+        // Add all base corners (ensuring they are on ground)
+        worldBaseCorners.forEach(c => candidates.push(c.clone().setY(0.01)));
+        // Add all projected top corners
+        worldTopCorners.forEach((tc, i) => candidates.push(project(tc, worldBaseCorners[i])));
 
-        // Update vertex buffer
+        // Robust Convex Sorting:
+        // Calculate centroid of all candidate points to sort by angle
+        const centroid = new THREE.Vector2(0, 0);
+        candidates.forEach(c => {
+            centroid.x += c.x;
+            centroid.y += c.z;
+        });
+        centroid.divideScalar(candidates.length);
+
+        // Sort candidates angularly
+        candidates.sort((a, b) => {
+            const angA = Math.atan2(a.z - centroid.y, a.x - centroid.x);
+            const angB = Math.atan2(b.z - centroid.y, b.x - centroid.x);
+            return angA - angB;
+        });
+
+        // Filter out very close points to simplify and find the boundary
+        const unique = [];
+        candidates.forEach(c => {
+            if (unique.length === 0) {
+                unique.push(c);
+            } else {
+                const last = unique[unique.length - 1];
+                if (last.distanceTo(c) > 0.05) {
+                    unique.push(c);
+                }
+            }
+        });
+
+        // We have 6 vertices in our buffer. If we have more than 6, we must decimate.
+        // If we have fewer, we repeat the last vertex to avoid geometry corruption.
+        const finalPts = unique.slice(0, 6);
+        while (finalPts.length < 6) {
+            finalPts.push(finalPts[finalPts.length - 1] || new THREE.Vector3());
+        }
+
         const posAttr = mesh.geometry.attributes.position;
-        const pts = [v1, v2, v3, v4, v5];
-        for (let i = 0; i < 5; i++) {
-            posAttr.setXYZ(i, pts[i].x, pts[i].y, pts[i].z);
+        for (let i = 0; i < 6; i++) {
+            posAttr.setXYZ(i, finalPts[i].x, finalPts[i].y, finalPts[i].z);
         }
         posAttr.needsUpdate = true;
         mesh.geometry.computeBoundingSphere();

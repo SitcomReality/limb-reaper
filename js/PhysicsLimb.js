@@ -85,52 +85,42 @@ export class PhysicsLimb {
         if (this.shadowManager && this.shadowId != null) {
             const visualScale = (this.mesh && this.mesh.scale) ? this.mesh.scale.x : 1.0;
             
-            let centerPos = this.mesh.position.clone();
+            let anchorPos = this.mesh.position.clone();
             let rotation = 0;
             let width = 0;
             let depth = 0;
 
             if (this.isCollectible) {
                 // HEAD (Sphere) - simple circular shadow
-                const size = (this.limbType === 'boss_head' ? 1.0 : 0.6) * visualScale;
+                const size = (this.limbType === 'boss_head' ? 0.8 : 0.6) * visualScale;
                 width = size;
                 depth = size;
                 rotation = 0;
             } else {
-                // LIMB (Capsule) - calculate projected footprint based on tumbling rotation
+                // LIMB (Capsule) - Use more stable bounding logic to reduce jitter
+                const radius = 0.15 * visualScale;
+                const totalLength = 0.6 * visualScale; // Length of the cylinder part
                 
-                // 1. Calculate world center of the capsule (offset from pivot)
-                // Geometry has a -0.3 Y translation (pivot at top). 
-                // We offset by -0.3 scaled by current visual scale.
-                const localOffset = new THREE.Vector3(0, -0.3 * visualScale, 0);
-                localOffset.applyQuaternion(this.mesh.quaternion);
-                centerPos.add(localOffset);
-
-                // 2. Determine orientation of the long axis (local Y) on ground plane
-                const axis = new THREE.Vector3(0, 1, 0);
-                axis.applyQuaternion(this.mesh.quaternion);
-                
-                // Get rotation on XZ plane
+                // Determine orientation of the long axis (local Y)
+                const axis = new THREE.Vector3(0, 1, 0).applyQuaternion(this.mesh.quaternion);
                 const flatDir = new THREE.Vector2(axis.x, axis.z);
                 const horizLen = flatDir.length();
                 
-                if (horizLen > 0.001) {
-                    rotation = Math.atan2(axis.x, axis.z);
-                }
-
-                // 3. Calculate dimensions based on geometry constants
-                const radius = 0.15 * visualScale;
-                const totalLength = 0.9 * visualScale;
+                // Use a stable rotation even when nearly vertical
+                rotation = Math.atan2(axis.x, axis.z);
                 
-                // Width (perp to axis) is diameter
-                width = radius * 2;
-                // Depth (along axis) scales with horizontal projection
-                depth = Math.max(width, totalLength * horizLen);
+                // Stabilize dimensions: width is constant diameter, depth is projection of total length
+                width = radius * 2.5; // Slightly oversized for cleaner shadow look
+                depth = Math.max(width, totalLength * horizLen + radius * 2);
+                
+                // Anchor at world center of capsule
+                const centerOffset = new THREE.Vector3(0, -0.3 * visualScale, 0).applyQuaternion(this.mesh.quaternion);
+                anchorPos.add(centerOffset);
             }
 
             this.shadowManager.updateShadow(
                 this.shadowId,
-                centerPos.setY(0),
+                anchorPos.setY(0),
                 rotation,
                 width,
                 depth,
