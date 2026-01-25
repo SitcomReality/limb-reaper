@@ -27,28 +27,22 @@ export class ShadowManager {
         const isV3 = config.size instanceof THREE.Vector3;
         const caster = {
             id,
-            // References to objects or direct values
-            object: config.object || null, // Optional source object
+            type: config.type || 'box',
+            object: config.object || null,
             position: config.position || new THREE.Vector3(),
-            // size: if Vector2, it's (width, depth). if Vector3, it's (width, height, depth)
             size: isV3 ? config.size : new THREE.Vector3(config.size.x, config.height || 1, config.size.y),
-            // If Vector3 size is provided, assume it's a centered box unless offset is given.
-            // If Vector2 (footprint) is provided, assume it starts at Y=0 and goes up by 'height'.
             offset: config.offset || (isV3 ? new THREE.Vector3(0, 0, 0) : new THREE.Vector3(0, (config.height || 1) / 2, 0)),
             visible: true,
-            mesh: null,
-            // NEW: flag to use simple trapezoid for head shadows
-            isHeadShadow: config.isHeadShadow || false
+            mesh: null
         };
 
         if (config.height !== undefined && !isV3) {
             caster.size.y = config.height;
         }
 
-        // Create shadow mesh with dynamic geometry
         const geometry = new THREE.BufferGeometry();
         caster.mesh = new THREE.Mesh(geometry, this.shadowMaterial);
-        caster.mesh.position.y = 0.005; // Tiny offset to prevent z-fighting with ground
+        caster.mesh.position.y = 0.005;
         caster.mesh.frustumCulled = false;
         this.scene.add(caster.mesh);
 
@@ -101,46 +95,87 @@ export class ShadowManager {
                 return;
             }
 
-            // Use simple trapezoid for head shadows
-            if (caster.isHeadShadow) {
-                this.buildHeadShadow(caster, lightPos);
-                return;
+            if (caster.type === 'head') {
+                this.updateHeadShadow(caster, lightPos);
+            } else {
+                this.updateBoxShadow(caster, lightPos);
             }
-
-            const hw = caster.size.x / 2;
-            const hh = caster.size.y / 2;
-            const hd = caster.size.z / 2;
-            const off = caster.offset;
-            
-            // 8 corners of the bounding box in local space
-            const localCorners = [
-                new THREE.Vector3(off.x - hw, off.y - hh, off.z - hd),
-                new THREE.Vector3(off.x + hw, off.y - hh, off.z - hd),
-                new THREE.Vector3(off.x + hw, off.y - hh, off.z + hd),
-                new THREE.Vector3(off.x - hw, off.y - hh, off.z + hd),
-                new THREE.Vector3(off.x - hw, off.y + hh, off.z - hd),
-                new THREE.Vector3(off.x + hw, off.y + hh, off.z - hd),
-                new THREE.Vector3(off.x + hw, off.y + hh, off.z + hd),
-                new THREE.Vector3(off.x - hw, off.y + hh, off.z + hd)
-            ];
-
-            const corners = localCorners.map(lc => {
-                if (caster.object) {
-                    caster.object.updateMatrixWorld();
-                    return lc.applyMatrix4(caster.object.matrixWorld);
-                } else {
-                    return lc.add(caster.position);
-                }
-            });
-
-            // Project vertices to ground plane (y=0)
-            const projected = corners.map(c => this.projectPointToGround(c, lightPos));
-            
-            // Convex hull of projected points
-            const hull = this.getConvexHull(projected);
-            
-            this.updateShadowGeometry(caster.mesh, hull);
         });
+    }
+
+    updateBoxShadow(caster, lightPos) {
+        const hw = caster.size.x / 2;
+        const hh = caster.size.y / 2;
+        const hd = caster.size.z / 2;
+        const off = caster.offset;
+        
+        const localCorners = [
+            new THREE.Vector3(off.x - hw, off.y - hh, off.z - hd),
+            new THREE.Vector3(off.x + hw, off.y - hh, off.z - hd),
+            new THREE.Vector3(off.x + hw, off.y - hh, off.z + hd),
+            new THREE.Vector3(off.x - hw, off.y - hh, off.z + hd),
+            new THREE.Vector3(off.x - hw, off.y + hh, off.z - hd),
+            new THREE.Vector3(off.x + hw, off.y + hh, off.z - hd),
+            new THREE.Vector3(off.x + hw, off.y + hh, off.z + hd),
+            new THREE.Vector3(off.x - hw, off.y + hh, off.z + hd)
+        ];
+
+        const corners = localCorners.map(lc => {
+            if (caster.object) {
+                caster.object.updateMatrixWorld();
+                return lc.applyMatrix4(caster.object.matrixWorld);
+            } else {
+                return lc.add(caster.position);
+            }
+        });
+
+        const projected = corners.map(c => this.projectPointToGround(c, lightPos));
+        const hull = this.getConvexHull(projected);
+        this.updateShadowGeometry(caster.mesh, hull);
+    }
+
+    updateHeadShadow(caster, lightPos) {
+        // Head is treated as a sphere or square box.
+        // We create a trapezoid starting from the head's position projected on ground.
+        const worldPos = new THREE.Vector3();
+        if (caster.object) {
+            caster.object.getWorldPosition(worldPos);
+        } else {
+            worldPos.copy(caster.position);
+        }
+
+        const headRadius = caster.size.x / 2;
+        
+        // Direction from light to head (horizontal only for width calc)
+        const lightToHead = new THREE.Vector3().subVectors(worldPos, lightPos);
+        const distance = lightToHead.length();
+        
+        // Find perpendicular vector in XZ plane
+        const perp = new THREE.Vector3(-lightToHead.z, 0, lightToHead.x).normalize();
+        
+        // "Thin" edge: Diameter of head at its current position, projected to ground
+        // We project the two sides of the head to the ground
+        const p1 = worldPos.clone().add(perp.clone().multiplyScalar(headRadius));
+        const p2 = worldPos.clone().sub(perp.clone().multiplyScalar(headRadius));
+        
+        const proj1 = this.projectPointToGround(p1, lightPos);
+        const proj2 = this.projectPointToGround(p2, lightPos);
+
+        // "Wide" edge: Derived from distance. We simulate the light spreading.
+        // We project two points further along the ray.
+        const shadowVector1 = new THREE.Vector3().subVectors(p1, lightPos).normalize();
+        const shadowVector2 = new THREE.Vector3().subVectors(p2, lightPos).normalize();
+        
+        // Extend the shadow out quite far to ensure it looks like a long cast
+        const shadowLength = Math.max(5, distance * 1.5);
+        const p3 = p1.clone().add(shadowVector1.multiplyScalar(shadowLength));
+        const p4 = p2.clone().add(shadowVector2.multiplyScalar(shadowLength));
+        
+        const proj3 = this.projectPointToGround(p3, lightPos);
+        const proj4 = this.projectPointToGround(p4, lightPos);
+
+        const hull = [proj1, proj2, proj4, proj3];
+        this.updateShadowGeometry(caster.mesh, hull);
     }
 
     projectPointToGround(point, lightPos) {
@@ -208,51 +243,6 @@ export class ShadowManager {
         mesh.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3));
         mesh.geometry.attributes.position.needsUpdate = true;
         mesh.geometry.computeBoundingSphere();
-    }
-
-    /**
-     * Build a simple trapezoid for head shadows:
-     * thin edge from head diameter, wide edge based on distance from light.
-     */
-    buildHeadShadow(caster, lightPos) {
-        const headPos = caster.object ? caster.object.position.clone().add(caster.offset) : caster.position.clone().add(caster.offset);
-        const headY = headPos.y;
-        const lightY = lightPos.y;
-        const drop = Math.max(0.01, lightY - headY);
-        const ratio = Math.max(1, drop * 0.8);
-        const diameter = caster.size.x;
-        const thin = diameter * 0.5;
-        const wide = thin * ratio;
-
-        // Project center to ground
-        const groundX = headPos.x;
-        const groundZ = headPos.z;
-
-        // Build trapezoid: thin edge near head center, wide edge away from light
-        const away = new THREE.Vector3().subVectors(headPos, lightPos).setY(0).normalize();
-        const perp = new THREE.Vector3(-away.z, 0, away.x);
-
-        const corners = [
-            groundX + away.x * 0.3 + perp.x * thin,
-            0,
-            groundZ + away.z * 0.3 + perp.z * thin,
-
-            groundX + away.x * 0.3 - perp.x * thin,
-            0,
-            groundZ + away.z * 0.3 - perp.z * thin,
-
-            groundX - away.x * wide - perp.x * wide,
-            0,
-            groundZ - away.z * wide - perp.z * wide,
-
-            groundX - away.x * wide + perp.x * wide,
-            0,
-            groundZ - away.z * wide + perp.z * wide
-        ];
-
-        caster.mesh.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(corners), 3));
-        caster.mesh.geometry.attributes.position.needsUpdate = true;
-        caster.mesh.geometry.computeBoundingSphere();
     }
 
     /**

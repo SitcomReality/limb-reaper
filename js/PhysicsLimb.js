@@ -75,22 +75,28 @@ export class PhysicsLimb {
         this.shadowManager = shadowManager || null;
         this.shadowId = null;
         if (this.shadowManager) {
-            let width, length, height, offset;
-            const isHead = (this.limbType === 'boss_head' || this.isCollectible);
+            const isHead = this.isCollectible || this.limbType.includes('head');
+            
             if (isHead) {
-                width = 1.2; length = 1.2; height = 1.2; offset = new THREE.Vector3(0, 0, 0);
+                // Heads use the new 'head' shadow convention (trapezoid)
+                const diameter = (this.limbType === 'boss_head') ? 1.2 : 0.8;
+                this.shadowId = this.shadowManager.addShadowCaster({
+                    type: 'head',
+                    object: this.mesh,
+                    size: new THREE.Vector3(diameter, diameter, diameter),
+                    offset: new THREE.Vector3(0, 0, 0)
+                });
             } else {
-                // Approximate for a limb capsule translated by (0, -0.3, 0)
-                width = 0.3; length = 0.3; height = 0.9;
-                offset = new THREE.Vector3(0, -0.3, 0);
+                // Standard limbs use the box projection convention
+                const width = 0.3, length = 0.3, height = 0.9;
+                const offset = new THREE.Vector3(0, -0.3, 0);
+                this.shadowId = this.shadowManager.addShadowCaster({
+                    type: 'box',
+                    object: this.mesh,
+                    size: new THREE.Vector3(width, height, length),
+                    offset: offset
+                });
             }
-            this.shadowId = this.shadowManager.addShadowCaster({
-                object: this.mesh,
-                size: new THREE.Vector3(width, height, length),
-                offset: offset,
-                // NEW: flag head shadows to use simple trapezoid projection
-                isHeadShadow: isHead
-            });
         }
     }
 
@@ -98,17 +104,19 @@ export class PhysicsLimb {
         // Update shadow projection each frame if we have one
         if (this.shadowManager && this.shadowId != null) {
             const visualScale = (this.mesh && this.mesh.scale) ? this.mesh.scale.x : 1.0;
-            let width, length, height;
-            if (this.limbType === 'boss_head') {
-                width = length = height = 1.2 * visualScale;
+            const isHead = this.isCollectible || this.limbType.includes('head');
+            
+            let size;
+            if (isHead) {
+                const diameter = ((this.limbType === 'boss_head') ? 1.2 : 0.8) * visualScale;
+                size = new THREE.Vector3(diameter, diameter, diameter);
             } else {
-                width = length = 0.3 * visualScale;
-                height = 0.9 * visualScale;
+                size = new THREE.Vector3(0.3 * visualScale, 0.9 * visualScale, 0.3 * visualScale);
             }
 
             this.shadowManager.updateCasterParams(this.shadowId, {
                 visible: this.life > 0,
-                size: new THREE.Vector3(width, height, length)
+                size: size
             });
         }
 
