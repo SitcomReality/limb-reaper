@@ -222,6 +222,7 @@ export class PhysicsLimb {
 
         // Immediate topple bias: when on the ground and nearly stopped we begin
         // easing the capsule toward a sideways (horizontal) pose without a delay.
+        // Make topple generally faster and reduce variance between upright and near-flat cases.
         const linSpeedSq = this.velocity.lengthSq();
         const angSpeedSq = this.rotationVelocity.lengthSq();
         const isAtGround = this.mesh.position.y <= groundY + 0.005;
@@ -262,31 +263,29 @@ export class PhysicsLimb {
             const angleDist = Math.sqrt(bestScore);
             const normalized = Math.min(1, angleDist / (Math.PI / 2)); // 0..1
 
-            // Easing behavior:
-            // - If the capsule is very upright (normalized near 1) we start gently (small lerp),
-            //   but we also allow rotation velocity to "wake up" so the motion accelerates naturally.
-            // - If the capsule is already near-horizontal (normalized near 0) we apply a stronger immediate lerp.
+            // Easing behavior adjustments:
+            // - Raise the base settle strength so everything falls faster.
+            // - Reduce the multiplier on easeFactor so difference between fastest and slowest is smaller.
+            // - Provide a slightly larger impulse for upright capsules to start toppling quicker.
             const easeFactor = 1 - normalized; // 1 -> flat, 0 -> upright
-            const settleStrength = delta * (0.06 + easeFactor * 1.2); // stronger when already near horizontal
+            const settleStrength = delta * (0.18 + easeFactor * 0.6); // stronger base, lower dependence on easeFactor
 
             // Lerp toward the best sideways orientation
             this.mesh.rotation.x = THREE.MathUtils.lerp(rx, best.x, settleStrength);
             this.mesh.rotation.z = THREE.MathUtils.lerp(rz, best.z, settleStrength);
 
-            // If very upright, gently increase rotational energy so the topple accelerates (ease-in feel)
-            if (normalized > 0.45 && nearlyStill) {
-                // add a small impulse proportional to how upright it is and frame time
-                const impulse = 0.5 * normalized * delta * 10;
-                // nudge rotation velocity toward the target orientation direction
-                // compute simple sign-based nudges
+            // If sufficiently upright, give a firmer initial nudge so topple doesn't drag
+            if (normalized > 0.3 && nearlyStill) {
+                // impulse scaled to normalized but with a larger base to speed the fall
+                const impulse = 1.2 * normalized * delta * 12;
                 const targetDx = normAngle(best.x - rx);
                 const targetDz = normAngle(best.z - rz);
                 this.rotationVelocity.x += Math.sign(targetDx) * impulse;
                 this.rotationVelocity.z += Math.sign(targetDz) * impulse;
             }
 
-            // Apply damping scaled with how settled we are to avoid jitter
-            const damping = Math.max(0, 1.0 - delta * (0.5 + normalized * 3.0));
+            // Apply damping scaled with how settled we are to avoid jitter; slightly stronger overall
+            const damping = Math.max(0, 1.0 - delta * (0.4 + normalized * 2.0));
             this.rotationVelocity.multiplyScalar(damping);
         }
 
