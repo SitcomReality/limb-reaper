@@ -11,7 +11,7 @@ export class ShadowManager {
         this.casters = new Map();
         this.nextId = 0;
         this.lightHeightOffset = 1.8;
-        this.shadowOpacity = 0.5;
+        this.shadowOpacity = 0.8;
 
         this.shadowMaterial = new THREE.MeshBasicMaterial({
             color: 0x000000,
