@@ -1,5 +1,15 @@
 import * as THREE from 'three';
 
+// Topple / settling tuning constants (easy to tweak)
+const TOPPLE_BASE_SETTLE_STRENGTH = 0.18;   // base per-frame lerp multiplier
+const TOPPLE_EASE_FACTOR_MULT = 0.6;       // additional strength scaled by easeFactor
+const TOPPLE_UPRIGHT_IMPULSE_SCALE = 1.2;  // scale applied to upright impulse
+const TOPPLE_UPRIGHT_IMPULSE_MULT = 12;    // further multiplier for impulse calculation
+const TOPPLE_NEARLY_STILL_LIN_SQ = 0.01;   // threshold for linear speed^2 considered nearly still
+const TOPPLE_NEARLY_STILL_ANG_SQ = 0.05;   // threshold for angular speed^2 considered nearly still
+const TOPPLE_DAMPING_BASE = 0.4;           // base damping per frame on rotation velocity
+const TOPPLE_DAMPING_NORMALIZED_MULT = 2.0;// extra damping scaled by normalized uprightness
+
 /**
  * PhysicsLimb now integrates with a ShadowManager (if provided) so
  * popped heads cast a projected shadow that moves/elongates with height.
@@ -226,7 +236,7 @@ export class PhysicsLimb {
         const linSpeedSq = this.velocity.lengthSq();
         const angSpeedSq = this.rotationVelocity.lengthSq();
         const isAtGround = this.mesh.position.y <= groundY + 0.005;
-        const nearlyStill = linSpeedSq < 0.01 && angSpeedSq < 0.05;
+        const nearlyStill = linSpeedSq < TOPPLE_NEARLY_STILL_LIN_SQ && angSpeedSq < TOPPLE_NEARLY_STILL_ANG_SQ;
 
         // Only run topple logic when touching the ground
         if (isAtGround) {
@@ -263,12 +273,9 @@ export class PhysicsLimb {
             const angleDist = Math.sqrt(bestScore);
             const normalized = Math.min(1, angleDist / (Math.PI / 2)); // 0..1
 
-            // Easing behavior adjustments:
-            // - Raise the base settle strength so everything falls faster.
-            // - Reduce the multiplier on easeFactor so difference between fastest and slowest is smaller.
-            // - Provide a slightly larger impulse for upright capsules to start toppling quicker.
+            // Easing behavior adjustments use top-level tuning constants:
             const easeFactor = 1 - normalized; // 1 -> flat, 0 -> upright
-            const settleStrength = delta * (0.18 + easeFactor * 0.6); // stronger base, lower dependence on easeFactor
+            const settleStrength = delta * (TOPPLE_BASE_SETTLE_STRENGTH + easeFactor * TOPPLE_EASE_FACTOR_MULT);
 
             // Lerp toward the best sideways orientation
             this.mesh.rotation.x = THREE.MathUtils.lerp(rx, best.x, settleStrength);
@@ -276,16 +283,16 @@ export class PhysicsLimb {
 
             // If sufficiently upright, give a firmer initial nudge so topple doesn't drag
             if (normalized > 0.3 && nearlyStill) {
-                // impulse scaled to normalized but with a larger base to speed the fall
-                const impulse = 1.2 * normalized * delta * 12;
+                // impulse scaled to normalized but with configurable multipliers
+                const impulse = TOPPLE_UPRIGHT_IMPULSE_SCALE * normalized * delta * TOPPLE_UPRIGHT_IMPULSE_MULT;
                 const targetDx = normAngle(best.x - rx);
                 const targetDz = normAngle(best.z - rz);
                 this.rotationVelocity.x += Math.sign(targetDx) * impulse;
                 this.rotationVelocity.z += Math.sign(targetDz) * impulse;
             }
 
-            // Apply damping scaled with how settled we are to avoid jitter; slightly stronger overall
-            const damping = Math.max(0, 1.0 - delta * (0.4 + normalized * 2.0));
+            // Apply damping scaled with how settled we are to avoid jitter
+            const damping = Math.max(0, 1.0 - delta * (TOPPLE_DAMPING_BASE + normalized * TOPPLE_DAMPING_NORMALIZED_MULT));
             this.rotationVelocity.multiplyScalar(damping);
         }
 
