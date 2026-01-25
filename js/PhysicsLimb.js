@@ -294,7 +294,36 @@ export class PhysicsLimb {
         }
 
         if (!this.isCollectible && this.life < 1.0) {
-            this.mesh.scale.setScalar(Math.max(0.01, this.life));
+            // Shrink visual scale based on remaining life
+            const newScale = Math.max(0.01, this.life);
+            this.mesh.scale.setScalar(newScale);
+
+            // If we have a limb shadow, nudge the shadow's position and size to stay under the shrinking mesh.
+            if (this.shadowManager && this.shadowId != null) {
+                // Base dimensions used when creating limb shadows in constructor
+                const BASE_WIDTH = 0.3;
+                const BASE_LENGTH = 0.9;
+
+                // Visual scale of mesh (assume uniform scaling)
+                const visualScale = newScale;
+
+                // Compute final width/length clamped to avoid degenerate values
+                const finalWidth = Math.max(0.001, BASE_WIDTH * visualScale);
+                const finalLength = Math.max(0.001, BASE_LENGTH * visualScale);
+
+                // Use the mesh's world position for the shadow origin
+                const worldPos = new THREE.Vector3();
+                this.mesh.updateMatrixWorld();
+                this.mesh.getWorldPosition(worldPos);
+
+                // Shadow angle should follow the mesh rotation around Y so the elongated shadow aligns
+                const angle = (this.mesh.rotation && typeof this.mesh.rotation.y === 'number') ? this.mesh.rotation.y : 0;
+
+                // Update the shadow to match the shrinking mesh and remain visually attached.
+                // We pass 'angle' so ShadowManager can orient the flat proxy if desired.
+                // Keep the shadow visible while the mesh still has life.
+                this.shadowManager.updateShadow(this.shadowId, worldPos, angle, finalWidth, finalLength, true);
+            }
         }
 
         return this.life > 0;
