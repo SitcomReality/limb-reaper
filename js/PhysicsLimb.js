@@ -106,7 +106,6 @@ export class PhysicsLimb {
             const visualScale = (this.mesh && this.mesh.scale) ? this.mesh.scale.x : 1.0;
             const isHead = this.isCollectible || this.limbType.includes('head');
             
-            // Default size estimates
             let size;
             if (isHead) {
                 const diameter = ((this.limbType === 'boss_head') ? 1.2 : 0.8) * visualScale;
@@ -115,48 +114,10 @@ export class PhysicsLimb {
                 size = new THREE.Vector3(0.3 * visualScale, 0.9 * visualScale, 0.3 * visualScale);
             }
 
-            // For heads that are embedded / low to the ground, exaggerate their shadow projection.
-            // This compensates for visuals where the head might be sunk into the ground and only the top hemisphere is visible.
-            if (isHead) {
-                const groundY = 0.12;
-                // How far below the "normal" ground foot height the head center is.
-                // If the head is slightly below groundY we increase shadow length.
-                const embed = Math.max(0, groundY - this.mesh.position.y);
-                
-                // Compute multipliers: small embed -> small increase, deep embed -> larger
-                const lengthMultiplier = 1.0 + Math.min(5.0, embed * 8.0); // clamp to avoid runaway
-                const widthMultiplier = 1.0 + Math.min(2.0, embed * 4.0);
-
-                const baseWidth = size.x;
-                const baseLength = Math.max(0.001, size.z);
-
-                const finalWidth = baseWidth * widthMultiplier;
-                const finalLength = baseLength * lengthMultiplier;
-
-                // Determine a facing angle away from player for nicer elongation when available.
-                // If no playerPos available here, fallback to 0.
-                let angleAway = 0;
-                try {
-                    // Prefer to orient shadow away from camera/player if available globally
-                    const playerPos = window.playerRef ? window.playerRef.root.position : null;
-                    if (playerPos) {
-                        const dx = this.mesh.position.x - playerPos.x;
-                        const dz = this.mesh.position.z - playerPos.z;
-                        angleAway = Math.atan2(dx, dz) + Math.PI;
-                    }
-                } catch (e) {
-                    angleAway = 0;
-                }
-
-                // Use the convenience API to update an oriented rectangular projection for head shadows
-                this.shadowManager.updateShadow(this.shadowId, this.mesh.position, angleAway, finalWidth, finalLength, this.life > 0);
-            } else {
-                // Non-heads: keep using the box/instanced param API
-                this.shadowManager.updateCasterParams(this.shadowId, {
-                    visible: this.life > 0,
-                    size: size
-                });
-            }
+            this.shadowManager.updateCasterParams(this.shadowId, {
+                visible: this.life > 0,
+                size: size
+            });
         }
 
         if (this.isCollected) {
