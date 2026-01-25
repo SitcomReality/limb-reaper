@@ -76,7 +76,8 @@ export class PhysicsLimb {
         this.shadowId = null;
         if (this.shadowManager) {
             let width, length, height, offset;
-            if (this.limbType === 'boss_head') {
+            const isHead = (this.limbType === 'boss_head' || this.isCollectible);
+            if (isHead) {
                 width = 1.2; length = 1.2; height = 1.2; offset = new THREE.Vector3(0, 0, 0);
             } else {
                 // Approximate for a limb capsule translated by (0, -0.3, 0)
@@ -86,7 +87,9 @@ export class PhysicsLimb {
             this.shadowId = this.shadowManager.addShadowCaster({
                 object: this.mesh,
                 size: new THREE.Vector3(width, height, length),
-                offset: offset
+                offset: offset,
+                // NEW: flag head shadows to use simple trapezoid projection
+                isHeadShadow: isHead
             });
         }
     }

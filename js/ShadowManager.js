@@ -36,7 +36,9 @@ export class ShadowManager {
             // If Vector2 (footprint) is provided, assume it starts at Y=0 and goes up by 'height'.
             offset: config.offset || (isV3 ? new THREE.Vector3(0, 0, 0) : new THREE.Vector3(0, (config.height || 1) / 2, 0)),
             visible: true,
-            mesh: null
+            mesh: null,
+            // NEW: flag to use simple trapezoid for head shadows
+            isHeadShadow: config.isHeadShadow || false
         };
 
         if (config.height !== undefined && !isV3) {
@@ -96,6 +98,12 @@ export class ShadowManager {
         this.casters.forEach(caster => {
             if (!caster.visible) {
                 if (caster.mesh) caster.mesh.visible = false;
+                return;
+            }
+
+            // Use simple trapezoid for head shadows
+            if (caster.isHeadShadow) {
+                this.buildHeadShadow(caster, lightPos);
                 return;
             }
 
@@ -200,6 +208,51 @@ export class ShadowManager {
         mesh.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3));
         mesh.geometry.attributes.position.needsUpdate = true;
         mesh.geometry.computeBoundingSphere();
+    }
+
+    /**
+     * Build a simple trapezoid for head shadows:
+     * thin edge from head diameter, wide edge based on distance from light.
+     */
+    buildHeadShadow(caster, lightPos) {
+        const headPos = caster.object ? caster.object.position.clone().add(caster.offset) : caster.position.clone().add(caster.offset);
+        const headY = headPos.y;
+        const lightY = lightPos.y;
+        const drop = Math.max(0.01, lightY - headY);
+        const ratio = Math.max(1, drop * 0.8);
+        const diameter = caster.size.x;
+        const thin = diameter * 0.5;
+        const wide = thin * ratio;
+
+        // Project center to ground
+        const groundX = headPos.x;
+        const groundZ = headPos.z;
+
+        // Build trapezoid: thin edge near head center, wide edge away from light
+        const away = new THREE.Vector3().subVectors(headPos, lightPos).setY(0).normalize();
+        const perp = new THREE.Vector3(-away.z, 0, away.x);
+
+        const corners = [
+            groundX + away.x * 0.3 + perp.x * thin,
+            0,
+            groundZ + away.z * 0.3 + perp.z * thin,
+
+            groundX + away.x * 0.3 - perp.x * thin,
+            0,
+            groundZ + away.z * 0.3 - perp.z * thin,
+
+            groundX - away.x * wide - perp.x * wide,
+            0,
+            groundZ - away.z * wide - perp.z * wide,
+
+            groundX - away.x * wide + perp.x * wide,
+            0,
+            groundZ - away.z * wide + perp.z * wide
+        ];
+
+        caster.mesh.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(corners), 3));
+        caster.mesh.geometry.attributes.position.needsUpdate = true;
+        caster.mesh.geometry.computeBoundingSphere();
     }
 
     /**
