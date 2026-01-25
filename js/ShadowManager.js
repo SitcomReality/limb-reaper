@@ -104,21 +104,12 @@ export class ShadowManager {
     }
 
     updateBoxShadow(caster, lightPos) {
-        const hw = caster.size.x / 2;
-        const hh = caster.size.y / 2;
-        const hd = caster.size.z / 2;
+        // Shrink dimensions slightly to compensate for rounded capsule edges
+        const profileScale = 0.85;
+        const hw = (caster.size.x / 2) * profileScale;
+        const hh = (caster.size.y / 2) * profileScale;
+        const hd = (caster.size.z / 2) * profileScale;
         const off = caster.offset;
-
-        const worldPos = new THREE.Vector3();
-        if (caster.object) {
-            caster.object.updateMatrixWorld();
-            caster.object.getWorldPosition(worldPos);
-        } else {
-            worldPos.copy(caster.position);
-        }
-
-        // Direction from light source towards the object center
-        const lightDir = new THREE.Vector3().subVectors(worldPos, lightPos).normalize();
         
         const localCorners = [
             new THREE.Vector3(off.x - hw, off.y - hh, off.z - hd),
@@ -131,26 +122,36 @@ export class ShadowManager {
             new THREE.Vector3(off.x - hw, off.y + hh, off.z + hd)
         ];
 
+        const casterWorldPos = new THREE.Vector3();
+        if (caster.object) {
+            caster.object.updateMatrixWorld();
+            caster.object.getWorldPosition(casterWorldPos);
+        } else {
+            casterWorldPos.copy(caster.position);
+        }
+
         const corners = localCorners.map(lc => {
-            let worldPoint;
             if (caster.object) {
-                worldPoint = lc.clone().applyMatrix4(caster.object.matrixWorld);
+                return lc.clone().applyMatrix4(caster.object.matrixWorld);
             } else {
-                worldPoint = lc.clone().add(caster.position);
+                return lc.clone().add(caster.position);
             }
-
-            // Snap the "near" half of the object to its center plane (sagittal plane relative to light)
-            // This treats the capsule as if the front half is absent, preventing shadow peeking.
-            const toCorner = new THREE.Vector3().subVectors(worldPoint, worldPos);
-            const dot = toCorner.dot(lightDir);
-            if (dot < 0) {
-                worldPoint.sub(lightDir.clone().multiplyScalar(dot));
-            }
-
-            return worldPoint;
         });
 
-        const projected = corners.map(c => this.projectPointToGround(c, lightPos));
+        const toCaster = new THREE.Vector3().subVectors(casterWorldPos, lightPos).normalize();
+        // Offset for the base of the shadow to keep it hidden under the limb mesh
+        const shadowBaseNudge = 0.2; 
+
+        const projected = corners.map((c, i) => {
+            const p = this.projectPointToGround(c, lightPos);
+            // If it's a bottom corner (0-3), nudge its base projection away from the light source
+            if (i < 4) {
+                p.x += toCaster.x * shadowBaseNudge;
+                p.y += toCaster.z * shadowBaseNudge;
+            }
+            return p;
+        });
+
         const hull = this.getConvexHull(projected);
         this.updateShadowGeometry(caster.mesh, hull);
     }
@@ -163,14 +164,19 @@ export class ShadowManager {
             worldPos.copy(caster.position);
         }
 
-        const headRadius = caster.size.x / 2;
+        // Slightly shrink radius to compensate for rounded edges and make shadow feel tighter
+        const headRadius = (caster.size.x / 2) * 0.85;
         
-        // Point on the ground directly under the head
-        const groundPos = new THREE.Vector3(worldPos.x, 0, worldPos.z);
+        // Direction from light to head center
+        const toHead = new THREE.Vector3().subVectors(worldPos, lightPos).normalize();
         
-        // Direction from light source towards the ground position
-        const lightToGround = new THREE.Vector3().subVectors(groundPos, lightPos).normalize();
-        const perp = new THREE.Vector3(-lightToGround.z, 0, lightToGround.x).normalize();
+        // Point on the ground under the head, nudged away from light to hide the leading edge
+        const shadowBaseNudge = 0.15;
+        const groundPos = new THREE.Vector3(worldPos.x, 0, worldPos.z).add(
+            new THREE.Vector3(toHead.x, 0, toHead.z).multiplyScalar(shadowBaseNudge)
+        );
+        
+        const perp = new THREE.Vector3(-toHead.z, 0, toHead.x).normalize();
 
         // Thin edge: located at the ground position under the head
         const p1 = groundPos.clone().add(perp.clone().multiplyScalar(headRadius));
