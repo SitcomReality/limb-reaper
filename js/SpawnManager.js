@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { EnemyCharacter } from './EnemyCharacter.js';
-import { ENEMY_TYPES } from './configs/EnemyConfigs.js';
 
 export class SpawnManager {
     constructor(scene) {
