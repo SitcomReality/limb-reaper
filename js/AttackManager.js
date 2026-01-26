@@ -84,10 +84,26 @@ export class AttackManager {
                 for (const enemy of enemies) {
                     if (enemy.state !== 'ACTIVE') continue;
                     
-                    const isHit = CollisionUtils.checkCircleCircle(
-                        { x: attack.position.x, z: attack.position.z, radius: attack.radius || 0 },
-                        { x: enemy.root.position.x, z: enemy.root.position.z, radius: enemy.radius || 0.4 }
-                    );
+                    let isHit = false;
+                    const enemyCircle = { x: enemy.root.position.x, z: enemy.root.position.z, radius: enemy.radius || 0.4 };
+
+                    if (attack.shape === 'obb') {
+                        isHit = CollisionUtils.checkCircleOBB(
+                            enemyCircle,
+                            {
+                                x: attack.position.x,
+                                z: attack.position.z,
+                                width: attack.width,
+                                length: attack.length,
+                                rotation: attack.rotationY || 0
+                            }
+                        );
+                    } else {
+                        isHit = CollisionUtils.checkCircleCircle(
+                            { x: attack.position.x, z: attack.position.z, radius: attack.radius || 0 },
+                            enemyCircle
+                        );
+                    }
                     
                     if (isHit) {
                         // Check cooldown for this specific enemy
