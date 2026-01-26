@@ -1,5 +1,7 @@
-import * as THREE from 'three';
-import { PlayerCharacter } from './PlayerCharacter.js';
+import { GraphicsContext } from './core/GraphicsContext.js';
+import { CameraSystem } from './core/CameraSystem.js';
+import { WorldEnvironment } from './core/WorldEnvironment.js';
+
 import { GameManager } from './GameManager.js';
 import { InputManager } from './InputManager.js';
 import { UI } from './UI.js';
@@ -8,351 +10,107 @@ import { SaveManager } from './SaveManager.js';
 import { ShadowManager } from './ShadowManager.js';
 import { BalanceTool } from '../dev/BalanceTool.js';
 import { EnvironmentManager } from './EnvironmentManager.js';
-import { CollisionUtils } from './utils/CollisionUtils.js';
+import { UIBridge } from './game/UIBridge.js';
 
-// --- Scene Setup ---
-const scene = new THREE.Scene();
-scene.background = new THREE.Color('#1a1a1a');
-// Move fog start and end farther out so the ground remains visible when zoomed out
-scene.fog = new THREE.Fog('#1a1a1a', 40, 120);
+// Lightweight bootstrap that composes the refactored subsystems and preserves previous behavior.
 
-const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
+const gfx = new GraphicsContext();
+const scene = gfx.scene;
+const camera = gfx.camera;
+const renderer = gfx.renderer;
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = false;
-document.body.appendChild(renderer.domElement);
-
- // --- Lighting ---
-  // Keep a very dim ambient so corners aren't totally black, the player will be primary light source
- // Reduce ambient almost to black so the player's local light dominates the scene
- const ambientLight = new THREE.AmbientLight(0xffffff, 0.005);
- scene.add(ambientLight);
-
-// NOTE: Global directional "sun" light removed — player head will provide local illumination
-
- // --- Ground (textured with repeating tiling grass) ---
- // Make the plane much larger to reduce visible edges, with seamless texture tiling
- const planeGeo = new THREE.PlaneGeometry(500, 500);
- const textureLoader = new THREE.TextureLoader();
- const grassTex = textureLoader.load('/img/texture_bluerock.jpg');
- grassTex.wrapS = THREE.RepeatWrapping;
- grassTex.wrapT = THREE.RepeatWrapping;
- // Increase repeat for better visual density across the larger plane
- grassTex.repeat.set(50, 50);
- grassTex.anisotropy = 4;
-
- const planeMat = new THREE.MeshStandardMaterial({
-     map: grassTex,
-     roughness: 1.0,
-     metalness: 0.0
- });
- const plane = new THREE.Mesh(planeGeo, planeMat);
- plane.rotation.x = -Math.PI / 2;
- plane.receiveShadow = true;
- scene.add(plane);
-
-
-
-// --- Systems Init ---
+// Core systems
 const audioManager = new AudioManager();
 const saveManager = new SaveManager();
 const shadowManager = new ShadowManager(scene);
 const environmentManager = new EnvironmentManager(scene, shadowManager);
 const gameManager = new GameManager(scene, audioManager, saveManager, shadowManager, environmentManager);
+
+// UI and input
 const ui = new UI(gameManager, audioManager);
-gameManager.ui = ui; // Connect UI to manager for damage feedback
+gameManager.ui = ui;
 const inputManager = new InputManager();
+
+// Optional tools & debug
 const balanceTool = new BalanceTool();
-
-let player = null;
-
-// Global refs for debugging
-window.gameManagerRef = gameManager;
 window.balanceToolRef = balanceTool;
+window.gameManagerRef = gameManager;
 
-// Camera configuration
-let cameraAzimuth = 0;
-let cameraDistance = 15;
-const minDistance = 5;
-const maxDistance = 30;
-const cameraTarget = new THREE.Vector3();
+// Camera wrapper
+const cameraSystem = new CameraSystem(camera);
 
-// --- Initialization Logic ---
+// Wire UI <-> Game using UIBridge (encapsulates previous wiring)
+const uiBridge = new UIBridge(gameManager, ui, scene);
 
-function initPlayer(type, data = null) {
-    if (player) {
-        player.dispose();
-        player = null;
-    }
+// Restore global playerRef when UIBridge creates player (UIBridge still sets window.playerRef)
+let player = window.playerRef || null;
 
-    player = new PlayerCharacter(scene, type);
-    
-    // Global ref for UI/Saving (hacky but effective)
-    window.playerRef = player;
-    
-    if (data) {
-        // Restore stats
-        player.stats = data.stats;
-        player.currentHealth = data.currentHealth;
-        player.abilities = data.abilities;
-    }
-}
-
-function updateCamera(delta, targetPos = null) {
-    const deltas = inputManager.consumeDeltas();
-    
-    cameraAzimuth += deltas.azimuth;
-    cameraDistance += deltas.zoom;
-    cameraDistance = THREE.MathUtils.clamp(cameraDistance, minDistance, maxDistance);
-
-    const target = targetPos || (player ? player.root.position : new THREE.Vector3(0, 0, 0));
-
-    const height = cameraDistance * 0.8; 
-    const radius = cameraDistance * 0.6;
-    
-    const offsetX = Math.sin(cameraAzimuth) * radius;
-    const offsetZ = Math.cos(cameraAzimuth) * radius;
-    
-    cameraTarget.set(
-        target.x + offsetX,
-        target.y + height,
-        target.z + offsetZ
-    );
-    
-    camera.position.copy(cameraTarget);
-    camera.lookAt(target.x, target.y + 1, target.z);
-}
-
-// --- UI Event Handlers ---
-
-ui.onNewGame = () => {
-    gameManager.setState('CHARACTER_SELECT');
-};
-
-ui.onContinue = () => {
-    const data = gameManager.loadGame();
-    if (data) {
-        initPlayer(data.characterType, data);
-        // Re-apply all upgrade history to reconstruct weapons/stats
-        gameManager.upgradeManager.reapplyUpgrades(player);
-        
-        gameManager.startWave(); // Will start next wave based on loaded number
-        ui.showHUD();
-        ui.updateWave(gameManager.waveNumber);
-        ui.updateKills(gameManager.killCount);
-    } else {
-        gameManager.setState('CHARACTER_SELECT');
-    }
-};
-
-ui.onCharacterSelect = (characterType) => {
-    initPlayer(characterType);
-    gameManager.startNewGame(characterType);
-    ui.showHUD();
-    ui.updateWave(gameManager.waveNumber);
-};
-
-gameManager.onShowUpgrades = (upgrades, isBossWave, headsAvailable) => {
-    ui.showUpgrades(upgrades, isBossWave, headsAvailable);
-};
-
-ui.onUpgradeSelect = (upgradeId) => {
-    gameManager.selectUpgrade(upgradeId, player);
-};
-
-ui.onUpgradeSkip = () => {
-    gameManager.skipUpgrade();
-};
-
-ui.onWaveStartConfirm = () => {
-    gameManager.startWave();
-};
-
-// --- Game State Updates ---
-gameManager.onStateChange = (state) => {
-    switch (state) {
-        case 'START_MENU':
-            ui.showStartScreen(saveManager.hasSave());
-            break;
-        case 'CHARACTER_SELECT':
-            ui.showCharacterSelect();
-            break;
-        case 'PLAYING':
-            ui.showHUD();
-            break;
-        case 'PAUSED':
-            ui.showPauseMenu();
-            break;
-        case 'WAVE_COMPLETE':
-            // Show wave complete visual?
-            break;
-        case 'UPGRADING':
-             // Handled via onShowUpgrades
-             break;
-        case 'WAVE_READY':
-            ui.showWaveReady(gameManager.waveNumber, player);
-            break;
-        case 'GAME_OVER':
-            ui.showGameOver({
-                waves: gameManager.waveNumber,
-                kills: gameManager.killCount
-            });
-            break;
-    }
-};
-
-// Input handling for pause
+// Input escape handling (preserve previous semantics)
 inputManager.onEscape = () => {
     if (gameManager.state === 'PLAYING') gameManager.pauseGame();
     else if (gameManager.state === 'PAUSED') gameManager.resumeGame();
 };
 
-// Balance tool hotkey (B key)
+// Balance tool hotkey (B)
 window.addEventListener('keydown', (e) => {
-    if (e.key.toLowerCase() === 'b' && player) {
-        balanceTool.toggle(player, gameManager);
+    if (e.key.toLowerCase() === 'b' && window.playerRef) {
+        balanceTool.toggle(window.playerRef, gameManager);
     }
 });
 
-// --- Main Loop ---
-const clock = new THREE.Clock();
+// Main loop
+const clock = new (window.THREE ? window.THREE.Clock : (typeof THREE !== 'undefined' ? THREE.Clock : class { constructor(){ this._t=performance.now() } getDelta(){ return 0.016 } getElapsedTime(){ return 0 } }))();
 
 function animate() {
     requestAnimationFrame(animate);
 
-    const delta = clock.getDelta();
-    const time = clock.getElapsedTime();
+    const delta = clock.getDelta ? clock.getDelta() : 0.016;
+    const time = clock.getElapsedTime ? clock.getElapsedTime() : performance.now() / 1000;
 
-    if (gameManager.state === 'PLAYING' && player) {
-        const moveDir = inputManager.getMoveDirection();
-        player.setMoveDirection(moveDir.x, moveDir.y);
-        player.updateCharacter(time, delta, gameManager.attackManager, gameManager.spawnManager.enemies, cameraAzimuth, environmentManager);
-        
-        gameManager.update(delta, player, time);
+    // Ensure local player ref stays updated with potential reinitialization
+    player = window.playerRef || player;
+
+    // Update input-driven camera
+    cameraSystem.update(delta, inputManager, player ? player.root.position : null);
+
+    // Update game manager (handles spawn/attack/limbs/particles)
+    gameManager.update(delta, player, time);
+
+    // Update shadow projector based on player if available
+    if (player && shadowManager) {
         shadowManager.update(player.root.position);
-        
-        environmentManager.update(player.root.position);
-        
-        // Player/Enemy Collision
-        const enemies = gameManager.getEnemies();
-        enemies.forEach(enemy => {
-            enemy.updateEnemy(time, delta, player.root.position, gameManager.shadowManager, gameManager.environmentManager);
-            
-            const isColliding = CollisionUtils.checkCircleCircle(
-                { x: player.root.position.x, z: player.root.position.z, radius: player.radius },
-                { x: enemy.root.position.x, z: enemy.root.position.z, radius: enemy.radius }
-            );
+    } else if (shadowManager) {
+        shadowManager.update(new THREE.Vector3(0, 0, 0));
+    }
 
-            if (enemy.state === 'ACTIVE' && isColliding) {
-                const dmg = enemy.stats.damage * delta;
-                // Dodge Check
-                const dodgeChance = player.stats.dodge || 0;
-                if (Math.random() >= dodgeChance) {
-                    const prevPlayerHP = player.currentHealth;
-                    const died = player.takeDamage(dmg);
-                    const intLost = Math.floor(prevPlayerHP) - Math.floor(player.currentHealth);
-                    if (intLost > 0 && (!player._lastDamageTextTime || time - player._lastDamageTextTime > 0.5)) {
-                        ui.showDamage(intLost, player.root.position.clone().add(new THREE.Vector3(0, 2, 0)), true);
-                        player._lastDamageTextTime = time;
-                    }
-                    if (died) {
-                        gameManager.gameOver();
-                    }
-                }
-            }
-        });
-        
-        updateCamera(delta);
-        
-        ui.updateHealth(player.currentHealth, player.stats.maxHealth);
+    // Update environment (no-op heavy logic inside if not needed)
+    if (environmentManager && player) {
+        environmentManager.update(player.root.position);
+    }
+
+    // UI updates that rely on current game/player state
+    if (ui) {
+        if (player) {
+            ui.updateHealth(player.currentHealth, player.stats.maxHealth);
+            ui.updateStats(player);
+            ui.updateWeapons(player.weapons);
+        }
         ui.updateKills(gameManager.killCount);
-        ui.updateWave(gameManager.waveNumber); 
+        ui.updateWave(gameManager.waveNumber);
         ui.updateHeads(gameManager.headsCollected);
         ui.updateLimbs(gameManager.limbsCollected);
         ui.updateTimer(gameManager.waveTimer);
-        ui.updateStats(player);
-        ui.updateWeapons(player.weapons);
-        
-        // Handle off-screen head indicators
-        const offscreenHeads = [];
-        const padding = 0.05; // Screen edge padding in NDC
-        
-        gameManager.limbs.forEach(limb => {
-            // Use new getter for visibility logic
-            if (limb.isIndicatorVisible) {
-                const pos = limb.mesh.position.clone().project(camera);
-                
-                // Check if behind camera or outside viewport
-                const isOffscreen = pos.z > 1 || Math.abs(pos.x) > 1 || Math.abs(pos.y) > 1;
-                
-                if (isOffscreen) {
-                    let dx = pos.x;
-                    let dy = pos.y;
-                    
-                    // If behind camera, the projection is inverted
-                    if (pos.z > 1) {
-                        dx *= -1;
-                        dy *= -1;
-                    }
-                    
-                    // Calculate angle for the arrow
-                    const angle = Math.atan2(dx, dy);
-                    
-                    // Clamp to edges with padding
-                    const slope = dx / dy;
-                    let edgeX, edgeY;
-                    
-                    if (Math.abs(dx) > Math.abs(dy)) {
-                        edgeX = dx > 0 ? 1 - padding : -1 + padding;
-                        edgeY = edgeX / slope;
-                    } else {
-                        edgeY = dy > 0 ? 1 - padding : -1 + padding;
-                        edgeX = edgeY * slope;
-                    }
-
-                    // Secondary clamp to ensure it doesn't leak
-                    edgeX = Math.max(-1 + padding, Math.min(1 - padding, edgeX));
-                    edgeY = Math.max(-1 + padding, Math.min(1 - padding, edgeY));
-
-                    // For boss heads, ensure we supply a stable lifePercent (boss heads have infinite life)
-                    const lifePercent = (limb.limbType === 'boss_head') 
-                        ? 1.0 
-                        : Math.max(0, limb.life / limb.maxLife);
-
-                    offscreenHeads.push({
-                        x: edgeX,
-                        y: edgeY,
-                        angle: -angle + Math.PI, // Offset to point outwards
-                        lifePercent: lifePercent,
-                        isBoss: limb.limbType === 'boss_head'
-                    });
-                }
-            }
-        });
-        ui.updateIndicators(offscreenHeads);
-        
-    } else {
-        // When paused or in menu, still allow camera orbit but no character movement
-        inputManager.consumeDeltas();
-        if (gameManager.state !== 'PLAYING') {
-            updateCamera(delta, player ? player.root.position : null);
-        }
+        ui.updateFloatingText(delta, camera);
     }
 
-    // Update damage text projections
-    ui.updateFloatingText(delta, camera);
-
-    renderer.render(scene, camera);
+    // Render
+    gfx.render();
 }
 
-// --- Resize Handler ---
 window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    gfx.onWindowResize?.();
 });
 
-// Start
+// Start state
 gameManager.setState('START_MENU');
 animate();
