@@ -8,6 +8,7 @@ import { SaveManager } from './SaveManager.js';
 import { ShadowManager } from './ShadowManager.js';
 import { BalanceTool } from '../dev/BalanceTool.js';
 import { EnvironmentManager } from './EnvironmentManager.js';
+import { CollisionUtils } from './utils/CollisionUtils.js';
 
 // --- Scene Setup ---
 const scene = new THREE.Scene();
@@ -238,11 +239,12 @@ function animate() {
         enemies.forEach(enemy => {
             enemy.updateEnemy(time, delta, player.root.position, gameManager.shadowManager, gameManager.environmentManager);
             
-            const dx = enemy.root.position.x - player.root.position.x;
-            const dz = enemy.root.position.z - player.root.position.z;
-            const distSq = dx * dx + dz * dz;
+            const isColliding = CollisionUtils.checkCircleCircle(
+                { x: player.root.position.x, z: player.root.position.z, radius: player.radius },
+                { x: enemy.root.position.x, z: enemy.root.position.z, radius: enemy.radius }
+            );
 
-            if (enemy.state === 'ACTIVE' && distSq < 1.44) { // 1.2 * 1.2
+            if (enemy.state === 'ACTIVE' && isColliding) {
                 const dmg = enemy.stats.damage * delta;
                 // Dodge Check
                 const dodgeChance = player.stats.dodge || 0;

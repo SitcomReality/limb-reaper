@@ -9,6 +9,7 @@ export class EnemyCharacter extends Character {
         this.type = enemyType;
         this.stats = { ...config.stats };
         this.currentHealth = this.stats.maxHealth;
+        this.radius = 0.4 * (config.appearance.torsoWidth || 1.0);
         this.state = 'SPAWNING'; // SPAWNING, ACTIVE, DYING, DEAD
         this.spawnTimer = 0;
         this.spawnDuration = config.spawnDuration || 0.5;

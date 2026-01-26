@@ -41,6 +41,7 @@ export class PlayerCharacter extends Character {
         };
 
         this.currentHealth = this.stats.maxHealth;
+        this.radius = 0.4 * (this.params.torsoWidth || 1.0);
         
         // Movement
         this.velocity = new THREE.Vector3();

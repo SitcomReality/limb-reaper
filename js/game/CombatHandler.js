@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CollisionUtils } from '../utils/CollisionUtils.js';
 
 /**
  * Handles all combat-related logic including hit detection, 
@@ -80,14 +81,12 @@ export class CombatHandler {
 
         this.gm.particleManager.spawnAoE(position, radius, attack.hitColor || '#ffffff');
 
+        const aoeCircle = { x: position.x, z: position.z, radius: radius };
         this.gm.spawnManager.enemies.forEach(enemy => {
             if (enemy.state !== 'ACTIVE') return;
             
-            const dx = enemy.root.position.x - position.x;
-            const dz = enemy.root.position.z - position.z;
-            const distSq = dx * dx + dz * dz;
-
-            if (distSq <= radiusSq) {
+            const enemyCircle = { x: enemy.root.position.x, z: enemy.root.position.z, radius: enemy.radius || 0.4 };
+            if (CollisionUtils.checkCircleCircle(aoeCircle, enemyCircle)) {
                 if (damage > 0) {
                     const prevEnemyHP = enemy.currentHealth;
                     const result = enemy.takeDamage(damage);

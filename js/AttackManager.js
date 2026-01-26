@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CollisionUtils } from './utils/CollisionUtils.js';
 
 export class AttackManager {
     constructor(scene) {
@@ -83,13 +84,10 @@ export class AttackManager {
                 for (const enemy of enemies) {
                     if (enemy.state !== 'ACTIVE') continue;
                     
-                    let isHit = false;
-                    // Uniform top-down circular collision for attacks (compare horizontal distance only)
-                    const hitRadius = (attack.radius !== undefined) ? attack.radius : 1.0;
-                    const dx = enemy.root.position.x - attack.position.x;
-                    const dz = enemy.root.position.z - attack.position.z;
-                    const distSq = dx * dx + dz * dz;
-                    isHit = distSq < (hitRadius * hitRadius);
+                    const isHit = CollisionUtils.checkCircleCircle(
+                        { x: attack.position.x, z: attack.position.z, radius: attack.radius || 0 },
+                        { x: enemy.root.position.x, z: enemy.root.position.z, radius: enemy.radius || 0.4 }
+                    );
                     
                     if (isHit) {
                         // Check cooldown for this specific enemy
