@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CollisionUtils } from './utils/CollisionUtils.js'; // Use the 2D collision helpers
 
 /**
  * EnvironmentManager
@@ -174,27 +175,29 @@ export class EnvironmentManager {
      */
     checkCollision(x, z, radius = 0.6) {
         const nearby = this.getNearbyPillars(x, z);
-        
+        const circle = { x, z, radius };
+
         for (const pillar of nearby) {
-            // AABB collision test
-            const halfWidth = pillar.width / 2 + radius;
-            const halfDepth = pillar.depth / 2 + radius;
-            
-            const dx = Math.abs(x - pillar.x);
-            const dz = Math.abs(z - pillar.z);
-            
-            if (dx < halfWidth && dz < halfDepth) {
-                // Collision detected - calculate push-out vector
-                const overlapX = halfWidth - dx;
-                const overlapZ = halfDepth - dz;
-                
+            const box = { x: pillar.x, z: pillar.z, width: pillar.width, depth: pillar.depth };
+            if (CollisionUtils.checkCircleAABB(circle, box)) {
+                // Compute push-out: determine minimal axis overlap similar to prior behavior
+                const dx = x - pillar.x;
+                const dz = z - pillar.z;
+                const overlapX = (pillar.width / 2 + radius) - Math.abs(dx);
+                const overlapZ = (pillar.depth / 2 + radius) - Math.abs(dz);
+
                 let pushX = 0, pushZ = 0;
-                if (overlapX < overlapZ) {
-                    pushX = (x > pillar.x ? overlapX : -overlapX);
-                } else {
-                    pushZ = (z > pillar.z ? overlapZ : -overlapZ);
+                if (overlapX <= 0 || overlapZ <= 0) {
+                    // Numerical edge, continue
+                    continue;
                 }
-                
+
+                if (overlapX < overlapZ) {
+                    pushX = dx > 0 ? overlapX : -overlapX;
+                } else {
+                    pushZ = dz > 0 ? overlapZ : -overlapZ;
+                }
+
                 return {
                     pillar: pillar,
                     pushX: pushX,
@@ -211,17 +214,21 @@ export class EnvironmentManager {
      */
     checkProjectileCollision(position, radius = 0.3) {
         const nearby = this.getNearbyPillars(position.x, position.z);
-        
+
+        // For projectiles we allow either point tests (radius==0) or small circle tests.
+        const circle = { x: position.x, z: position.z, radius };
+
         for (const pillar of nearby) {
-            const halfWidth = pillar.width / 2 + radius;
-            const halfDepth = pillar.depth / 2 + radius;
-            
-            const dx = Math.abs(position.x - pillar.x);
-            const dz = Math.abs(position.z - pillar.z);
-            
-            // Infinite height collision (Doom-style)
-            if (dx < halfWidth && dz < halfDepth) {
-                return pillar;
+            const box = { x: pillar.x, z: pillar.z, width: pillar.width, depth: pillar.depth };
+            if (radius <= 0) {
+                // point-in-AABB
+                if (CollisionUtils.checkPointInAABB({ x: position.x, z: position.z }, box)) {
+                    return pillar;
+                }
+            } else {
+                if (CollisionUtils.checkCircleAABB(circle, box)) {
+                    return pillar;
+                }
             }
         }
         
