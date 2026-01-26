@@ -186,7 +186,20 @@ export class ShadowManager {
         const projCenter = new THREE.Vector3(projection.x, 0, projection.y);
         
         // Distance from footprint to projected point determines spread
-        const dist = groundPos.distanceTo(projCenter);
+        let dist = groundPos.distanceTo(projCenter);
+
+        // If the head is embedded or very low to the ground, exaggerate the projection
+        // so the shadow stretches further behind the head as if the light were more oblique.
+        const embedDepth = Math.max(0, 0.2 - worldPos.y); // positive when head is <= ~0.2 above ground
+        if (embedDepth > 0) {
+            // Push the projected center further away from the footprint along the light-to-head direction
+            const pushAmount = embedDepth * 1.5; // tunable scalar
+            projCenter.add(toHead.clone().multiplyScalar(pushAmount));
+
+            // Increase effective distance used to compute wide radius
+            dist *= (1 + embedDepth * 8.0);
+        }
+
         const wideRadius = headRadius * (1 + dist * 1.2); 
         
         const p3 = projCenter.clone().add(perp.clone().multiplyScalar(wideRadius));
