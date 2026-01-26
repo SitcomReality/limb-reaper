@@ -89,6 +89,7 @@ export class UI {
     updateWave(wave) { this.hud.updateWave(wave); }
     updateKills(kills) { this.hud.updateKills(kills); }
     updateHeads(collected) { this.hud.updateHeads(collected); }
+    updateLimbs(collected) { this.hud.updateLimbs(collected); }
     updateTimer(time) { this.hud.updateTimer(time); }
 
     // New convenience wrappers so external code can update HUD stats and weapon slots
