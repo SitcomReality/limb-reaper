@@ -65,11 +65,17 @@ export class UpgradeScreen {
             name.textContent = upgrade.name;
             name.className = 'upgrade-name';
             
-            const cost = document.createElement('div');
-            cost.className = 'upgrade-cost';
-            const costText = upgrade.isUpgrade ? `Upgrade: ${upgrade.actualCost} heads` : `Cost: ${upgrade.actualCost} heads`;
-            cost.textContent = costText;
-            cost.style.cssText = 'font-weight: bold; margin: 8px 0; color: ' + (canAfford ? '#4CAF50' : '#ff4444');
+            // Display cost only when in shop (isBossWave) or when there's a non-zero cost.
+            // This hides redundant "Cost: 0 heads" on normal upgrade screens.
+            const costShouldShow = isBossWave || (upgrade.actualCost && upgrade.actualCost > 0);
+            if (costShouldShow) {
+                const cost = document.createElement('div');
+                cost.className = 'upgrade-cost';
+                const costText = upgrade.isUpgrade ? `Upgrade: ${upgrade.actualCost} heads` : `Cost: ${upgrade.actualCost} heads`;
+                cost.textContent = costText;
+                cost.style.cssText = 'font-weight: bold; margin: 8px 0; color: ' + (canAfford ? '#4CAF50' : '#ff4444');
+                card.appendChild(cost);
+            }
             
             const desc = document.createElement('div');
             desc.textContent = upgrade.description;
@@ -77,7 +83,6 @@ export class UpgradeScreen {
             
             card.appendChild(rarity);
             card.appendChild(name);
-            card.appendChild(cost);
             card.appendChild(desc);
             
             // Only allow clicking when affordable; for non-boss upgrades they should always be free (actualCost 0)
