@@ -202,7 +202,7 @@ export class ShadowManager {
         }
 
         // Reduce lateral expansion so the trailing edge is longer but less wide
-        const lateralScale = 0.6; // lower than previous 1.2 multiplier
+        const lateralScale = 1; // lower than previous 1.2 multiplier
         const wideRadius = headRadius * (1 + dist * lateralScale); 
         
         // Slightly taper the back so it's narrower than the front
