@@ -1,116 +1,113 @@
+import * as THREE from 'three';
 import { GraphicsContext } from './core/GraphicsContext.js';
-import { CameraSystem } from './core/CameraSystem.js';
 import { WorldEnvironment } from './core/WorldEnvironment.js';
-
+import { CameraSystem } from './core/CameraSystem.js';
 import { GameManager } from './GameManager.js';
 import { InputManager } from './InputManager.js';
 import { UI } from './UI.js';
 import { AudioManager } from './AudioManager.js';
 import { SaveManager } from './SaveManager.js';
 import { ShadowManager } from './ShadowManager.js';
-import { BalanceTool } from '../dev/BalanceTool.js';
 import { EnvironmentManager } from './EnvironmentManager.js';
 import { UIBridge } from './game/UIBridge.js';
+import { ContactHandler } from './game/ContactHandler.js';
+import { IndicatorSystem } from './game/IndicatorSystem.js';
+import { BalanceTool } from '../dev/BalanceTool.js';
 
-// Lightweight bootstrap that composes the refactored subsystems and preserves previous behavior.
+/**
+ * entry point for "Heads or Fails".
+ * Orchestrates core systems and handles the main animation loop.
+ */
 
-const gfx = new GraphicsContext();
-const scene = gfx.scene;
-const camera = gfx.camera;
-const renderer = gfx.renderer;
+// --- Foundation ---
+const graphics = new GraphicsContext();
+const world = new WorldEnvironment(graphics.scene);
+const cameraSystem = new CameraSystem(graphics.camera);
 
-// Core systems
+// --- Sub-Systems ---
 const audioManager = new AudioManager();
 const saveManager = new SaveManager();
-const shadowManager = new ShadowManager(scene);
-const environmentManager = new EnvironmentManager(scene, shadowManager);
-const gameManager = new GameManager(scene, audioManager, saveManager, shadowManager, environmentManager);
-
-// UI and input
+const shadowManager = new ShadowManager(graphics.scene);
+const environmentManager = new EnvironmentManager(graphics.scene, shadowManager);
+const gameManager = new GameManager(graphics.scene, audioManager, saveManager, shadowManager, environmentManager);
 const ui = new UI(gameManager, audioManager);
-gameManager.ui = ui;
 const inputManager = new InputManager();
-
-// Optional tools & debug
 const balanceTool = new BalanceTool();
-window.balanceToolRef = balanceTool;
+
+// Glue GameManager and UI events together
+const uiBridge = new UIBridge(gameManager, ui, graphics.scene);
+gameManager.ui = ui; // circular ref for damage feedback
+
+// Logic modules
+const contactHandler = new ContactHandler(gameManager, ui);
+const indicatorSystem = new IndicatorSystem(graphics.camera, ui);
+
+// Global refs for debugging and tools
 window.gameManagerRef = gameManager;
+window.balanceToolRef = balanceTool;
 
-// Camera wrapper
-const cameraSystem = new CameraSystem(camera);
+// --- Animation Loop ---
+const clock = new THREE.Clock();
 
-// Wire UI <-> Game using UIBridge (encapsulates previous wiring)
-const uiBridge = new UIBridge(gameManager, ui, scene);
+function animate() {
+    requestAnimationFrame(animate);
 
-// Restore global playerRef when UIBridge creates player (UIBridge still sets window.playerRef)
-let player = window.playerRef || null;
+    const delta = clock.getDelta();
+    const time = clock.getElapsedTime();
+    const player = uiBridge.player;
 
-// Input escape handling (preserve previous semantics)
+    if (gameManager.state === 'PLAYING' && player) {
+        // Player Input & Physics
+        const moveDir = inputManager.getMoveDirection();
+        player.setMoveDirection(moveDir.x, moveDir.y);
+        player.updateCharacter(time, delta, gameManager.attackManager, gameManager.spawnManager.enemies, cameraSystem.getAzimuth(), environmentManager);
+        
+        // Global Game Logic
+        gameManager.update(delta, player, time);
+        shadowManager.update(player.root.position);
+        
+        // Collision: Player vs Enemies
+        contactHandler.update(delta, time, player);
+        
+        // View
+        cameraSystem.update(delta, inputManager, player.root.position);
+        
+        // UI Sync
+        ui.updateHealth(player.currentHealth, player.stats.maxHealth);
+        ui.updateKills(gameManager.killCount);
+        ui.updateWave(gameManager.waveNumber); 
+        ui.updateHeads(gameManager.headsCollected);
+        ui.updateLimbs(gameManager.limbsCollected);
+        ui.updateTimer(gameManager.waveTimer);
+        ui.updateStats(player);
+        ui.updateWeapons(player.weapons);
+        
+        // Off-screen visuals
+        indicatorSystem.update(gameManager.limbs);
+        
+    } else {
+        // Paused/Menu state
+        inputManager.consumeDeltas();
+        cameraSystem.update(delta, inputManager, player ? player.root.position : null);
+    }
+
+    // Project and render 2D/3D overlays
+    ui.updateFloatingText(delta, graphics.camera);
+    graphics.render();
+}
+
+// Global Event Listeners
 inputManager.onEscape = () => {
     if (gameManager.state === 'PLAYING') gameManager.pauseGame();
     else if (gameManager.state === 'PAUSED') gameManager.resumeGame();
 };
 
-// Balance tool hotkey (B)
 window.addEventListener('keydown', (e) => {
-    if (e.key.toLowerCase() === 'b' && window.playerRef) {
-        balanceTool.toggle(window.playerRef, gameManager);
+    if (e.key.toLowerCase() === 'b' && uiBridge.player) {
+        balanceTool.toggle(uiBridge.player, gameManager);
     }
 });
 
-// Main loop
-const clock = new (window.THREE ? window.THREE.Clock : (typeof THREE !== 'undefined' ? THREE.Clock : class { constructor(){ this._t=performance.now() } getDelta(){ return 0.016 } getElapsedTime(){ return 0 } }))();
-
-function animate() {
-    requestAnimationFrame(animate);
-
-    const delta = clock.getDelta ? clock.getDelta() : 0.016;
-    const time = clock.getElapsedTime ? clock.getElapsedTime() : performance.now() / 1000;
-
-    // Ensure local player ref stays updated with potential reinitialization
-    player = window.playerRef || player;
-
-    // Update input-driven camera
-    cameraSystem.update(delta, inputManager, player ? player.root.position : null);
-
-    // Update game manager (handles spawn/attack/limbs/particles)
-    gameManager.update(delta, player, time);
-
-    // Update shadow projector based on player if available
-    if (player && shadowManager) {
-        shadowManager.update(player.root.position);
-    } else if (shadowManager) {
-        shadowManager.update(new THREE.Vector3(0, 0, 0));
-    }
-
-    // Update environment (no-op heavy logic inside if not needed)
-    if (environmentManager && player) {
-        environmentManager.update(player.root.position);
-    }
-
-    // UI updates that rely on current game/player state
-    if (ui) {
-        if (player) {
-            ui.updateHealth(player.currentHealth, player.stats.maxHealth);
-            ui.updateStats(player);
-            ui.updateWeapons(player.weapons);
-        }
-        ui.updateKills(gameManager.killCount);
-        ui.updateWave(gameManager.waveNumber);
-        ui.updateHeads(gameManager.headsCollected);
-        ui.updateLimbs(gameManager.limbsCollected);
-        ui.updateTimer(gameManager.waveTimer);
-        ui.updateFloatingText(delta, camera);
-    }
-
-    // Render
-    gfx.render();
-}
-
-window.addEventListener('resize', () => {
-    gfx.onWindowResize?.();
-});
-
-// Start state
+// Kickoff
 gameManager.setState('START_MENU');
 animate();
