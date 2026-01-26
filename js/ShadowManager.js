@@ -202,11 +202,11 @@ export class ShadowManager {
         }
 
         // Reduce lateral expansion so the trailing edge is longer but less wide
-        const lateralScale = 1; // lower than previous 1.2 multiplier
+        const lateralScale = 0.8; // lower than previous 1.2 multiplier
         const wideRadius = headRadius * (1 + dist * lateralScale); 
         
         // Slightly taper the back so it's narrower than the front
-        const backTaper = 0.75;
+        const backTaper = 1;
         const p3 = projCenter.clone().add(perp.clone().multiplyScalar(wideRadius * backTaper));
         const p4 = projCenter.clone().sub(perp.clone().multiplyScalar(wideRadius * backTaper));
 
