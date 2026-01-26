@@ -146,8 +146,15 @@ export class ShadowManager {
 
         const projected = corners.map((c, i) => {
             const p = this.projectPointToGround(c, lightPos);
-            // If it's a bottom corner (0-3), nudge its base projection away from the light source if nudge is set
-            if (i < 4 && shadowBaseNudge > 0) {
+            
+            if (isLimb && shadowBaseNudge > 0) {
+                // For limbs, nudge any point close to the ground (y < 0.3)
+                // This hides the leading edge of the shadow under the 3D model regardless of orientation.
+                const heightFactor = Math.max(0, 1.0 - c.y / 0.3);
+                p.x += toCaster.x * shadowBaseNudge * heightFactor;
+                p.y += toCaster.z * shadowBaseNudge * heightFactor;
+            } else if (i < 4 && shadowBaseNudge > 0) {
+                // Standard index-based nudge for vertical pillars
                 p.x += toCaster.x * shadowBaseNudge;
                 p.y += toCaster.z * shadowBaseNudge;
             }
