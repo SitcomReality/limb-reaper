@@ -194,7 +194,7 @@ export class ShadowManager {
         if (embedDepth > 0) {
             // Push the projected center further away from the footprint along the light-to-head direction
             // increase the push to lengthen the shadow significantly
-            const pushAmount = embedDepth * 3.0; // increased scalar for longer tails
+            const pushAmount = embedDepth * 6.0; // doubled scalar for longer tails
             projCenter.add(toHead.clone().multiplyScalar(pushAmount));
 
             // Increase effective distance used to compute wide radius moderately
@@ -202,7 +202,7 @@ export class ShadowManager {
         }
 
         // Reduce lateral expansion so the trailing edge is longer but less wide
-        const lateralScale = 0.8; // lower than previous 1.2 multiplier
+        const lateralScale = 0.6; // further reduced from 0.8 to keep shadows narrower
         const wideRadius = headRadius * (1 + dist * lateralScale); 
         
         // Slightly taper the back so it's narrower than the front
