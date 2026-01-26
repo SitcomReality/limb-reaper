@@ -23,7 +23,8 @@ export const STAT_DEFINITIONS = [
     { key: 'dotDuration', name: 'DoT Duration', desc: 'Damage over time lasts longer', baseIncr: 0.15 },
     { key: 'vampirism', name: 'Life Leech', desc: 'Heal from damage dealt', baseIncr: 0.005 },
     { key: 'knockback', name: 'Knockback', desc: 'Push enemies further back', baseIncr: 0.1 },
-    { key: 'luck', name: 'Luck', desc: 'Higher chance for rare upgrades', baseIncr: 0.05 }
+    { key: 'luck', name: 'Luck', desc: 'Higher chance for rare upgrades', baseIncr: 0.05 },
+    { key: 'pickupRadius', name: 'Magnetism', desc: 'Pick up limbs from further away', baseIncr: 0.5 }
 ];
 
 export const WEAPON_UPGRADES = {

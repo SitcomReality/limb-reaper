@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { PhysicsLimb } from '../PhysicsLimb.js';
+import { CollisionUtils } from '../utils/CollisionUtils.js';
 
 /**
  * Manages the lifecycle of physics limbs and heads on the field,
@@ -23,7 +24,11 @@ export class LimbHandler {
         this.limbs.push(limb);
     }
 
-    update(delta, playerPos) {
+    update(delta, player) {
+        const playerPos = player.root.position;
+        const playerPickupRadius = player.stats.pickupRadius || 2.0;
+        const playerCircle = { x: playerPos.x, z: playerPos.z, radius: playerPickupRadius };
+
         for (let i = this.limbs.length - 1; i >= 0; i--) {
             const limb = this.limbs[i];
             if (!limb.update(delta, playerPos)) {
@@ -33,12 +38,27 @@ export class LimbHandler {
             }
 
             if (limb.isCollectible && !limb.isCollected && limb.life > 0) {
-                const dx = playerPos.x - limb.mesh.position.x;
-                const dz = playerPos.z - limb.mesh.position.z;
-                const distSq = dx * dx + dz * dz;
-                const pickupRadiusSq = limb.isHead ? 6.25 : 2.25;
+                let isHit = false;
+                
+                if (limb.isHead) {
+                    // Heads are circles in 2D.
+                    const headCircle = { x: limb.mesh.position.x, z: limb.mesh.position.z, radius: 0.5 };
+                    isHit = CollisionUtils.checkCircleCircle(playerCircle, headCircle);
+                } else {
+                    // Limbs are OBBs (Rotated Rectangles) in 2D. 
+                    // Dimensions match the visual footprint of the capsule (~0.3 x 1.0).
+                    const euler = new THREE.Euler().setFromQuaternion(limb.mesh.quaternion, 'YXZ');
+                    const limbOBB = {
+                        x: limb.mesh.position.x,
+                        z: limb.mesh.position.z,
+                        width: 0.3,
+                        length: 1.0,
+                        rotation: euler.y
+                    };
+                    isHit = CollisionUtils.checkCircleOBB(playerCircle, limbOBB);
+                }
 
-                if (distSq < pickupRadiusSq) {
+                if (isHit) {
                     limb.isCollected = true;
                     this.collectLimb(limb);
                     this.gm.particleManager.spawnImpact(playerPos, limb.isHead ? '#ffaa00' : '#ffffff', 5);

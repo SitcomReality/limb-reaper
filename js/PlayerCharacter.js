@@ -37,6 +37,7 @@ export class PlayerCharacter extends Character {
             vampirism: 0,
             knockback: 1.0,
             luck: 1.0,
+            pickupRadius: 2.0,
             ...config.stats
         };
 

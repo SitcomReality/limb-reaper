@@ -226,7 +226,7 @@ export class GameManager {
         });
 
         this.particleManager.update(delta);
-        this.limbHandler.update(delta, playerPos);
+        this.limbHandler.update(delta, player);
     }
 
     getEnemies() {
