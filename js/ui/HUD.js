@@ -37,8 +37,10 @@ export class HUD {
 
         this.headDisplay = document.createElement('div');
         this.headDisplay.className = 'head-display';
+        this.headDisplay = document.createElement('div');
+        this.headDisplay.className = 'head-display';
         this.headDisplay.innerHTML = `<div class="health-label">HEADS</div><div class="wave-display" style="margin:0">0</div>`;
-
+        
         this.limbDisplay = document.createElement('div');
         this.limbDisplay.className = 'limb-display';
         this.limbDisplay.innerHTML = `<div class="health-label">LIMBS</div><div class="wave-display" style="margin:0">0</div>`;

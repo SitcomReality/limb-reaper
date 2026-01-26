@@ -1,82 +1,60 @@
 import * as THREE from 'three';
-import { updateLimbPhysics, checkLimbOverlap } from './limbs/LimbPhysics.js';
-import { createShadowIndicators, updateLimbCollectionVisuals, updateLimbLifeVisuals } from './limbs/LimbVisuals.js';
+import { LimbPhysics } from './limbs/LimbPhysics.js';
+import { LimbVisuals } from './limbs/LimbVisuals.js';
+import { LIFETIME_CONSTANTS } from './limbs/LimbConstants.js';
 
 /**
- * PhysicsLimb manages the physics and visual state of a severed limb or collectible head.
- * Now refactored into modular components for easier maintenance.
+ * Orchestrator for physics limbs.
+ * Composes Physics, Visuals, and Shadow logic.
  */
 export class PhysicsLimb {
     constructor(scene, geometry, material, position, force, options = {}, shadowManager = null) {
         this.scene = scene;
-        this.shadowManager = shadowManager;
         
-        if (typeof options === 'boolean') {
-            this.isCollectible = options;
-            this.limbType = 'basic';
-        } else {
-            this.isCollectible = options.isCollectible || false;
-            this.limbType = options.type || 'basic';
-        }
-
+        // Options Normalization
+        this.type = options.type || 'basic';
+        // "Head" check: explicitly passed or derived from type
+        this.isHead = options.isCollectible || this.type.includes('head'); 
+        this.isCollectible = true; // All limbs are now collectible
+        
+        // Mesh Setup
         this.mesh = new THREE.Mesh(geometry.clone(), material.clone());
         this.mesh.position.copy(position);
         this.mesh.castShadow = true;
         this.scene.add(this.mesh);
 
-        // Optional ground indicators for collectibles
-        if (this.isCollectible) {
-            const color = this.limbType === 'boss_head' ? 0xffaa00 : 0xff3333;
-            const indicators = createShadowIndicators(this, this.scene, color);
-            this.shadowRing = indicators.shadowRing;
-            this.shadowInner = indicators.shadowInner;
+        // Sub-systems
+        this.physics = new LimbPhysics(this.mesh, force);
+        this.visuals = new LimbVisuals(scene, this.mesh, this.type, this.isHead);
+        
+        // Shadow Manager Integration
+        this.shadowManager = shadowManager;
+        this.shadowId = null;
+        if (this.shadowManager) {
+            this.initShadow();
         }
 
-        this.velocity = force.clone();
-        this.rotationVelocity = new THREE.Vector3(
-            Math.random() * 10,
-            Math.random() * 10,
-            Math.random() * 10
-        );
+        // Lifetime Setup
+        this.setupLifetime();
 
-        this.initLife();
-        
+        // Collection State
         this.isCollected = false;
         this.collectProgress = 0;
-
-        // ShadowManager integration
-        this.shadowId = null;
-        this.initShadow();
     }
 
-    initLife() {
-        let baseLife = 5.0;
-        let jitterAmount = 1.0;
-
-        if (this.limbType === 'boss_head') {
-            baseLife = Infinity;
-        } else if (this.limbType === 'head' || (this.isCollectible && this.limbType !== 'limb')) {
-            baseLife = 15.0;
-        } else if (this.limbType === 'limb') {
-            baseLife = 5.0;
-            jitterAmount = 0.5;
-        }
-
-        if (baseLife !== Infinity) {
-            const lifeJitter = (Math.random() - 0.5) * jitterAmount;
-            this.life = Math.max(0.1, baseLife + lifeJitter);
-        } else {
-            this.life = Infinity;
-        }
+    setupLifetime() {
+        let baseLife = LIFETIME_CONSTANTS.LIMB;
+        if (this.isHead) baseLife = LIFETIME_CONSTANTS.HEAD;
+        if (this.type === 'boss_head') baseLife = LIFETIME_CONSTANTS.BOSS_HEAD;
+        
+        const lifeJitter = (Math.random() - 0.5) * 1.0;
+        this.life = Math.max(0.1, baseLife + lifeJitter);
         this.maxLife = this.life;
     }
 
     initShadow() {
-        if (!this.shadowManager) return;
-        const isHead = this.isCollectible || this.limbType.includes('head');
-        
-        if (isHead) {
-            const diameter = (this.limbType === 'boss_head') ? 1.2 : 0.8;
+        if (this.isHead) {
+            const diameter = (this.type === 'boss_head') ? 1.2 : 0.8;
             this.shadowId = this.shadowManager.addShadowCaster({
                 type: 'head',
                 object: this.mesh,
@@ -84,70 +62,87 @@ export class PhysicsLimb {
                 offset: new THREE.Vector3(0, 0, 0)
             });
         } else {
-            const width = 0.3, length = 0.3, height = 0.9;
-            const offset = new THREE.Vector3(0, -0.3, 0);
+            // Limb Shadow
             this.shadowId = this.shadowManager.addShadowCaster({
                 type: 'limb',
                 object: this.mesh,
-                size: new THREE.Vector3(width, height, length),
-                offset: offset
+                size: new THREE.Vector3(0.3, 0.9, 0.3),
+                offset: new THREE.Vector3(0, -0.3, 0)
             });
         }
     }
 
     update(delta, playerPos) {
-        // Update shadow metadata
-        if (this.shadowManager && this.shadowId != null) {
-            const visualScale = this.mesh.scale.x;
-            const isHead = this.isCollectible || this.limbType.includes('head');
-            let size = isHead ? 
-                new THREE.Vector3(((this.limbType === 'boss_head') ? 1.2 : 0.8) * visualScale, 0, 0) : 
-                new THREE.Vector3(0.3 * visualScale, 0.9 * visualScale, 0.3 * visualScale);
-
-            this.shadowManager.updateCasterParams(this.shadowId, {
-                visible: this.life > 0,
-                size: size
-            });
-        }
-
         if (this.isCollected) {
-            updateLimbCollectionVisuals(this, delta, playerPos);
-            return this.collectProgress < 1.0;
+            return this.updateCollection(delta, playerPos);
         }
 
-        if (this.limbType !== 'boss_head') {
+        if (this.type !== 'boss_head') {
             this.life -= delta;
         }
 
-        updateLimbPhysics(this, delta);
-        updateLimbLifeVisuals(this);
-
-        if (!this.isCollectible && this.life < 1.0) {
-            this.mesh.scale.setScalar(Math.max(0.01, this.life));
-        }
+        this.physics.update(delta);
+        this.visuals.update(delta, this.life, this.maxLife);
+        this.updateShadow();
 
         return this.life > 0;
     }
 
-    checkOverlap(playerPos, playerRadius) {
-        return checkLimbOverlap(this, playerPos, playerRadius);
+    updateCollection(delta, playerPos) {
+        this.collectProgress += delta * 5.0;
+        const target = playerPos ? playerPos.clone().add(new THREE.Vector3(0, 1, 0)) : new THREE.Vector3(0, 1, 0);
+        
+        this.mesh.position.lerp(target, this.collectProgress);
+        this.mesh.scale.multiplyScalar(0.95);
+        this.mesh.rotation.y += 20 * delta;
+
+        // Shrink shadow while flying
+        if (this.shadowManager && this.shadowId != null) {
+             const visualScale = this.mesh.scale.x;
+             this.shadowManager.updateShadow(
+                 this.shadowId, 
+                 this.mesh.position, 
+                 0, 
+                 Math.max(0.001, 0.3 * visualScale), 
+                 Math.max(0.001, 0.3 * visualScale), 
+                 true
+             );
+        }
+
+        return this.collectProgress < 1.0;
+    }
+
+    updateShadow() {
+        if (!this.shadowManager || this.shadowId == null) return;
+        
+        // Pass general visibility and scale params to ShadowManager
+        const visualScale = this.mesh.scale.x;
+        let size;
+        
+        if (this.isHead) {
+            const diameter = ((this.type === 'boss_head') ? 1.2 : 0.8) * visualScale;
+            size = new THREE.Vector3(diameter, diameter, diameter);
+        } else {
+            size = new THREE.Vector3(0.3 * visualScale, 0.9 * visualScale, 0.3 * visualScale);
+        }
+
+        this.shadowManager.updateCasterParams(this.shadowId, {
+            visible: this.life > 0,
+            size: size
+        });
     }
 
     dispose() {
         this.scene.remove(this.mesh);
-        if (this.shadowRing) {
-            this.scene.remove(this.shadowRing);
-            this.shadowRing.geometry.dispose();
-            this.shadowRing.material.dispose();
-        }
-        if (this.shadowInner) {
-            this.scene.remove(this.shadowInner);
-            this.shadowInner.geometry.dispose();
-            this.shadowInner.material.dispose();
-        }
+        this.visuals.dispose();
         if (this.shadowManager && this.shadowId != null) {
             this.shadowManager.removeShadowCaster(this.shadowId);
             this.shadowId = null;
         }
+    }
+
+    get isIndicatorVisible() {
+        // Only heads get offscreen indicators
+        return this.isHead && !this.isCollected;
     }
 }

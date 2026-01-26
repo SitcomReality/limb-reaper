@@ -1,100 +1,142 @@
 import * as THREE from 'three';
+import { LIFETIME_CONSTANTS } from './LimbConstants.js';
 
-/**
- * Handles creation and updating of limb-specific visual components 
- * like shadows, rings, and effects.
- */
-export function createShadowIndicators(limb, scene, color) {
-    const ringGeo = new THREE.RingGeometry(0.4, 0.5, 16);
-    ringGeo.rotateX(-Math.PI / 2);
-    const ringMat = new THREE.MeshBasicMaterial({
-        color: color,
-        transparent: true,
-        opacity: 0.6,
-        side: THREE.DoubleSide
-    });
-    const shadowRing = new THREE.Mesh(ringGeo, ringMat);
-    shadowRing.position.y = 0.02;
-    scene.add(shadowRing);
-
-    const innerGeo = new THREE.CircleGeometry(0.4, 16);
-    innerGeo.rotateX(-Math.PI / 2);
-    const innerMat = new THREE.MeshBasicMaterial({
-        color: color,
-        transparent: true,
-        opacity: 0.3,
-        side: THREE.DoubleSide
-    });
-    const shadowInner = new THREE.Mesh(innerGeo, innerMat);
-    shadowInner.position.y = 0.01;
-    scene.add(shadowInner);
-
-    return { shadowRing, shadowInner };
-}
-
-export function updateLimbCollectionVisuals(limb, delta, playerPos) {
-    limb.collectProgress += delta * 5.0;
-    const target = playerPos ? playerPos.clone().add(new THREE.Vector3(0, 1, 0)) : new THREE.Vector3(0, 1, 0);
-    limb.mesh.position.lerp(target, limb.collectProgress);
-    limb.mesh.scale.multiplyScalar(0.95);
-    limb.mesh.rotation.y += 20 * delta;
-
-    if (limb.shadowManager && limb.shadowId != null) {
-        limb.shadowManager.updateCasterParams(limb.shadowId, { visible: true });
-    }
-}
-
-export function updateLimbLifeVisuals(limb) {
-    if (!limb.isCollectible) return;
-
-    if (limb.shadowRing) {
-        limb.shadowRing.position.x = limb.mesh.position.x;
-        limb.shadowRing.position.z = limb.mesh.position.z;
-
-        // Orient and scale elliptical highlight to match limb footprint
-        const upVector = new THREE.Vector3(0, 1, 0).applyQuaternion(limb.mesh.quaternion);
-        const horizontalProj = new THREE.Vector2(upVector.x, upVector.z);
-        const horizontalLen = horizontalProj.length();
+export class LimbVisuals {
+    constructor(scene, mesh, type, isHead) {
+        this.scene = scene;
+        this.mesh = mesh;
+        this.type = type;
+        this.isHead = isHead;
         
-        if (horizontalLen > 0.1) {
-            const angle = Math.atan2(horizontalProj.x, horizontalProj.y);
-            limb.shadowRing.rotation.y = angle;
-            if (limb.shadowInner) limb.shadowInner.rotation.y = angle;
+        this.highlight = null;
+        this.createHighlight();
+    }
+
+    createHighlight() {
+        if (this.isHead) {
+            // Original Head Highlight (Circle)
+            const color = this.type === 'boss_head' ? 0xffaa00 : 0xff3333;
+            const ringGeo = new THREE.RingGeometry(0.4, 0.5, 16);
+            ringGeo.rotateX(-Math.PI / 2);
+            const ringMat = new THREE.MeshBasicMaterial({
+                color: color,
+                transparent: true,
+                opacity: 0.6,
+                side: THREE.DoubleSide
+            });
+            this.highlight = new THREE.Mesh(ringGeo, ringMat);
             
-            // Stretch based on horizontal projection. 
-            // Capsule total length is ~0.9. Base ring radius is 0.5.
-            const stretch = 1.0 + horizontalLen * 0.85; 
-            limb.shadowRing.scale.set(1, 1, stretch);
+            // Inner fill
+            const innerGeo = new THREE.CircleGeometry(0.4, 16);
+            innerGeo.rotateX(-Math.PI / 2);
+            const innerMat = new THREE.MeshBasicMaterial({
+                color: color,
+                transparent: true,
+                opacity: 0.3,
+                side: THREE.DoubleSide
+            });
+            this.highlightFill = new THREE.Mesh(innerGeo, innerMat);
+            this.scene.add(this.highlightFill);
         } else {
-            limb.shadowRing.rotation.y = 0;
-            limb.shadowRing.scale.set(1, 1, 1);
+            // Limb Highlight (Ellipse) - Less prominent
+            // Limbs are roughly 0.3 x 1.0 units (capsule). 
+            // We want an ellipse that surrounds this footprint.
+            
+            const shape = new THREE.Shape();
+            // Create ellipse path
+            shape.absellipse(0, 0, 0.3, 0.7, 0, Math.PI * 2, false, 0);
+            
+            // Create a line geometry for the ring
+            const points = shape.getPoints(24);
+            const geometry = new THREE.BufferGeometry().setFromPoints(points);
+            geometry.rotateX(Math.PI / 2); // Lay flat
+            
+            const material = new THREE.LineBasicMaterial({ 
+                color: 0xffffff, 
+                transparent: true, 
+                opacity: 0.3 
+            });
+            
+            this.highlight = new THREE.LineLoop(geometry, material);
+            
+            // No fill for limbs to keep them subtle
+            this.highlightFill = null;
+        }
+
+        if (this.highlight) {
+            this.highlight.position.y = 0.02;
+            this.scene.add(this.highlight);
         }
     }
-    if (limb.shadowInner) {
-        limb.shadowInner.position.x = limb.mesh.position.x;
-        limb.shadowInner.position.z = limb.mesh.position.z;
+
+    update(delta, remainingLife, maxLife) {
+        if (!this.highlight) return;
+
+        // Sync position
+        this.highlight.position.x = this.mesh.position.x;
+        this.highlight.position.z = this.mesh.position.z;
+        if (this.highlightFill) {
+            this.highlightFill.position.copy(this.highlight.position);
+            this.highlightFill.position.y = 0.01;
+        }
+
+        // Sync rotation for limbs (ellipses need to match limb orientation)
+        if (!this.isHead) {
+            // We need to extract the Y-rotation (yaw) of the limb mesh
+            // This is approximate but good enough for a ground projection
+            const euler = new THREE.Euler().setFromQuaternion(this.mesh.quaternion, 'YXZ');
+            this.highlight.rotation.y = euler.y;
+        }
+
+        // Pulse animation for expiring items
+        // Limbs: only last 1 second pulse
+        // Heads: last 5 seconds pulse (legacy behavior) or adjust?
+        // Prompt said: "Use same... animation... but only show this expiry animation for 1s"
         
-        const lifeScale = Math.max(0, limb.life / limb.maxLife);
-        if (limb.shadowRing) {
-            limb.shadowInner.rotation.y = limb.shadowRing.rotation.y;
-            limb.shadowInner.scale.copy(limb.shadowRing.scale).multiplyScalar(lifeScale);
+        const expiryThreshold = this.isHead ? 5.0 : LIFETIME_CONSTANTS.EXPIRY_WARNING;
+        
+        if (remainingLife < expiryThreshold && this.type !== 'boss_head') {
+            const urgency = 1.0 - (remainingLife / expiryThreshold);
+            const blinkSpeed = 10 + urgency * 20;
+            
+            const pulse = (Math.sin(Date.now() * 0.001 * blinkSpeed) * 0.5 + 0.5);
+            
+            // Opacity Blink
+            if (this.highlight.material) {
+                this.highlight.material.opacity = (this.isHead ? 0.8 : 0.3) * pulse;
+            }
+            if (this.highlightFill && this.highlightFill.material) {
+                this.highlightFill.material.opacity = 0.4 * pulse;
+            }
+            
+            // Size Pulse (Mesh itself)
+            const scalePulse = 1.0 + Math.sin(Date.now() * 0.001 * blinkSpeed) * 0.15;
+            this.mesh.scale.setScalar(scalePulse * Math.min(1.0, remainingLife * 2));
         } else {
-            limb.shadowInner.scale.setScalar(lifeScale);
+             // Reset scales if needed, though usually stable
+             if (remainingLife < 1.0 && !this.isHead) {
+                 // Shrink out for limbs
+                 this.mesh.scale.setScalar(Math.max(0.01, remainingLife));
+             }
+        }
+        
+        // Heads have a "timer" visual on the fill
+        if (this.isHead && this.highlightFill) {
+            const lifePercent = Math.max(0, remainingLife / maxLife);
+            this.highlightFill.scale.setScalar(lifePercent);
         }
     }
 
-    const isHead = (limb.limbType === 'head' || limb.limbType === 'boss_head');
-    const blinkThreshold = isHead ? 5.0 : 1.0;
-
-    if (limb.limbType !== 'boss_head' && limb.life < blinkThreshold) {
-        const blinkSpeed = limb.life < (blinkThreshold * 0.4) ? 25 : 12;
-        const opacity = (Math.sin(Date.now() * 0.001 * blinkSpeed) * 0.4 + 0.6);
-
-        if (limb.shadowRing) limb.shadowRing.material.opacity = 0.8 * opacity;
-        if (limb.shadowInner) limb.shadowInner.material.opacity = 0.4 * opacity;
-
-        const pulse = 1.0 + Math.sin(Date.now() * 0.001 * blinkSpeed) * 0.15;
-        const scaleFade = isHead ? Math.min(1.0, limb.life * 2) : Math.min(1.0, limb.life * 4);
-        limb.mesh.scale.setScalar(pulse * scaleFade);
+    dispose() {
+        if (this.highlight) {
+            this.scene.remove(this.highlight);
+            if (this.highlight.geometry) this.highlight.geometry.dispose();
+            if (this.highlight.material) this.highlight.material.dispose();
+        }
+        if (this.highlightFill) {
+            this.scene.remove(this.highlightFill);
+            if (this.highlightFill.geometry) this.highlightFill.geometry.dispose();
+            if (this.highlightFill.material) this.highlightFill.material.dispose();
+        }
     }
 }
