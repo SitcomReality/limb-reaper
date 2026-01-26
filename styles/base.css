@@ -1,4 +1,6 @@
 /* base.css — resets, canvas and general layout */
+@import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Luckiest+Guy&display=swap');
+
 * {
   margin: 0;
   padding: 0;
@@ -13,9 +15,32 @@ html, body {
 body {
   margin: 0;
   overflow: hidden;
-  background-color: #000;
-  font-family: 'Noto Sans', sans-serif;
+  background: #1A1A1A;
+  font-family: 'Fredoka One', 'Luckiest Guy', sans-serif;
   touch-action: none;
+  position: relative;
+}
+
+/* Add subtle grunge texture overlay */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-image: 
+    radial-gradient(circle at 20% 30%, rgba(255, 136, 0, 0.03) 0%, transparent 50%),
+    radial-gradient(circle at 80% 70%, rgba(51, 221, 34, 0.03) 0%, transparent 50%),
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(255, 255, 255, 0.01) 2px,
+      rgba(255, 255, 255, 0.01) 4px
+    );
+  pointer-events: none;
+  z-index: 1;
 }
 
 /* Canvas behavior */
@@ -32,7 +57,7 @@ canvas {
   width: 100%;
   height: 100%;
   pointer-events: none;
-  font-family: 'Noto Sans', sans-serif;
+  font-family: 'Fredoka One', sans-serif;
   z-index: 10;
 }
 
