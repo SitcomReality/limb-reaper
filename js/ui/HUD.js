@@ -10,10 +10,26 @@ export class HUD {
         const healthContainer = document.createElement('div');
         healthContainer.className = 'health-container';
         
+        // Top row: label and numeric health readout
+        const healthTop = document.createElement('div');
+        healthTop.style.display = 'flex';
+        healthTop.style.justifyContent = 'space-between';
+        healthTop.style.alignItems = 'baseline';
+
         const healthLabel = document.createElement('div');
         healthLabel.textContent = 'HEALTH';
         healthLabel.className = 'health-label';
         
+        this.healthText = document.createElement('div');
+        this.healthText.className = 'health-text';
+        this.healthText.style.fontSize = '0.9em';
+        this.healthText.style.fontWeight = '700';
+        this.healthText.style.marginLeft = '8px';
+        this.healthText.textContent = '0 / 0';
+        
+        healthTop.appendChild(healthLabel);
+        healthTop.appendChild(this.healthText);
+
         const healthBarBg = document.createElement('div');
         healthBarBg.className = 'health-bar-bg';
         
@@ -21,7 +37,7 @@ export class HUD {
         this.healthBar.className = 'health-bar';
         
         healthBarBg.appendChild(this.healthBar);
-        healthContainer.appendChild(healthLabel);
+        healthContainer.appendChild(healthTop);
         healthContainer.appendChild(healthBarBg);
 
         this.waveDisplay = document.createElement('div');
@@ -176,11 +192,17 @@ export class HUD {
     }
 
     updateHealth(current, max) {
-        const percent = (current / max) * 100;
+        const percent = (max > 0) ? (current / max) * 100 : 0;
         this.healthBar.style.width = `${percent}%`;
         if (percent > 60) this.healthBar.style.background = '#4CAF50';
         else if (percent > 30) this.healthBar.style.background = '#FFA500';
         else this.healthBar.style.background = '#ff4444';
+
+        if (this.healthText) {
+            const cur = Math.max(0, Math.floor(current));
+            const ma = Math.max(1, Math.floor(max));
+            this.healthText.textContent = `${cur} / ${ma}`;
+        }
     }
 
     updateWave(wave) {
