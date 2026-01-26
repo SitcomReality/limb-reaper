@@ -177,9 +177,9 @@ export class ShadowManager {
         
         const perp = new THREE.Vector3(-toHead.z, 0, toHead.x).normalize();
 
-        // Thin edge: located at the ground position under the head
-        const p1 = groundPos.clone().add(perp.clone().multiplyScalar(headRadius));
-        const p2 = groundPos.clone().sub(perp.clone().multiplyScalar(headRadius));
+        // Thin edge: located at the ground position under the head (keep this tight)
+        const p1 = groundPos.clone().add(perp.clone().multiplyScalar(headRadius * 0.9));
+        const p2 = groundPos.clone().sub(perp.clone().multiplyScalar(headRadius * 0.9));
 
         // Wide edge: Projection of the head's center from the light source onto the ground
         const projection = this.projectPointToGround(worldPos, lightPos);
@@ -193,17 +193,22 @@ export class ShadowManager {
         const embedDepth = Math.max(0, 0.2 - worldPos.y); // positive when head is <= ~0.2 above ground
         if (embedDepth > 0) {
             // Push the projected center further away from the footprint along the light-to-head direction
-            const pushAmount = embedDepth * 1.5; // tunable scalar
+            // increase the push to lengthen the shadow significantly
+            const pushAmount = embedDepth * 3.0; // increased scalar for longer tails
             projCenter.add(toHead.clone().multiplyScalar(pushAmount));
 
-            // Increase effective distance used to compute wide radius
-            dist *= (1 + embedDepth * 8.0);
+            // Increase effective distance used to compute wide radius moderately
+            dist *= (1 + embedDepth * 4.0);
         }
 
-        const wideRadius = headRadius * (1 + dist * 1.2); 
+        // Reduce lateral expansion so the trailing edge is longer but less wide
+        const lateralScale = 0.6; // lower than previous 1.2 multiplier
+        const wideRadius = headRadius * (1 + dist * lateralScale); 
         
-        const p3 = projCenter.clone().add(perp.clone().multiplyScalar(wideRadius));
-        const p4 = projCenter.clone().sub(perp.clone().multiplyScalar(wideRadius));
+        // Slightly taper the back so it's narrower than the front
+        const backTaper = 0.75;
+        const p3 = projCenter.clone().add(perp.clone().multiplyScalar(wideRadius * backTaper));
+        const p4 = projCenter.clone().sub(perp.clone().multiplyScalar(wideRadius * backTaper));
 
         const hull = [
             new THREE.Vector2(p1.x, p1.z),
