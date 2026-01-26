@@ -314,3 +314,25 @@
      3px  3px 0 #0A0A0A,
     0 0 15px rgba(51, 221, 34, 0.8);
 }
+
+/* Pickup floating text: smaller, subtle, distinct classes for head vs limb */
+.floating-text.pickup-head {
+  color: #FFF200;
+  font-size: 0.95em;
+  text-shadow:
+    -2px -2px 0 #0A0A0A,
+     2px -2px 0 #0A0A0A,
+    -2px  2px 0 #0A0A0A,
+     2px  2px 0 #0A0A0A;
+}
+
+.floating-text.pickup-limb {
+  color: #F5F5F5;
+  font-size: 0.9em;
+  opacity: 0.95;
+  text-shadow:
+    -2px -2px 0 #0A0A0A,
+     2px -2px 0 #0A0A0A,
+    -2px  2px 0 #0A0A0A,
+     2px  2px 0 #0A0A0A;
+}

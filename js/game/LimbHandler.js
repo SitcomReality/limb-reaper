@@ -68,17 +68,41 @@ export class LimbHandler {
     }
 
     collectLimb(limb) {
+        const pickPos = limb.mesh ? limb.mesh.position.clone().add(new THREE.Vector3(0, 0.8, 0)) : new THREE.Vector3(0, 1, 0);
+
         if (limb.type === 'boss_head') {
             this.gm.headsCollected += 10;
-            this.gm.audioManager.playSound('hit', 0.1); 
+            this.gm.audioManager.playSound('hit', 0.1);
+            // show pickup text
+            if (this.gm.ui && this.gm.ui.floatingText) {
+                this.gm.ui.floatingText.spawn('+head', pickPos, {
+                    className: 'pickup-head',
+                    duration: 1.0,
+                    size: '0.95em'
+                });
+            }
             this.gm.waitingForNextWave = true;
             this.gm.upgradeHandler.triggerShop();
         } else if (limb.isHead) {
             this.gm.headsCollected++;
             this.gm.audioManager.playSound('hit', 2.0);
+            if (this.gm.ui && this.gm.ui.floatingText) {
+                this.gm.ui.floatingText.spawn('+head', pickPos, {
+                    className: 'pickup-head',
+                    duration: 0.9,
+                    size: '0.95em'
+                });
+            }
         } else {
             this.gm.limbsCollected++;
             this.gm.audioManager.playSound('hit', 2.5);
+            if (this.gm.ui && this.gm.ui.floatingText) {
+                this.gm.ui.floatingText.spawn('+limb', pickPos, {
+                    className: 'pickup-limb',
+                    duration: 0.9,
+                    size: '0.9em'
+                });
+            }
         }
     }
 
