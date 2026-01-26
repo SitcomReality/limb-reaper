@@ -247,15 +247,16 @@ function animate() {
                 // Dodge Check
                 const dodgeChance = player.stats.dodge || 0;
                 if (Math.random() >= dodgeChance) {
-                    if (player.takeDamage(dmg)) {
+                    const prevPlayerHP = player.currentHealth;
+                    const died = player.takeDamage(dmg);
+                    const intLost = Math.floor(prevPlayerHP) - Math.floor(player.currentHealth);
+                    if (intLost > 0 && (!player._lastDamageTextTime || time - player._lastDamageTextTime > 0.5)) {
+                        ui.showDamage(intLost, player.root.position.clone().add(new THREE.Vector3(0, 2, 0)), true);
+                        player._lastDamageTextTime = time;
+                    }
+                    if (died) {
                         gameManager.gameOver();
                     }
-                }
-                
-                // Show player damage occasionally (as it's per-frame/DoT-style collision)
-                if (!player._lastDamageTextTime || time - player._lastDamageTextTime > 0.5) {
-                    ui.showDamage(enemy.stats.damage, player.root.position.clone().add(new THREE.Vector3(0, 2, 0)), true);
-                    player._lastDamageTextTime = time;
                 }
             }
         });

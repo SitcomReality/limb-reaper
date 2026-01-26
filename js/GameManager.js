@@ -261,9 +261,11 @@ export class GameManager {
             if (enemy.state === 'ACTIVE') {
                 const dotDamage = enemy.updateDoTs(delta);
                 if (dotDamage > 0) {
+                    const prevEnemyHP = enemy.currentHealth;
                     const result = enemy.takeDamage(dotDamage);
-                    if (this.ui) {
-                        this.ui.showDamage(dotDamage, enemy.root.position.clone().add(new THREE.Vector3(0, 2.5, 0)), false, false);
+                    const intLost = Math.floor(prevEnemyHP) - Math.floor(enemy.currentHealth);
+                    if (this.ui && intLost > 0) {
+                        this.ui.showDamage(intLost, enemy.root.position.clone().add(new THREE.Vector3(0, 2.5, 0)), false, false);
                     }
                     if (result.isDead) this.onEnemyKilled(enemy);
                 }
@@ -365,11 +367,17 @@ export class GameManager {
             }
             
             // Apply Damage
+            // Capture integer delta to display only actual integer HP changes
+            const prevEnemyHP = enemy.currentHealth;
             const result = enemy.takeDamage(damage);
             enemy.triggerHitEffect();
 
-            // Feedback
-            if (this.ui) this.ui.showDamage(damage, enemy.root.position.clone().add(new THREE.Vector3(0, 2, 0)), false, isCrit);
+            // Compute integer health lost (so tiny fractional ticks that don't change integer HP aren't shown)
+            const intLost = Math.floor(prevEnemyHP) - Math.floor(enemy.currentHealth);
+            if (this.ui && intLost > 0) {
+                this.ui.showDamage(intLost, enemy.root.position.clone().add(new THREE.Vector3(0, 2, 0)), false, isCrit);
+            }
+
             this.particleManager.spawnBlood(attack.position, 3);
             
             if (result.severed) {
@@ -380,11 +388,15 @@ export class GameManager {
                 this.onEnemyKilled(enemy);
             }
             
-            // Lifesteal
+            // Lifesteal: compute actual integer healed shown to player only if whole-integer HP increased
             if (pStats.vampirism > 0) {
-                const healed = damage * pStats.vampirism;
-                player.heal(healed);
-                if (this.ui) this.ui.showHealing(healed, enemy.root.position.clone().add(new THREE.Vector3(0, 2.8, 0)));
+                const healRequested = damage * pStats.vampirism;
+                const prevPlayerHP = player.currentHealth;
+                player.heal(healRequested);
+                const intHealed = Math.floor(player.currentHealth) - Math.floor(prevPlayerHP);
+                if (this.ui && intHealed > 0) {
+                    this.ui.showHealing(intHealed, enemy.root.position.clone().add(new THREE.Vector3(0, 2.8, 0)));
+                }
             }
 
             // Knockback
@@ -426,9 +438,11 @@ export class GameManager {
             if (distSq <= radiusSq) {
                 // Apply Instant AoE Damage
                 if (damage > 0) {
+                    const prevEnemyHP = enemy.currentHealth;
                     const result = enemy.takeDamage(damage);
-                    if (this.ui) {
-                        this.ui.showDamage(damage, enemy.root.position.clone().add(new THREE.Vector3(0, 2.2, 0)), false, false);
+                    const intLost = Math.floor(prevEnemyHP) - Math.floor(enemy.currentHealth);
+                    if (this.ui && intLost > 0) {
+                        this.ui.showDamage(intLost, enemy.root.position.clone().add(new THREE.Vector3(0, 2.2, 0)), false, false);
                     }
                     if (result.isDead) this.onEnemyKilled(enemy);
                 }

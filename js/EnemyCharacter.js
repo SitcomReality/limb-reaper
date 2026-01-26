@@ -314,8 +314,10 @@ export class EnemyCharacter extends Character {
     }
 
     takeDamage(amount) {
+        const prev = this.currentHealth;
         this.currentHealth = Math.max(0, this.currentHealth - amount);
-        
+        const applied = prev - this.currentHealth;
+
         // Visual feedback
         this.root.position.y += 0.1;
 
@@ -330,9 +332,9 @@ export class EnemyCharacter extends Character {
         
         if (this.currentHealth <= 0) {
             this.state = 'DYING';
-            return { isDead: true, severed: severed };
+            return { isDead: true, severed: severed, appliedDamage: applied };
         }
-        return { isDead: false, severed: severed };
+        return { isDead: false, severed: severed, appliedDamage: applied };
     }
 
     updateEnemy(time, delta, playerPos, shadowManager, environmentManager = null) {
