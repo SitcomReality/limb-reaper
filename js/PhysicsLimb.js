@@ -1,35 +1,13 @@
 import * as THREE from 'three';
-import {
-    TOPPLE_BASE_SETTLE_STRENGTH,
-    TOPPLE_EASE_FACTOR_MULT,
-    TOPPLE_UPRIGHT_IMPULSE_SCALE,
-    TOPPLE_UPRIGHT_IMPULSE_MULT,
-    TOPPLE_NEARLY_STILL_LIN_SQ,
-    TOPPLE_NEARLY_STILL_ANG_SQ,
-    TOPPLE_DAMPING_BASE,
-    TOPPLE_DAMPING_NORMALIZED_MULT,
-    LIMB_RADIUS,
-    CAPSULE_CYLINDER_LEN,
-    CAPSULE_HALF_LEN,
-    GROUND_Y,
-    GRAVITY,
-    FRICTION_STRENGTH,
-    UP_LOCAL
-} from './physics/PhysicsLimbConstants.js';
-import {
-    initLimbShadow,
-    updateLimbShadowSize,
-    removeLimbShadow
-} from './physics/PhysicsLimbShadowUtils.js';
+import * as Constants from './limbs/LimbConstants.js';
+import { checkLimbOverlap } from './limbs/LimbCollision.js';
 
 /**
- * PhysicsLimb now delegates constants and shadow handling to helper modules,
- * but preserves its public API and behavior (including distinct head vs limb shadows).
+ * PhysicsLimb handles a single severed part's physics, visuals, and collection.
  */
 export class PhysicsLimb {
     constructor(scene, geometry, material, position, force, options = {}, shadowManager = null) {
         this.scene = scene;
-
         // Support old signature or new options object
         if (typeof options === 'boolean') {
             this.isCollectible = options;
@@ -42,10 +20,34 @@ export class PhysicsLimb {
         this.mesh = new THREE.Mesh(geometry.clone(), material.clone());
         this.mesh.position.copy(position);
         this.mesh.castShadow = true;
-        this.scene.add(this.mesh);
 
-        // Optional simple ground indicators (unchanged)
-        this._initPickupVisuals();
+        // Optional simple ground indicators remain (for UI clarity)
+        if (this.isCollectible) {
+            const color = this.limbType === 'boss_head' ? 0xffaa00 : 0xff3333;
+            const ringGeo = new THREE.RingGeometry(0.4, 0.5, 16);
+            ringGeo.rotateX(-Math.PI / 2);
+            const ringMat = new THREE.MeshBasicMaterial({
+                color: color,
+                transparent: true,
+                opacity: 0.6,
+                side: THREE.DoubleSide
+            });
+            this.shadowRing = new THREE.Mesh(ringGeo, ringMat);
+            this.shadowRing.position.y = 0.02; // Just above ground
+            this.scene.add(this.shadowRing);
+
+            const innerGeo = new THREE.CircleGeometry(0.4, 16);
+            innerGeo.rotateX(-Math.PI / 2);
+            const innerMat = new THREE.MeshBasicMaterial({
+                color: color,
+                transparent: true,
+                opacity: 0.3,
+                side: THREE.DoubleSide
+            });
+            this.shadowInner = new THREE.Mesh(innerGeo, innerMat);
+            this.shadowInner.position.y = 0.01;
+            this.scene.add(this.shadowInner);
+        }
 
         this.velocity = force.clone();
         this.rotationVelocity = new THREE.Vector3(
@@ -54,62 +56,26 @@ export class PhysicsLimb {
             Math.random() * 10
         );
 
+        // Topple accumulator: we removed the artificial delay and will bias
+        // limbs to fall to their sideways pose immediately with easing.
         this.toppleAccum = 0;
 
-        this._initLifetime();
-
-        this.isCollected = false;
-        this.collectProgress = 0;
-
-        // ShadowManager integration (delegated to helper)
-        this.shadowManager = shadowManager || null;
-        this.shadowId = initLimbShadow(this.shadowManager, this.mesh, this.limbType, this.isCollectible);
-    }
-
-    // --- Initialization helpers ---
-
-    _initPickupVisuals() {
-        if (!this.isCollectible) return;
-
-        const color = this.limbType === 'boss_head' ? 0xffaa00 : 0xff3333;
-        const ringGeo = new THREE.RingGeometry(0.4, 0.5, 16);
-        ringGeo.rotateX(-Math.PI / 2);
-        const ringMat = new THREE.MeshBasicMaterial({
-            color: color,
-            transparent: true,
-            opacity: 0.6,
-            side: THREE.DoubleSide
-        });
-        this.shadowRing = new THREE.Mesh(ringGeo, ringMat);
-        this.shadowRing.position.y = 0.02;
-        this.scene.add(this.shadowRing);
-
-        const innerGeo = new THREE.CircleGeometry(0.4, 16);
-        innerGeo.rotateX(-Math.PI / 2);
-        const innerMat = new THREE.MeshBasicMaterial({
-            color: color,
-            transparent: true,
-            opacity: 0.3,
-            side: THREE.DoubleSide
-        });
-        this.shadowInner = new THREE.Mesh(innerGeo, innerMat);
-        this.shadowInner.position.y = 0.01;
-        this.scene.add(this.shadowInner);
-    }
-
-    _initLifetime() {
+        // Base lifetime config
         let baseLife = 5.0;
         let jitterAmount = 1.0;
 
         if (this.limbType === 'boss_head') {
             baseLife = Infinity;
         } else if (this.limbType === 'head' || (this.isCollectible && this.limbType !== 'limb')) {
-            baseLife = 15.0; // Heads last 15s
+            // Heads last 15s
+            baseLife = 15.0;
         } else if (this.limbType === 'limb') {
-            baseLife = 5.0;  // Collectible limbs last 5s
+            // Collectible limbs last 5s
+            baseLife = 5.0;
             jitterAmount = 0.5;
         } else {
-            baseLife = 5.0;  // Debris
+            // Debris
+            baseLife = 5.0;
         }
 
         if (baseLife !== Infinity) {
@@ -118,35 +84,117 @@ export class PhysicsLimb {
         } else {
             this.life = Infinity;
         }
-
+        
         this.maxLife = this.life;
+        this.isCollected = false;
+        this.collectProgress = 0;
+        this.scene.add(this.mesh);
+
+        // ShadowManager integration
+        this.shadowManager = shadowManager || null;
+        this.shadowId = null;
+        if (this.shadowManager) {
+            const isHead = this.isCollectible || this.limbType.includes('head');
+            
+            if (isHead) {
+                // Heads use the new 'head' shadow convention (trapezoid)
+                const diameter = (this.limbType === 'boss_head') ? 1.2 : 0.8;
+                this.shadowId = this.shadowManager.addShadowCaster({
+                    type: 'head',
+                    object: this.mesh,
+                    size: new THREE.Vector3(diameter, diameter, diameter),
+                    offset: new THREE.Vector3(0, 0, 0)
+                });
+            } else {
+                // Standard limbs use the limb projection convention
+                const width = 0.3, length = 0.3, height = 0.9;
+                const offset = new THREE.Vector3(0, -0.3, 0);
+                this.shadowId = this.shadowManager.addShadowCaster({
+                    type: 'limb',
+                    object: this.mesh,
+                    size: new THREE.Vector3(width, height, length),
+                    offset: offset
+                });
+            }
+        }
     }
 
-    // --- Public update ---
-
     update(delta, playerPos) {
-        // Maintain limb/head shadow size/visibility while on ground/falling
-        updateLimbShadowSize(this.shadowManager, this.shadowId, this.mesh, this.limbType, this.life);
+        this.updateShadowState();
 
         if (this.isCollected) {
-            return this._updateCollected(delta, playerPos);
+            // "Juicy" Collection: Fly to player
+            this.collectProgress += delta * 5.0;
+            const target = playerPos ? playerPos.clone().add(new THREE.Vector3(0, 1, 0)) : new THREE.Vector3(0, 1, 0);
+            this.mesh.position.lerp(target, this.collectProgress);
+            this.mesh.scale.multiplyScalar(0.95);
+
+            // Speed up the rotation as it gets collected
+            this.mesh.rotation.y += 20 * delta;
+
+            // Ensure shadow remains visible under collection until fully collected
+            if (this.shadowManager && this.shadowId != null) {
+                const baseWidth = 0.4;
+                const baseLength = 1.0; // shrink while flying in
+                const dx = this.mesh.position.x - (playerPos ? playerPos.x : 0);
+                const dz = this.mesh.position.z - (playerPos ? playerPos.z : 0);
+                const angleAway = Math.atan2(dx, dz) + Math.PI;
+
+                // Use mesh scale to shrink shadow as it flies in; also clamp to small positive value
+                const visualScale = (this.mesh && this.mesh.scale) ? this.mesh.scale.x : 1.0;
+                const finalWidth = Math.max(0.001, baseWidth * visualScale);
+                const finalLength = Math.max(0.001, baseLength * visualScale);
+
+                this.shadowManager.updateShadow(this.shadowId, this.mesh.position, angleAway, finalWidth, finalLength, true);
+            }
+
+            return this.collectProgress < 1.0;
         }
 
-        // Lifetime tick for everything except boss heads
+        // Decrease lifetime for normal limbs and non-boss heads
         if (this.limbType !== 'boss_head') {
             this.life -= delta;
         }
+        const lifeRatio = this.life / this.maxLife;
 
-        // Update ground pickup visuals (ring/circle, blinking, scaling)
-        this._updatePickupVisuals();
+        // Expiration visual feedback for heads (legacy ring visuals)
+        if (this.isCollectible) {
+            if (this.shadowRing) {
+                this.shadowRing.position.x = this.mesh.position.x;
+                this.shadowRing.position.z = this.mesh.position.z;
+            }
+            if (this.shadowInner) {
+                this.shadowInner.position.x = this.mesh.position.x;
+                this.shadowInner.position.z = this.mesh.position.z;
+            }
 
-        // Physics integration (position + rotation + ground interaction)
-        this._integratePhysics(delta);
+            // Lifetime indicators: inner circle shrinks, outer ring stays
+            const lifePercent = Math.max(0, this.life / this.maxLife);
+            if (this.shadowInner) this.shadowInner.scale.setScalar(lifePercent);
 
-        // Topple / settling behavior
-        this._applyTopple(delta);
+            // Blink when low on time (but boss heads never blink or expire)
+            // Heads blink at 5s, Limbs blink at 1s
+            const isHead = (this.limbType === 'head' || this.limbType === 'boss_head');
+            const blinkThreshold = isHead ? 5.0 : 1.0;
 
-        // Fade out non-collectible debris near the end of life
+            if (this.limbType !== 'boss_head' && this.life < blinkThreshold) {
+                const blinkSpeed = this.life < (blinkThreshold * 0.4) ? 25 : 12;
+                const opacity = (Math.sin(Date.now() * 0.001 * blinkSpeed) * 0.4 + 0.6);
+
+                if (this.shadowRing) this.shadowRing.material.opacity = 0.8 * opacity;
+                if (this.shadowInner) this.shadowInner.material.opacity = 0.4 * opacity;
+
+                // Mesh pulses
+                const pulse = 1.0 + Math.sin(Date.now() * 0.001 * blinkSpeed) * 0.15;
+                
+                // For limbs, we want a more dramatic "popping out" feeling in the last second
+                const scaleFade = isHead ? Math.min(1.0, this.life * 2) : Math.min(1.0, this.life * 4);
+                this.mesh.scale.setScalar(pulse * scaleFade);
+            }
+        }
+
+        this.updatePhysics(delta);
+
         if (!this.isCollectible && this.life < 1.0) {
             this.mesh.scale.setScalar(Math.max(0.01, this.life));
         }
@@ -154,226 +202,118 @@ export class PhysicsLimb {
         return this.life > 0;
     }
 
-    // --- Collected behavior ---
+    updateShadowState() {
+        if (!this.shadowManager || this.shadowId === null) return;
 
-    _updateCollected(delta, playerPos) {
-        this.collectProgress += delta * 5.0;
-        const target = playerPos
-            ? playerPos.clone().add(new THREE.Vector3(0, 1, 0))
-            : new THREE.Vector3(0, 1, 0);
-
-        this.mesh.position.lerp(target, this.collectProgress);
-        this.mesh.scale.multiplyScalar(0.95);
-        this.mesh.rotation.y += 20 * delta;
-
-        // Keep shadow under flying collectible, shrinking over time
-        if (this.shadowManager && this.shadowId != null) {
-            const baseWidth = 0.4;
-            const baseLength = 1.0;
-            const dx = this.mesh.position.x - (playerPos ? playerPos.x : 0);
-            const dz = this.mesh.position.z - (playerPos ? playerPos.z : 0);
-            const angleAway = Math.atan2(dx, dz) + Math.PI;
-
-            const visualScale = this.mesh.scale ? this.mesh.scale.x : 1.0;
-            const finalWidth = Math.max(0.001, baseWidth * visualScale);
-            const finalLength = Math.max(0.001, baseLength * visualScale);
-
-            this.shadowManager.updateShadow(
-                this.shadowId,
-                this.mesh.position,
-                angleAway,
-                finalWidth,
-                finalLength,
-                true
+        const visualScale = (this.mesh && this.mesh.scale) ? this.mesh.scale.x : 1.0;
+        const isHead = this.isCollectible || this.limbType.includes('head');
+        
+        let size;
+        if (isHead) {
+            const diam = (this.limbType === 'boss_head' ? Constants.BOSS_HEAD_SHADOW_DIAMETER : Constants.HEAD_SHADOW_DIAMETER);
+            const d = diam * visualScale;
+            size = new THREE.Vector3(d, d, d);
+        } else {
+            size = new THREE.Vector3(
+                Constants.LIMB_SHADOW_WIDTH * visualScale,
+                Constants.LIMB_SHADOW_HEIGHT * visualScale,
+                Constants.LIMB_SHADOW_DEPTH * visualScale
             );
         }
 
-        return this.collectProgress < 1.0;
+        this.shadowManager.updateCasterParams(this.shadowId, {
+            visible: this.life > 0,
+            size: size
+        });
     }
 
-    // --- Pickup visuals (rings) ---
+    updatePhysics(delta) {
+        // Apply gravity
+        this.velocity.y -= Constants.GRAVITY * delta;
 
-    _updatePickupVisuals() {
-        if (!this.isCollectible) return;
-
-        if (this.shadowRing) {
-            this.shadowRing.position.x = this.mesh.position.x;
-            this.shadowRing.position.z = this.mesh.position.z;
-        }
-        if (this.shadowInner) {
-            this.shadowInner.position.x = this.mesh.position.x;
-            this.shadowInner.position.z = this.mesh.position.z;
-        }
-
-        const lifePercent = Math.max(0, this.life / this.maxLife);
-        if (this.shadowInner) this.shadowInner.scale.setScalar(lifePercent);
-
-        const isHead = (this.limbType === 'head' || this.limbType === 'boss_head');
-        const blinkThreshold = isHead ? 5.0 : 1.0;
-
-        if (this.limbType !== 'boss_head' && this.life < blinkThreshold) {
-            const blinkSpeed = this.life < (blinkThreshold * 0.4) ? 25 : 12;
-            const t = Date.now() * 0.001 * blinkSpeed;
-            const osc = Math.sin(t);
-            const opacity = (osc * 0.4 + 0.6);
-
-            if (this.shadowRing) this.shadowRing.material.opacity = 0.8 * opacity;
-            if (this.shadowInner) this.shadowInner.material.opacity = 0.4 * opacity;
-
-            const pulse = 1.0 + osc * 0.15;
-            const scaleFade = isHead ? Math.min(1.0, this.life * 2) : Math.min(1.0, this.life * 4);
-            this.mesh.scale.setScalar(pulse * scaleFade);
-        }
-    }
-
-    // --- Physics integration ---
-
-    _integratePhysics(delta) {
-        // Gravity
-        this.velocity.y -= GRAVITY * delta;
-
-        // Linear motion
+        // Integrate linear motion
         this.mesh.position.add(this.velocity.clone().multiplyScalar(delta));
 
-        // Angular motion
+        // Integrate angular motion
         this.mesh.rotation.x += this.rotationVelocity.x * delta;
         this.mesh.rotation.y += this.rotationVelocity.y * delta;
         this.mesh.rotation.z += this.rotationVelocity.z * delta;
 
-        // Ground collision, bounce, friction
-        if (this.mesh.position.y <= GROUND_Y) {
-            this.mesh.position.y = GROUND_Y;
+        // Ground contact, bounce and friction
+        if (this.mesh.position.y <= Constants.GROUND_Y) {
+            this.mesh.position.y = Constants.GROUND_Y;
 
-            if (Math.abs(this.velocity.y) > 0.8) {
-                this.velocity.y *= -0.3;
+            // Simple vertical bounce
+            if (Math.abs(this.velocity.y) > Constants.BOUNCE_THRESHOLD) {
+                this.velocity.y *= Constants.BOUNCE_FACTOR;
             } else {
                 this.velocity.y = 0;
             }
 
-            const friction = Math.max(0, 1.0 - delta * FRICTION_STRENGTH);
+            // Lateral friction and spin damping
+            const friction = Math.max(0, 1.0 - delta * Constants.FRICTION_BASE);
             this.velocity.x *= friction;
             this.velocity.z *= friction;
             this.rotationVelocity.multiplyScalar(friction);
         }
-    }
 
-    // --- Topple / settling behavior ---
-
-    _applyTopple(delta) {
         const linSpeedSq = this.velocity.lengthSq();
         const angSpeedSq = this.rotationVelocity.lengthSq();
-        const isAtGround = this.mesh.position.y <= GROUND_Y + 0.005;
-        const nearlyStill =
-            linSpeedSq < TOPPLE_NEARLY_STILL_LIN_SQ &&
-            angSpeedSq < TOPPLE_NEARLY_STILL_ANG_SQ;
+        const isAtGround = this.mesh.position.y <= Constants.GROUND_Y + 0.005;
+        const nearlyStill = linSpeedSq < Constants.TOPPLE_NEARLY_STILL_LIN_SQ && angSpeedSq < Constants.TOPPLE_NEARLY_STILL_ANG_SQ;
 
-        if (!isAtGround) return;
+        if (isAtGround) {
+            this.applyTopple(delta, nearlyStill);
+        }
+    }
 
-        // Limb's up axis in world space (capsule length axis)
-        const upWorld = UP_LOCAL.clone().applyQuaternion(this.mesh.quaternion);
-
-        // Target up vector projected onto ground plane
+    applyTopple(delta, nearlyStill) {
+        const upLocal = new THREE.Vector3(0, 1, 0);
+        const upWorld = upLocal.clone().applyQuaternion(this.mesh.quaternion);
         const targetUp = new THREE.Vector3(upWorld.x, 0, upWorld.z);
         const len = targetUp.length();
 
-        if (len <= 1e-3) {
-            // Already flat: heavy damping of residual spin
-            this._dampSpin(delta, 1.0);
-            return;
+        if (len > 1e-3) {
+            targetUp.divideScalar(len);
+            const dot = THREE.MathUtils.clamp(upWorld.dot(targetUp), -1, 1);
+            const angle = Math.acos(dot);
+
+            if (angle > 1e-3) {
+                const axis = new THREE.Vector3().crossVectors(upWorld, targetUp).normalize();
+                const rotQuat = new THREE.Quaternion().setFromAxisAngle(axis, angle);
+                const currentQuat = this.mesh.quaternion.clone();
+                const targetQuat = rotQuat.multiply(currentQuat);
+
+                const normalized = Math.min(1, angle / (Math.PI / 2));
+                const easeFactor = 1 - normalized;
+                const settleStrength = delta * (Constants.TOPPLE_BASE_SETTLE_STRENGTH + easeFactor * Constants.TOPPLE_EASE_FACTOR_MULT);
+
+                this.mesh.quaternion.slerp(targetQuat, THREE.MathUtils.clamp(settleStrength, 0, 1));
+
+                if (normalized > 0.3 && nearlyStill) {
+                    const impulse = Constants.TOPPLE_UPRIGHT_IMPULSE_SCALE * normalized * delta * Constants.TOPPLE_UPRIGHT_IMPULSE_MULT;
+                    this.rotationVelocity.add(axis.multiplyScalar(impulse));
+                }
+
+                const damping = Math.max(0, 1.0 - delta * (Constants.TOPPLE_DAMPING_BASE + normalized * Constants.TOPPLE_DAMPING_NORMALIZED_MULT));
+                this.rotationVelocity.multiplyScalar(damping);
+                this.rotationVelocity.y *= 0.4;
+            } else {
+                this.rotationVelocity.multiplyScalar(1.0 - delta * (Constants.TOPPLE_DAMPING_BASE + Constants.TOPPLE_DAMPING_NORMALIZED_MULT));
+                this.rotationVelocity.y *= 0.2;
+            }
+        } else {
+            this.rotationVelocity.multiplyScalar(1.0 - delta * (Constants.TOPPLE_DAMPING_BASE + Constants.TOPPLE_DAMPING_NORMALIZED_MULT));
+            this.rotationVelocity.y *= 0.2;
         }
-
-        targetUp.divideScalar(len);
-
-        // Shortest rotation from current up to targetUp
-        const dot = THREE.MathUtils.clamp(upWorld.dot(targetUp), -1, 1);
-        const angle = Math.acos(dot);
-
-        if (angle <= 1e-3) {
-            this._dampSpin(delta, 1.0);
-            return;
-        }
-
-        const axis = new THREE.Vector3().crossVectors(upWorld, targetUp).normalize();
-        const rotQuat = new THREE.Quaternion().setFromAxisAngle(axis, angle);
-
-        const currentQuat = this.mesh.quaternion.clone();
-        const targetQuat = rotQuat.multiply(currentQuat);
-
-        const normalized = Math.min(1, angle / (Math.PI / 2)); // 0..1
-        const easeFactor = 1 - normalized;
-        const settleStrength = delta * (TOPPLE_BASE_SETTLE_STRENGTH + easeFactor * TOPPLE_EASE_FACTOR_MULT);
-
-        this.mesh.quaternion.slerp(targetQuat, THREE.MathUtils.clamp(settleStrength, 0, 1));
-
-        if (normalized > 0.3 && nearlyStill) {
-            const impulse = TOPPLE_UPRIGHT_IMPULSE_SCALE * normalized * delta * TOPPLE_UPRIGHT_IMPULSE_MULT;
-            this.rotationVelocity.add(axis.multiplyScalar(impulse));
-        }
-
-        const damping = Math.max(
-            0,
-            1.0 - delta * (TOPPLE_DAMPING_BASE + normalized * TOPPLE_DAMPING_NORMALIZED_MULT)
-        );
-        this.rotationVelocity.multiplyScalar(damping);
-
-        // Reduce twist around the limb's long axis
-        this.rotationVelocity.y *= 0.4;
     }
-
-    _dampSpin(delta, multiplier) {
-        this.rotationVelocity.multiplyScalar(
-            1.0 - delta * (TOPPLE_DAMPING_BASE + TOPPLE_DAMPING_NORMALIZED_MULT * multiplier)
-        );
-        this.rotationVelocity.y *= 0.2;
-    }
-
-    // --- Collision / pickup test ---
 
     checkOverlap(playerPos, playerRadius) {
-        const C = this.mesh.position;
-        const P = new THREE.Vector2(playerPos.x, playerPos.z);
-        const C2 = new THREE.Vector2(C.x, C.z);
-
-        // Quick bounding circle test
-        const maxExtent = 0.6; // half length(0.45) + radius(0.15)
-        if (P.distanceToSquared(C2) > (maxExtent + playerRadius) ** 2) {
-            return false;
-        }
-
-        // Limb axis in 3D, then projected to XZ
-        const axis = UP_LOCAL.clone().applyQuaternion(this.mesh.quaternion);
-        const axis2D = new THREE.Vector2(axis.x, axis.z);
-        const len2D = axis2D.length();
-
-        // If nearly vertical, treat as circle
-        if (len2D < 0.1) {
-            return P.distanceTo(C2) < (LIMB_RADIUS + playerRadius);
-        }
-
-        // Segment representing cylinder axis projected to ground
-        const start3 = C.clone().addScaledVector(axis, -CAPSULE_HALF_LEN);
-        const end3 = C.clone().addScaledVector(axis, CAPSULE_HALF_LEN);
-
-        const S = new THREE.Vector2(start3.x, start3.z);
-        const E = new THREE.Vector2(end3.x, end3.z);
-
-        const SE = new THREE.Vector2().subVectors(E, S);
-        const SP = new THREE.Vector2().subVectors(P, S);
-
-        const t = SP.dot(SE) / SE.lengthSq();
-        const tClamped = Math.max(0, Math.min(1, t));
-
-        const closest = S.clone().addScaledVector(SE, tClamped);
-        const dist = P.distanceTo(closest);
-
-        return dist < (LIMB_RADIUS + playerRadius);
+        return checkLimbOverlap(this.mesh, playerPos, playerRadius);
     }
-
-    // --- Cleanup ---
 
     dispose() {
         this.scene.remove(this.mesh);
-
         if (this.shadowRing) {
             this.scene.remove(this.shadowRing);
             this.shadowRing.geometry.dispose();
@@ -385,7 +325,10 @@ export class PhysicsLimb {
             this.shadowInner.material.dispose();
         }
 
-        removeLimbShadow(this.shadowManager, this.shadowId);
-        this.shadowId = null;
+        // Remove instanced shadow entry if present
+        if (this.shadowManager && this.shadowId != null) {
+            this.shadowManager.removeShadowCaster(this.shadowId);
+            this.shadowId = null;
+        }
     }
 }
