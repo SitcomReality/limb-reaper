@@ -45,13 +45,21 @@ export class StatPanel {
             const currentVal = s[key];
             const preview = previewChanges && previewChanges[key];
             
-            if (preview !== undefined) {
+            if (preview !== undefined && preview !== null) {
                 const newVal = currentVal + preview;
-                const delta = format === ((v) => Math.floor(v)) ? Math.floor(preview) : preview;
+                // Format delta text sensibly for numbers, otherwise fall back to string
+                let deltaText;
+                if (typeof preview === 'number') {
+                    // Show integers without decimals, floats with up to 2 decimals
+                    deltaText = (Math.abs(preview % 1) < 1e-9) ? preview.toFixed(0) : preview.toFixed(2);
+                } else {
+                    deltaText = String(preview);
+                }
+
                 return `
                     <div class="stat-row">
                         <span>${label}</span>
-                        <span class="stat-preview">${format(newVal)} <span class="stat-delta">(+${typeof delta === 'number' ? (delta > 0 ? delta.toFixed(2) : delta) : delta})</span></span>
+                        <span class="stat-preview">${format(newVal)} <span class="stat-delta">(+${deltaText})</span></span>
                     </div>
                 `;
             }
