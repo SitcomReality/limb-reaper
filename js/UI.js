@@ -29,16 +29,6 @@ export class UI {
         this.floatingText = new FloatingTextManager(this.container);
     }
 
-    // removed createStartScreen() {}
-    // removed createPauseMenu() {}
-    // removed createButton() {}
-    // removed createCharacterSelect() {}
-    // removed createHUD() {}
-    // removed createUpgradeScreen() {}
-    // removed createGameOver() {}
-    // removed getCharacterConfig() {}
-    // removed onCharacterSelected() {}
-
     hideAll() {
         this.startScreen.hide();
         this.characterSelect.hide();
@@ -69,9 +59,9 @@ export class UI {
         this.hud.show();
     }
 
-    showUpgrades(upgrades, isBossWave, headsAvailable) {
+    showUpgrades(upgrades, isBossWave, headsAvailable, player, nextWave) {
         this.hideAll();
-        this.upgradeScreen.show(upgrades, isBossWave, headsAvailable);
+        this.upgradeScreen.show(upgrades, isBossWave, headsAvailable, player, nextWave);
     }
 
     showWaveReady(waveNumber, player) {
@@ -92,7 +82,6 @@ export class UI {
     updateLimbs(collected) { this.hud.updateLimbs(collected); }
     updateTimer(time) { this.hud.updateTimer(time); }
 
-    // New convenience wrappers so external code can update HUD stats and weapon slots
     updateStats(player) { this.hud.updateStats(player); }
     updateWeapons(weapons) { this.hud.updateWeapons(weapons); }
 

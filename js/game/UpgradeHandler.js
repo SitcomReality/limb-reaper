@@ -10,7 +10,8 @@ export class UpgradeHandler {
     triggerShop() {
         this.gm.setState('UPGRADING');
         const upgrades = this.gm.upgradeManager.getRandomUpgrades(3, true, window.playerRef, this.gm.headsCollected);
-        this.gm.onShowUpgrades?.(upgrades, true, this.gm.headsCollected);
+        const nextWave = this.gm.waveNumber + 1;
+        this.gm.onShowUpgrades?.(upgrades, true, this.gm.headsCollected, window.playerRef, nextWave);
     }
 
     selectUpgrade(upgradeId, player) {
@@ -43,7 +44,16 @@ export class UpgradeHandler {
         const result = this.gm.upgradeManager.applyUpgrade(player, upgradeId);
         
         this.gm.audioManager.playSound('level_up');
-        this.gm.finishUpgrading(player);
+        
+        // For shop (boss wave), re-show with updated data
+        const isBossWave = this.gm.waveNumber % 3 === 0;
+        if (isBossWave) {
+            const upgrades = this.gm.upgradeManager.getRandomUpgrades(3, true, player, this.gm.headsCollected);
+            const nextWave = this.gm.waveNumber + 1;
+            this.gm.onShowUpgrades?.(upgrades, true, this.gm.headsCollected, player, nextWave);
+        } else {
+            this.gm.finishUpgrading(player);
+        }
         
         return result;
     }
@@ -58,6 +68,7 @@ export class UpgradeHandler {
         this.gm.waitingForNextWave = true;
         this.gm.setState('UPGRADING');
         const upgrades = this.gm.upgradeManager.getRandomUpgrades(3, false, player, this.gm.headsCollected);
-        this.gm.onShowUpgrades?.(upgrades, false, this.gm.headsCollected);
+        const nextWave = this.gm.waveNumber + 1;
+        this.gm.onShowUpgrades?.(upgrades, false, this.gm.headsCollected, player, nextWave);
     }
 }

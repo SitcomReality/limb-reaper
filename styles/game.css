@@ -1,15 +1,14 @@
-/* game.css — upgrade cards, small utilities and game-specific styles */
+/* game.css — upgrade cards, shop items, and game-specific styles */
 
-/* Upgrade card style */
-.upgrade-card {
+.upgrade-card, .shop-item {
   background: rgba(26, 26, 26, 0.9);
   border: 5px solid #0A0A0A;
   padding: 32px 24px;
   border-radius: 16px;
   cursor: pointer;
   transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-  min-width: 270px;
-  max-width: 300px;
+  min-width: 220px;
+  max-width: 260px;
   pointer-events: auto;
   box-shadow: 
     0 6px 0 #0A0A0A,
@@ -19,8 +18,7 @@
   transform: translateY(0);
 }
 
-/* Splatter accent in corner */
-.upgrade-card::before {
+.upgrade-card::before, .shop-item::before {
   content: '';
   position: absolute;
   top: -4px;
@@ -32,14 +30,24 @@
   border-radius: 50% 0 0 50%;
 }
 
-.upgrade-card:hover {
+/* Shop items get distinct styling */
+.shop-item {
+  background: linear-gradient(135deg, rgba(255, 136, 0, 0.15) 0%, rgba(26, 26, 26, 0.9) 100%);
+  border-color: #FF8800;
+}
+
+.shop-item::before {
+  color: #FF8800;
+}
+
+.upgrade-card:hover, .shop-item:hover {
   transform: translateY(-8px) scale(1.03);
   box-shadow: 
     0 12px 0 #0A0A0A,
     0 16px 32px rgba(0, 0, 0, 0.8);
 }
 
-.upgrade-card:active {
+.upgrade-card:active, .shop-item:active {
   transform: translateY(-2px) scale(1.01);
   box-shadow: 
     0 4px 0 #0A0A0A,
@@ -52,7 +60,7 @@
   border-color: #666;
 }
 
-.upgrade-card[rarity="uncommon"] {
+.upgrade-card[rarity="uncommon"], .shop-item[rarity="uncommon"] {
   border-color: #1eff00;
   box-shadow: 
     0 6px 0 #0A0A0A,
@@ -60,11 +68,11 @@
     0 0 20px rgba(30, 255, 0, 0.4);
 }
 
-.upgrade-card[rarity="uncommon"]::before {
+.upgrade-card[rarity="uncommon"]::before, .shop-item[rarity="uncommon"]::before {
   color: #1eff00;
 }
 
-.upgrade-card[rarity="rare"] {
+.upgrade-card[rarity="rare"], .shop-item[rarity="rare"] {
   border-color: #0070dd;
   box-shadow: 
     0 6px 0 #0A0A0A,
@@ -72,11 +80,11 @@
     0 0 25px rgba(0, 112, 221, 0.5);
 }
 
-.upgrade-card[rarity="rare"]::before {
+.upgrade-card[rarity="rare"]::before, .shop-item[rarity="rare"]::before {
   color: #0070dd;
 }
 
-.upgrade-card[rarity="epic"] {
+.upgrade-card[rarity="epic"], .shop-item[rarity="epic"] {
   border-color: #a335ee;
   box-shadow: 
     0 6px 0 #0A0A0A,
@@ -84,11 +92,11 @@
     0 0 30px rgba(163, 53, 238, 0.6);
 }
 
-.upgrade-card[rarity="epic"]::before {
+.upgrade-card[rarity="epic"]::before, .shop-item[rarity="epic"]::before {
   color: #a335ee;
 }
 
-.upgrade-card[rarity="legendary"] {
+.upgrade-card[rarity="legendary"], .shop-item[rarity="legendary"] {
   border-color: #ff8000;
   box-shadow: 
     0 6px 0 #0A0A0A,
@@ -96,7 +104,7 @@
     0 0 35px rgba(255, 128, 0, 0.7);
 }
 
-.upgrade-card[rarity="legendary"]::before {
+.upgrade-card[rarity="legendary"]::before, .shop-item[rarity="legendary"]::before {
   color: #ff8000;
 }
 
@@ -109,7 +117,7 @@
      2px  2px 0 #0A0A0A;
 }
 
-.upgrade-card.ability {
+.upgrade-card.ability, .shop-item.ability {
   background: linear-gradient(135deg, rgba(102, 126, 234, 0.3) 0%, rgba(118, 75, 162, 0.3) 100%), rgba(26, 26, 26, 0.9);
   color: #F5F5F5;
 }
@@ -124,20 +132,20 @@
     0 0 25px rgba(51, 221, 34, 0.5);
 }
 
-.upgrade-card.unaffordable {
+.upgrade-card.unaffordable, .shop-item.unaffordable {
   opacity: 0.5;
   cursor: not-allowed;
   filter: grayscale(0.6);
 }
 
-.upgrade-card.unaffordable:hover {
+.upgrade-card.unaffordable:hover, .shop-item.unaffordable:hover {
   transform: translateY(0);
   box-shadow: 
     0 6px 0 #0A0A0A,
     0 8px 16px rgba(0, 0, 0, 0.6);
 }
 
-.upgrade-card .upgrade-name {
+.upgrade-card .upgrade-name, .shop-item .upgrade-name {
   font-size: 1.5em;
   font-weight: bold;
   margin-bottom: 10px;
@@ -149,7 +157,7 @@
      2px  2px 0 #0A0A0A;
 }
 
-.upgrade-card .upgrade-rarity {
+.upgrade-card .upgrade-rarity, .shop-item .upgrade-rarity {
   font-size: 0.75em;
   opacity: 0.8;
   margin-bottom: 12px;
@@ -157,7 +165,7 @@
   text-transform: uppercase;
 }
 
-.upgrade-card .upgrade-cost {
+.upgrade-card .upgrade-cost, .shop-item .upgrade-cost {
   font-size: 1.15em;
   margin: 10px 0;
   text-shadow: 
@@ -167,7 +175,7 @@
      1px  1px 0 #0A0A0A;
 }
 
-.upgrade-card .upgrade-desc {
+.upgrade-card .upgrade-desc, .shop-item .upgrade-desc {
   font-size: 1.05em;
   line-height: 1.5;
   opacity: 0.95;
