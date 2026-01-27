@@ -235,6 +235,27 @@
   max-width: 300px;
 }
 
+.upgrade-health .health-bar-bg {
+  position: relative;
+}
+
+.upgrade-health .health-bar-preview {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background: #FFF200;
+  opacity: 0.6;
+  z-index: 5;
+  pointer-events: none;
+  box-shadow: 0 0 10px rgba(255, 242, 0, 0.8);
+  animation: previewPulse 1s ease-in-out infinite;
+}
+
+@keyframes previewPulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.8; }
+}
+
 .upgrade-currency {
   text-align: center;
   padding: 12px 24px;

@@ -48,8 +48,8 @@ export class UIBridge {
             this.syncHUD();
         };
 
-        this.gm.onShowUpgrades = (upgrades, isBossWave, headsAvailable) => {
-            this.ui.showUpgrades(upgrades, isBossWave, headsAvailable);
+        this.gm.onShowUpgrades = (upgrades, isBossWave, headsAvailable, player, nextWave) => {
+            this.ui.showUpgrades(upgrades, isBossWave, headsAvailable, player, nextWave);
         };
 
         this.ui.onUpgradeSelect = (upgradeId) => {

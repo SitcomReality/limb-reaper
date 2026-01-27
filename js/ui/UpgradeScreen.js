@@ -27,6 +27,7 @@ export class UpgradeScreen {
             <div class="health-label">HEALTH</div>
             <div class="health-bar-bg">
                 <div class="health-bar"></div>
+                <div class="health-bar-preview"></div>
             </div>
         `;
         
@@ -199,8 +200,18 @@ export class UpgradeScreen {
 
     showPreview(upgrade) {
         const previewContent = this.previewPanel.querySelector('.preview-content');
+        const confirmBtn = this.previewPanel.querySelector('.preview-confirm');
+        const previewBar = this.healthContainer.querySelector('.health-bar-preview');
         
-        if (upgrade.type === 'stat' && this.player) {
+        // Reset defaults
+        confirmBtn.disabled = false;
+        confirmBtn.style.opacity = '1';
+        confirmBtn.textContent = 'Confirm';
+        if (previewBar) previewBar.style.display = 'none';
+
+        if (!this.player) return;
+        
+        if (upgrade.type === 'stat') {
             // Calculate stat changes
             const changes = {};
             if (upgrade.statKey) {
@@ -221,6 +232,25 @@ export class UpgradeScreen {
             `;
         } else if (upgrade.type === 'health') {
             const healAmount = Math.round(this.player.stats.maxHealth * upgrade.percent);
+            
+            // Visual highlight for health restore
+            if (previewBar) {
+                const currentPercent = (this.player.currentHealth / this.player.stats.maxHealth) * 100;
+                const healPercent = upgrade.percent * 100;
+                const cappedHealPercent = Math.min(healPercent, 100 - currentPercent);
+                
+                previewBar.style.left = `${currentPercent}%`;
+                previewBar.style.width = `${cappedHealPercent}%`;
+                previewBar.style.display = 'block';
+            }
+
+            // Disable if full health
+            if (this.player.currentHealth >= this.player.stats.maxHealth) {
+                confirmBtn.disabled = true;
+                confirmBtn.style.opacity = '0.5';
+                confirmBtn.textContent = 'Health Full';
+            }
+
             previewContent.innerHTML = `
                 <p>Restore <strong style="color: #33DD22">${healAmount} HP</strong></p>
             `;
@@ -246,6 +276,10 @@ export class UpgradeScreen {
     cancelSelection() {
         this.selectedUpgrade = null;
         this.previewPanel.style.display = 'none';
+        
+        const previewBar = this.healthContainer.querySelector('.health-bar-preview');
+        if (previewBar) previewBar.style.display = 'none';
+
         if (this.player) {
             this.statPanel.update(this.player);
         }
