@@ -105,7 +105,9 @@ export class GameManager {
         this.selectedCharacter = characterType;
         this.currentOffers = [];
         
-        this.startWave();
+        // Go to pre-wave interstitial instead of starting immediately
+        this.setState('WAVE_READY');
+        this.saveGame(window.playerRef);
     }
 
     // --- Gameplay Flow ---

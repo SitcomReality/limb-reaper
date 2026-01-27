@@ -25,18 +25,17 @@ export class UIBridge {
             if (data) {
                 this.initPlayer(data.characterType, data);
                 this.gm.upgradeManager.reapplyUpgrades(this.player);
+                this.syncHUD();
                 
                 // Resume based on state
-                if (data.state === 'WAVE_READY') {
-                    this.gm.setState('WAVE_READY');
-                } else if (data.state === 'SHOPPING' || data.state === 'UPGRADING') {
-                    // Logic handled in handleStateChange via setState
+                if (data.state === 'SHOPPING' || data.state === 'UPGRADING' || data.state === 'WAVE_READY') {
                     this.gm.setState(data.state);
                 } else {
-                    // Default back to start wave if state is weird or PLAYING (interrupted)
-                    this.gm.startWave(); 
+                    // Default to pre-wave interstitial if interrupted during play or in an unknown state
+                    // We decrement waveNumber because startWave() will increment it back to the current wave
+                    this.gm.waveNumber = Math.max(0, data.waveNumber - 1);
+                    this.gm.setState('WAVE_READY');
                 }
-                this.syncHUD();
             } else {
                 this.gm.setState('CHARACTER_SELECT');
             }
@@ -45,7 +44,6 @@ export class UIBridge {
         this.ui.onCharacterSelect = (characterType) => {
             this.initPlayer(characterType);
             this.gm.startNewGame(characterType);
-            this.syncHUD();
         };
 
         this.gm.onShowUpgrades = (upgrades, isBossWave, headsAvailable, player, nextWave) => {
@@ -84,9 +82,17 @@ export class UIBridge {
     }
 
     syncHUD() {
-        this.ui.showHUD();
+        // Just update values in the HUD components, don't force it to show
+        // because we might be on a menu screen.
         this.ui.updateWave(this.gm.waveNumber);
         this.ui.updateKills(this.gm.killCount);
+        this.ui.updateHeads(this.gm.headsCollected);
+        this.ui.updateLimbs(this.gm.limbsCollected);
+        if (this.player) {
+            this.ui.updateHealth(this.player.currentHealth, this.player.stats.maxHealth);
+            this.ui.updateStats(this.player);
+            this.ui.updateWeapons(this.player.weapons);
+        }
     }
 
     handleStateChange(state) {
