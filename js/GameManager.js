@@ -24,6 +24,7 @@ export class GameManager {
         this.killCount = 0;
         this.selectedCharacter = null;
         this.waveStartTime = 0;
+        this.currentOffers = []; // Persist offers for save/load
         
         this.waveManager = new WaveManager();
         this.spawnManager = new SpawnManager(scene);
@@ -61,6 +62,7 @@ export class GameManager {
         if (!player) return;
         
         const data = {
+            state: this.state,
             waveNumber: this.waveNumber,
             killCount: this.killCount,
             headsCollected: this.headsCollected,
@@ -69,7 +71,8 @@ export class GameManager {
             stats: player.stats,
             currentHealth: player.currentHealth,
             abilities: player.abilities,
-            upgrades: this.upgradeManager.appliedUpgrades
+            upgrades: this.upgradeManager.appliedUpgrades,
+            currentOffers: this.currentOffers
         };
         
         this.saveManager.save(data);
@@ -79,12 +82,14 @@ export class GameManager {
         const data = this.saveManager.load();
         if (!data) return null;
         
+        this.state = data.state || 'START_MENU';
         this.waveNumber = data.waveNumber;
         this.killCount = data.killCount;
         this.headsCollected = data.headsCollected || 0;
         this.limbsCollected = data.limbsCollected || 0;
         this.selectedCharacter = data.characterType;
         this.upgradeManager.appliedUpgrades = data.upgrades || [];
+        this.currentOffers = data.currentOffers || [];
         
         // Return data needed to reconstruct player
         return data;
@@ -98,6 +103,7 @@ export class GameManager {
         this.limbsCollected = 0;
         this.upgradeManager = new UpgradeManager();
         this.selectedCharacter = characterType;
+        this.currentOffers = [];
         
         this.startWave();
     }
@@ -160,12 +166,13 @@ export class GameManager {
     }
 
     skipUpgrade() {
-        this.finishUpgrading(window.playerRef);
+        this.upgradeHandler.skipUpgrade(window.playerRef);
     }
 
     finishUpgrading(player) {
         this.setState('WAVE_READY');
         this.waitingForNextWave = false;
+        this.currentOffers = [];
         this.saveGame(player);
     }
 

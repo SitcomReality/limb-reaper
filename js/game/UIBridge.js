@@ -25,7 +25,17 @@ export class UIBridge {
             if (data) {
                 this.initPlayer(data.characterType, data);
                 this.gm.upgradeManager.reapplyUpgrades(this.player);
-                this.gm.startWave();
+                
+                // Resume based on state
+                if (data.state === 'WAVE_READY') {
+                    this.gm.setState('WAVE_READY');
+                } else if (data.state === 'SHOPPING' || data.state === 'UPGRADING') {
+                    // Logic handled in handleStateChange via setState
+                    this.gm.setState(data.state);
+                } else {
+                    // Default back to start wave if state is weird or PLAYING (interrupted)
+                    this.gm.startWave(); 
+                }
                 this.syncHUD();
             } else {
                 this.gm.setState('CHARACTER_SELECT');
@@ -93,8 +103,14 @@ export class UIBridge {
             case 'PAUSED':
                 this.ui.showPauseMenu();
                 break;
+            case 'SHOPPING':
             case 'UPGRADING':
-                break; // Handled by onShowUpgrades
+                // Handled via onShowUpgrades usually, but if loading from save we trigger it here
+                if (this.gm.currentOffers && this.gm.currentOffers.length > 0) {
+                    const isShop = (state === 'SHOPPING');
+                    this.ui.showUpgrades(this.gm.currentOffers, isShop, this.gm.headsCollected, this.player, this.gm.waveNumber + 1);
+                }
+                break;
             case 'WAVE_READY':
                 this.ui.showWaveReady(this.gm.waveNumber, this.player);
                 break;

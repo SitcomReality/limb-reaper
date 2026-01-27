@@ -138,18 +138,15 @@ export class UpgradeManager {
             }
         }
 
-        // Add Health Restoration Option
-        const healthOption = this.generateHealthOption(luck);
-        if (isBossWave) {
-            // Give health restoration a cost in the shop based on rarity
-            const costMap = { common: 5, uncommon: 10, rare: 15, epic: 20, legendary: 30 };
-            healthOption.actualCost = costMap[healthOption.rarity] || 5;
-        } else {
+        // Add Health Restoration Option ONLY for normal upgrades (not shop/boss wave)
+        if (!isBossWave) {
+            const healthOption = this.generateHealthOption(luck);
             healthOption.actualCost = 0;
+            
+            this.offeredCosts[healthOption.id] = healthOption.actualCost;
+            this.lastOfferedHealth = healthOption;
+            selected.push(healthOption);
         }
-        this.offeredCosts[healthOption.id] = healthOption.actualCost;
-        this.lastOfferedHealth = healthOption;
-        selected.push(healthOption);
 
         return selected;
     }
@@ -197,17 +194,22 @@ export class UpgradeManager {
         };
     }
 
-    applyUpgrade(player, upgradeId) {
+    applyUpgrade(player, upgradeId, upgradeObject = null) {
         // Handle health restoration as a special case
-        if (upgradeId === 'health_restore_choice' && this.lastOfferedHealth) {
-            const amount = player.stats.maxHealth * this.lastOfferedHealth.percent;
-            player.heal(amount);
-            this.appliedUpgrades.push({
-                id: upgradeId,
-                name: `Healed ${this.lastOfferedHealth.percent * 100}%`,
-                wave: this.appliedUpgrades.length + 1
-            });
-            return `Healed ${Math.round(amount)} HP`;
+        if (upgradeId === 'health_restore_choice') {
+            // Use passed object if available (from save/current offers), fallback to lastOffered (legacy/memory)
+            const healthData = upgradeObject || this.lastOfferedHealth;
+            if (healthData) {
+                const amount = player.stats.maxHealth * healthData.percent;
+                player.heal(amount);
+                this.appliedUpgrades.push({
+                    id: upgradeId,
+                    name: `Healed ${healthData.percent * 100}%`,
+                    wave: this.appliedUpgrades.length + 1
+                });
+                return `Healed ${Math.round(amount)} HP`;
+            }
+            return null;
         }
 
         const upgrade = this.availableUpgrades[upgradeId];
