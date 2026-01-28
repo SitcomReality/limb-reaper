@@ -122,6 +122,13 @@
   color: #ff8000;
 }
 
+.upgrade-card.selected, .shop-item.selected {
+  border-color: #FFF200 !important;
+  box-shadow: 0 0 30px rgba(255, 242, 0, 0.7), inset 0 0 15px rgba(255, 242, 0, 0.4) !important;
+  transform: translateY(-8px) scale(1.05);
+  z-index: 10;
+}
+
 .upgrade-card.stat .upgrade-rarity {
   font-weight: bold;
   text-shadow: 

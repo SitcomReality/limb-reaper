@@ -219,27 +219,38 @@
   pointer-events: auto;
   overflow: hidden;
   z-index: 40;
+  padding-top: 80px; /* Space for HUD top bar */
+}
+
+.upgrade-header {
+  flex-shrink: 0;
+  text-align: center;
 }
 
 .upgrade-content {
   flex: 1;
-  display: flex;
-  flex-direction: column;
-  padding: 80px 12px 160px 12px;
   overflow-y: auto;
+  padding: 20px 12px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  -webkit-overflow-scrolling: touch;
+}
+
+.upgrade-actions {
+  flex-shrink: 0;
+  padding: 16px 20px 180px 20px; /* Bottom padding to clear HUD tabs */
+  background: linear-gradient(0deg, rgba(26,26,26,1) 30%, rgba(26,26,26,0) 100%);
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  align-items: center;
 }
 
 @media (min-width: 768px) {
   .upgrade-content {
-    padding: 100px 20px 180px 20px;
+    padding: 30px 20px;
   }
-}
-
-.upgrade-cards-area {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
 }
 
 .upgrade-title {

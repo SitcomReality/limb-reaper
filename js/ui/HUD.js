@@ -292,83 +292,78 @@ export class HUD {
         // intentionally left blank; limbs are now part of consolidated 'meat'
     }
 
+    previewStats(player, changes) {
+        this.renderStats(player, changes);
+    }
+
     updateStats(player) {
+        this.renderStats(player, null);
+    }
+
+    renderStats(player, previewChanges = null) {
         if (!player || !player.stats) return;
         const s = player.stats;
 
         // Build a simple signature so we only touch the DOM when something actually changes
         const signature = [
-            s.maxHealth,
-            s.damageMult,
-            s.luck,
-            s.moveSpeed,
-            s.attackSpeed,
-            s.dodge,
-            s.range,
-            s.critChance,
-            s.critDamage,
-            s.piercing,
-            s.aoeRadius,
-            s.aoeDamage,
-            s.dotDamage,
-            s.dotDuration,
-            s.vampirism,
-            s.knockback
+            s.maxHealth, s.damageMult, s.luck, s.moveSpeed, s.attackSpeed,
+            s.dodge, s.range, s.critChance, s.critDamage, s.piercing,
+            s.aoeRadius, s.aoeDamage, s.dotDamage, s.dotDuration,
+            s.vampirism, s.knockback,
+            previewChanges ? JSON.stringify(previewChanges) : ''
         ].join('|');
 
         if (signature === this.lastStatsSignature) return;
         this.lastStatsSignature = signature;
 
-        this.statsPanel.innerHTML = `
-            <div class="stat-row">
-                <span>Max Health</span><span>${Math.floor(s.maxHealth)}</span>
-            </div>
-            <div class="stat-row">
-                <span>Damage Mult</span><span>${(s.damageMult * 100).toFixed(0)}%</span>
-            </div>
-            <div class="stat-row">
-                <span>Luck</span><span>${(s.luck * 100).toFixed(0)}%</span>
-            </div>
-            <div class="stat-row">
-                <span>Move Speed</span><span>${s.moveSpeed.toFixed(1)}</span>
-            </div>
-            <div class="stat-row">
-                <span>Attack Speed</span><span>${(s.attackSpeed * 100).toFixed(0)}%</span>
-            </div>
-            <div class="stat-row">
-                <span>Dodge</span><span>${(s.dodge * 100).toFixed(0)}%</span>
-            </div>
-            <div class="stat-row">
-                <span>Range</span><span>${(s.range * 100).toFixed(0)}%</span>
-            </div>
-            <div class="stat-row">
-                <span>Crit Chance</span><span>${(s.critChance * 100).toFixed(0)}%</span>
-            </div>
-            <div class="stat-row">
-                <span>Crit Damage</span><span>${(s.critDamage * 100).toFixed(0)}%</span>
-            </div>
-            <div class="stat-row">
-                <span>Piercing</span><span>${s.piercing}</span>
-            </div>
-            <div class="stat-row">
-                <span>AoE Radius</span><span>${(s.aoeRadius * 100).toFixed(0)}%</span>
-            </div>
-            <div class="stat-row">
-                <span>AoE Damage</span><span>${(s.aoeDamage * 100).toFixed(0)}%</span>
-            </div>
-            <div class="stat-row">
-                <span>DoT Damage</span><span>${(s.dotDamage * 100).toFixed(0)}%</span>
-            </div>
-            <div class="stat-row">
-                <span>DoT Duration</span><span>${(s.dotDuration * 100).toFixed(0)}%</span>
-            </div>
-            <div class="stat-row">
-                <span>Vampirism</span><span>${(s.vampirism * 100).toFixed(0)}%</span>
-            </div>
-            <div class="stat-row">
-                <span>Knockback</span><span>${s.knockback.toFixed(2)}</span>
-            </div>
-        `;
+        const formatters = {
+            maxHealth: (v) => Math.floor(v),
+            damageMult: (v) => `${(v * 100).toFixed(0)}%`,
+            luck: (v) => `${(v * 100).toFixed(0)}%`,
+            moveSpeed: (v) => v.toFixed(1),
+            attackSpeed: (v) => `${(v * 100).toFixed(0)}%`,
+            dodge: (v) => `${(v * 100).toFixed(0)}%`,
+            range: (v) => `${(v * 100).toFixed(0)}%`,
+            critChance: (v) => `${(v * 100).toFixed(0)}%`,
+            critDamage: (v) => `${(v * 100).toFixed(0)}%`,
+            piercing: (v) => v,
+            aoeRadius: (v) => `${(v * 100).toFixed(0)}%`,
+            aoeDamage: (v) => `${(v * 100).toFixed(0)}%`,
+            dotDamage: (v) => `${(v * 100).toFixed(0)}%`,
+            dotDuration: (v) => `${(v * 100).toFixed(0)}%`,
+            vampirism: (v) => `${(v * 100).toFixed(0)}%`,
+            knockback: (v) => v.toFixed(2)
+        };
+
+        const labels = {
+            maxHealth: 'Max Health', damageMult: 'Damage Mult', luck: 'Luck',
+            moveSpeed: 'Move Speed', attackSpeed: 'Attack Speed', dodge: 'Dodge',
+            range: 'Range', critChance: 'Crit Chance', critDamage: 'Crit Damage',
+            piercing: 'Piercing', aoeRadius: 'AoE Radius', aoeDamage: 'AoE Damage',
+            dotDamage: 'DoT Damage', dotDuration: 'DoT Duration', vampirism: 'Vampirism',
+            knockback: 'Knockback'
+        };
+
+        let html = '';
+        for (const [key, label] of Object.entries(labels)) {
+            const current = s[key];
+            const change = previewChanges ? previewChanges[key] : null;
+            const fmt = formatters[key];
+            
+            let valueHtml = `<span>${fmt(current)}</span>`;
+            let rowClass = 'stat-row';
+
+            if (change !== undefined && change !== null) {
+                const newVal = current + change;
+                const deltaStr = (change > 0 ? '+' : '') + ((key.includes('Mult') || key.includes('Chance') || key.includes('Damage') && key !== 'dotDamage' && key !== 'maxHealth') ? (change * 100).toFixed(0) + '%' : (Number.isInteger(change) ? change : change.toFixed(1)));
+                valueHtml = `<span class="stat-preview">${fmt(newVal)} <span class="stat-delta">(${deltaStr})</span></span>`;
+                rowClass += ' highlighted';
+            }
+
+            html += `<div class="${rowClass}"><span>${label}</span>${valueHtml}</div>`;
+        }
+
+        this.statsPanel.innerHTML = html;
     }
 
     updateWeapons(weapons) {

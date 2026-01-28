@@ -376,11 +376,24 @@
      1px -1px 0 #0A0A0A,
     -1px  1px 0 #0A0A0A,
      1px  1px 0 #0A0A0A;
+  transition: all 0.2s;
+}
+
+.stat-row.highlighted {
+  color: #FFF200;
+  text-shadow: 0 0 10px rgba(255, 242, 0, 0.5);
+  transform: scale(1.05);
 }
 
 .stat-row span:first-child {
   font-size: 0.85em;
   opacity: 0.8;
+}
+
+.stat-delta {
+  color: #FFF200;
+  font-weight: bold;
+  margin-left: 4px;
 }
 
 .stat-row span:last-child {

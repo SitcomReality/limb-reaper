@@ -17,49 +17,42 @@ export class UpgradeScreen {
     }
 
     createLayout() {
-        // Main content area (no duplicate top bar)
-        this.content = document.createElement('div');
-        this.content.className = 'upgrade-content';
-
-        // Upgrade cards area
-        this.cardsArea = document.createElement('div');
-        this.cardsArea.className = 'upgrade-cards-area';
-        
+        // Header
+        this.header = document.createElement('div');
+        this.header.className = 'upgrade-header';
         this.title = document.createElement('h2');
         this.title.className = 'upgrade-title';
+        this.header.appendChild(this.title);
+
+        // Scrollable content
+        this.content = document.createElement('div');
+        this.content.className = 'upgrade-content';
         
         this.cardsContainer = document.createElement('div');
         this.cardsContainer.className = 'upgrade-grid';
-        
-        this.cardsArea.appendChild(this.title);
-        this.cardsArea.appendChild(this.cardsContainer);
+        this.content.appendChild(this.cardsContainer);
 
-        // Preview/confirm panel
-        this.previewPanel = document.createElement('div');
-        this.previewPanel.className = 'upgrade-preview-panel';
-        this.previewPanel.style.display = 'none';
-        this.previewPanel.innerHTML = `
-            <h3>Confirm Selection</h3>
-            <div class="preview-content"></div>
-            <div class="preview-actions">
-                <button class="preview-confirm ui-btn">Confirm</button>
-                <button class="preview-cancel ui-btn">Cancel</button>
-            </div>
-        `;
+        // Fixed Actions Bar
+        this.actionsBar = document.createElement('div');
+        this.actionsBar.className = 'upgrade-actions';
         
-        this.content.appendChild(this.cardsArea);
-        this.content.appendChild(this.previewPanel);
+        this.confirmBtn = document.createElement('button');
+        this.confirmBtn.className = 'ui-btn upgrade-confirm-btn';
+        this.confirmBtn.onclick = () => this.confirmSelection();
+        this.confirmBtn.disabled = true;
+        this.confirmBtn.style.opacity = '0.5';
 
-        // Bottom action
         this.skipBtn = document.createElement('button');
         this.skipBtn.className = 'ui-btn upgrade-skip-btn';
         this.skipBtn.onclick = () => this.onSkip?.();
+        this.skipBtn.textContent = 'Finish Shopping';
 
-        this.previewPanel.querySelector('.preview-confirm').onclick = () => this.confirmSelection();
-        this.previewPanel.querySelector('.preview-cancel').onclick = () => this.cancelSelection();
+        this.actionsBar.appendChild(this.confirmBtn);
+        this.actionsBar.appendChild(this.skipBtn);
 
+        this.element.appendChild(this.header);
         this.element.appendChild(this.content);
-        this.element.appendChild(this.skipBtn);
+        this.element.appendChild(this.actionsBar);
     }
 
     show(upgrades, isBossWave, headsAvailable = 0, player = null, nextWave = 1) {
@@ -68,31 +61,39 @@ export class UpgradeScreen {
         this.player = player;
         this.currentUpgrades = upgrades;
         this.headsAvailable = headsAvailable;
+        this.selectedUpgrade = null;
         
         this.title.textContent = isBossWave ? 'SHOP' : 'UPGRADE';
 
-        // Skip button
+        this.confirmBtn.textContent = isBossWave ? 'PURCHASE' : 'CONFIRM';
+        this.confirmBtn.disabled = true;
+        this.confirmBtn.style.opacity = '0.5';
+
+        // Skip button logic
         if (isBossWave) {
             this.skipBtn.style.display = 'block';
-            this.skipBtn.textContent = 'Finish Shopping';
         } else {
             this.skipBtn.style.display = 'none';
         }
 
         this.renderCards(upgrades, headsAvailable);
-        this.selectedUpgrade = null;
-        this.previewPanel.style.display = 'none';
+        
+        // Reset Previews
+        this.onHealthPreviewCancel?.();
+        this.onStatPreview?.(null);
     }
 
     renderCards(upgrades, headsAvailable) {
         this.cardsContainer.innerHTML = '';
         
-        upgrades.forEach(upgrade => {
+        upgrades.forEach((upgrade, index) => {
             const canAfford = headsAvailable >= (upgrade.actualCost || 0);
             const cardClass = this.isBossWave ? 'shop-item' : 'upgrade-card';
             
             const card = document.createElement('button');
             card.classList.add(cardClass, upgrade.type);
+            card.dataset.id = upgrade.id;
+            
             if (!canAfford && this.isBossWave) {
                 card.classList.add('unaffordable');
             }
@@ -108,9 +109,9 @@ export class UpgradeScreen {
             rarity.textContent = upgrade.rarity ? upgrade.rarity.toUpperCase() : '';
             rarity.className = 'upgrade-rarity';
             
-            const name = document.createElement('div');
-            name.textContent = upgrade.name;
-            name.className = 'upgrade-name';
+            // const name = document.createElement('div');
+            // name.textContent = upgrade.name;
+            // name.className = 'upgrade-name';
             
             const costShouldShow = this.isBossWave || (upgrade.actualCost && upgrade.actualCost > 0);
             if (costShouldShow) {
@@ -127,87 +128,57 @@ export class UpgradeScreen {
             desc.className = 'upgrade-desc';
             
             card.appendChild(rarity);
-            card.appendChild(name);
+            // card.appendChild(name);
             card.appendChild(desc);
             
             if (canAfford) {
-                card.onclick = () => this.selectUpgrade(upgrade);
+                card.onclick = () => this.selectUpgrade(upgrade, card);
             }
             
             this.cardsContainer.appendChild(card);
         });
     }
 
-    selectUpgrade(upgrade) {
+    selectUpgrade(upgrade, cardElement) {
         this.selectedUpgrade = upgrade;
-        this.showPreview(upgrade);
-    }
-
-    showPreview(upgrade) {
-        const previewContent = this.previewPanel.querySelector('.preview-content');
-        const confirmBtn = this.previewPanel.querySelector('.preview-confirm');
         
-        // Reset defaults
-        confirmBtn.disabled = false;
-        confirmBtn.style.opacity = '1';
-        confirmBtn.textContent = 'Confirm';
+        // Visual selection
+        const allCards = this.cardsContainer.querySelectorAll('button');
+        allCards.forEach(c => c.classList.remove('selected'));
+        cardElement.classList.add('selected');
 
-        if (!this.player) return;
+        // Reset all previews first
+        this.onHealthPreviewCancel?.();
+        this.onStatPreview?.(null);
 
-        // Notify external HUD for health preview
+        // Update Button State
+        this.confirmBtn.disabled = false;
+        this.confirmBtn.style.opacity = '1';
+        this.confirmBtn.textContent = this.isBossWave ? 'PURCHASE' : 'CONFIRM';
+
+        // Triggers for specific types
         if (upgrade.type === 'health') {
-            const healAmount = Math.round(this.player.stats.maxHealth * upgrade.percent);
-            
-            // Disable if full health
-            if (this.player.currentHealth >= this.player.stats.maxHealth) {
-                confirmBtn.disabled = true;
-                confirmBtn.style.opacity = '0.5';
-                confirmBtn.textContent = 'Health Full';
+            if (this.player && this.player.currentHealth >= this.player.stats.maxHealth) {
+                this.confirmBtn.disabled = true;
+                this.confirmBtn.style.opacity = '0.5';
+                this.confirmBtn.textContent = 'Health Full';
             }
-
-            previewContent.innerHTML = `
-                <p>Restore <strong style="color: #33DD22">${healAmount} HP</strong></p>
-            `;
-
-            // Trigger health preview on HUD
-            if (this.onHealthPreview) {
-                this.onHealthPreview(upgrade.percent);
-            }
-        } else if (upgrade.type === 'stat') {
-            // No preview changes needed for stat panel
-            previewContent.innerHTML = `<p>Selecting <strong>${upgrade.name}</strong></p>`;
-        } else if (upgrade.type === 'ability') {
-            previewContent.innerHTML = `
-                <p>Selecting <strong>${upgrade.name}</strong></p>
-                <p>${upgrade.description}</p>
-            `;
+            this.onHealthPreview?.(upgrade.percent);
+        } 
+        else if (upgrade.type === 'stat' && upgrade.statKey && upgrade.amount) {
+            this.onStatPreview?.({ [upgrade.statKey]: upgrade.amount });
         }
-        
-        this.previewPanel.style.display = 'flex';
     }
 
     confirmSelection() {
         if (this.selectedUpgrade) {
             this.onUpgradeSelect?.(this.selectedUpgrade.id);
-            
-            // For shop, stay open; for upgrade, close happens in onUpgradeSelect handler
-            if (this.isBossWave) {
-                this.previewPanel.style.display = 'none';
-                this.selectedUpgrade = null;
-                // Refresh to update after purchase
-                // (GameManager will call show again with updated data)
-            }
+            this.selectedUpgrade = null;
         }
     }
 
     cancelSelection() {
-        this.selectedUpgrade = null;
-        this.previewPanel.style.display = 'none';
-
-        // Hide health preview
-        if (this.onHealthPreviewCancel) {
-            this.onHealthPreviewCancel();
-        }
+        // Not used in new flow
     }
 
     getStatDefinition(key) {

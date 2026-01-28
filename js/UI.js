@@ -69,6 +69,9 @@ export class UI {
         // Wire up health preview callbacks
         this.upgradeScreen.onHealthPreview = (percent) => this.hud.showHealthPreview(percent);
         this.upgradeScreen.onHealthPreviewCancel = () => this.hud.hideHealthPreview();
+        
+        // Wire up stat preview callbacks
+        this.upgradeScreen.onStatPreview = (changes) => this.hud.previewStats(player, changes);
     }
 
     showWaveReady(waveNumber, player) {

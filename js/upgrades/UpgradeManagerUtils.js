@@ -25,6 +25,7 @@ export function initializeUpgradePool(applyWeaponFn) {
                 rarityColor: rarity.color,
                 weight: rarity.weight,
                 cost: rarity.cost,
+                amount: increase,
                 apply: (player) => {
                     player.stats[def.key] += increase;
                     if (def.key === 'maxHealth') player.currentHealth += increase;
