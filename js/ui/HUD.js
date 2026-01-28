@@ -198,6 +198,22 @@ export class HUD {
         this.waveDisplay.textContent = `Wave ${wave}`;
     }
 
+    // Update the consolidated "MEAT" display in the top-right HUD
+    updateMeat(collected) {
+        try {
+            const valueNode = this.meatDisplay.querySelector('.wave-display');
+            if (valueNode) {
+                valueNode.textContent = String(Math.max(0, Math.floor(collected || 0)));
+            } else {
+                // Fallback: update innerHTML if structure changed
+                this.meatDisplay.innerHTML = `<div class="health-label">MEAT</div><div class="wave-display" style="margin:0">${Math.max(0, Math.floor(collected || 0))}</div>`;
+            }
+        } catch (e) {
+            // Defensive: avoid throwing during HUD updates
+            console.warn('[HUD] Failed to update meat display', e);
+        }
+    }
+
     // Legacy counters removed — keep no-op safely in case other systems call them.
     updateKills(kills) {
         // intentionally left blank; kills are no longer displayed in the top-bar
