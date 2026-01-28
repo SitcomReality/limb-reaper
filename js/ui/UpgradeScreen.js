@@ -55,12 +55,12 @@ export class UpgradeScreen {
         this.element.appendChild(this.actionsBar);
     }
 
-    show(upgrades, isBossWave, headsAvailable = 0, player = null, nextWave = 1) {
+    show(upgrades, isBossWave, meatAvailable = 0, player = null, nextWave = 1) {
         this.element.style.display = 'flex';
         this.isBossWave = isBossWave;
         this.player = player;
         this.currentUpgrades = upgrades;
-        this.headsAvailable = headsAvailable;
+        this.meatAvailable = meatAvailable;
         this.selectedUpgrade = null;
         
         this.title.textContent = isBossWave ? 'SHOP' : 'UPGRADE';
@@ -76,36 +76,26 @@ export class UpgradeScreen {
             this.skipBtn.style.display = 'none';
         }
 
-        this.renderCards(upgrades, headsAvailable);
+        this.renderCards(upgrades, meatAvailable);
         
         // Reset Previews
         this.onHealthPreviewCancel?.();
         this.onStatPreview?.(null);
     }
 
-    renderCards(upgrades, headsAvailable) {
-        // Ensure we compare numeric meat values only
-        const meatAvailable = Number(headsAvailable) || 0;
-
+    renderCards(upgrades, meatAvailable) {
         this.cardsContainer.innerHTML = '';
         
         upgrades.forEach((upgrade, index) => {
-            const price = (typeof upgrade.actualCost === 'number') ? upgrade.actualCost : (Number(upgrade.actualCost) || 0);
-            const canAfford = meatAvailable >= price;
+            const canAfford = meatAvailable >= (upgrade.actualCost || 0);
             const cardClass = this.isBossWave ? 'shop-item' : 'upgrade-card';
             
             const card = document.createElement('button');
             card.classList.add(cardClass, upgrade.type);
             card.dataset.id = upgrade.id;
             
-            // In shop (boss purchases) show unaffordable styling; otherwise keep cards interactive for free stat upgrades
             if (!canAfford && this.isBossWave) {
                 card.classList.add('unaffordable');
-                card.disabled = true;
-                card.setAttribute('aria-disabled', 'true');
-            } else {
-                card.disabled = false;
-                card.removeAttribute('aria-disabled');
             }
             
             if (upgrade.rarity) {
@@ -119,12 +109,15 @@ export class UpgradeScreen {
             rarity.textContent = upgrade.rarity ? upgrade.rarity.toUpperCase() : '';
             rarity.className = 'upgrade-rarity';
             
-            // Display cost in MEAT where applicable
-            const costShouldShow = this.isBossWave || (price > 0);
+            // const name = document.createElement('div');
+            // name.textContent = upgrade.name;
+            // name.className = 'upgrade-name';
+            
+            const costShouldShow = this.isBossWave || (upgrade.actualCost && upgrade.actualCost > 0);
             if (costShouldShow) {
                 const cost = document.createElement('div');
                 cost.className = 'upgrade-cost';
-                const costText = upgrade.isUpgrade ? `Upgrade: ${price} MEAT` : `Cost: ${price} MEAT`;
+                const costText = upgrade.isUpgrade ? `Upgrade: ${upgrade.actualCost} MEAT` : `Cost: ${upgrade.actualCost} MEAT`;
                 cost.textContent = costText;
                 cost.style.cssText = 'font-weight: bold; margin: 8px 0; color: ' + (canAfford ? '#4CAF50' : '#ff4444');
                 card.appendChild(cost);
@@ -135,13 +128,11 @@ export class UpgradeScreen {
             desc.className = 'upgrade-desc';
             
             card.appendChild(rarity);
+            // card.appendChild(name);
             card.appendChild(desc);
             
-            // Only attach selection handler if affordable (or free stat upgrade)
-            if (canAfford || !this.isBossWave) {
+            if (canAfford) {
                 card.onclick = () => this.selectUpgrade(upgrade, card);
-            } else {
-                card.onclick = null;
             }
             
             this.cardsContainer.appendChild(card);

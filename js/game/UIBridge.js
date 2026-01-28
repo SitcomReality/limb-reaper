@@ -112,7 +112,7 @@ export class UIBridge {
                 // Handled via onShowUpgrades usually, but if loading from save we trigger it here
                 if (this.gm.currentOffers && this.gm.currentOffers.length > 0) {
                     const isShop = (state === 'SHOPPING');
-                    this.ui.showUpgrades(this.gm.currentOffers, isShop, this.gm.headsCollected, this.player, this.gm.waveNumber + 1);
+                    this.ui.showUpgrades(this.gm.currentOffers, isShop, this.gm.meat, this.player, this.gm.waveNumber + 1);
                 }
                 break;
             case 'WAVE_READY':
