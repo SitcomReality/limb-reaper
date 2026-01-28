@@ -84,18 +84,28 @@ export class UpgradeScreen {
     }
 
     renderCards(upgrades, headsAvailable) {
+        // Ensure we compare numeric meat values only
+        const meatAvailable = Number(headsAvailable) || 0;
+
         this.cardsContainer.innerHTML = '';
         
         upgrades.forEach((upgrade, index) => {
-            const canAfford = headsAvailable >= (upgrade.actualCost || 0);
+            const price = (typeof upgrade.actualCost === 'number') ? upgrade.actualCost : (Number(upgrade.actualCost) || 0);
+            const canAfford = meatAvailable >= price;
             const cardClass = this.isBossWave ? 'shop-item' : 'upgrade-card';
             
             const card = document.createElement('button');
             card.classList.add(cardClass, upgrade.type);
             card.dataset.id = upgrade.id;
             
+            // In shop (boss purchases) show unaffordable styling; otherwise keep cards interactive for free stat upgrades
             if (!canAfford && this.isBossWave) {
                 card.classList.add('unaffordable');
+                card.disabled = true;
+                card.setAttribute('aria-disabled', 'true');
+            } else {
+                card.disabled = false;
+                card.removeAttribute('aria-disabled');
             }
             
             if (upgrade.rarity) {
@@ -109,15 +119,12 @@ export class UpgradeScreen {
             rarity.textContent = upgrade.rarity ? upgrade.rarity.toUpperCase() : '';
             rarity.className = 'upgrade-rarity';
             
-            // const name = document.createElement('div');
-            // name.textContent = upgrade.name;
-            // name.className = 'upgrade-name';
-            
-            const costShouldShow = this.isBossWave || (upgrade.actualCost && upgrade.actualCost > 0);
+            // Display cost in MEAT where applicable
+            const costShouldShow = this.isBossWave || (price > 0);
             if (costShouldShow) {
                 const cost = document.createElement('div');
                 cost.className = 'upgrade-cost';
-                const costText = upgrade.isUpgrade ? `Upgrade: ${upgrade.actualCost} MEAT` : `Cost: ${upgrade.actualCost} MEAT`;
+                const costText = upgrade.isUpgrade ? `Upgrade: ${price} MEAT` : `Cost: ${price} MEAT`;
                 cost.textContent = costText;
                 cost.style.cssText = 'font-weight: bold; margin: 8px 0; color: ' + (canAfford ? '#4CAF50' : '#ff4444');
                 card.appendChild(cost);
@@ -128,11 +135,13 @@ export class UpgradeScreen {
             desc.className = 'upgrade-desc';
             
             card.appendChild(rarity);
-            // card.appendChild(name);
             card.appendChild(desc);
             
-            if (canAfford) {
+            // Only attach selection handler if affordable (or free stat upgrade)
+            if (canAfford || !this.isBossWave) {
                 card.onclick = () => this.selectUpgrade(upgrade, card);
+            } else {
+                card.onclick = null;
             }
             
             this.cardsContainer.appendChild(card);
