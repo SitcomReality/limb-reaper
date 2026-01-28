@@ -1,11 +1,11 @@
 import { Fireball, SpinningBlades, LightningNova, IceShard, Whirlwind, SoulBolt, PoisonCloud, ChainLightning } from '../Weapons.js';
 
 export const RARITIES = [
-    { name: 'common', multiplier: 1.0, color: '#ffffff', weight: 100, cost: 5 },
-    { name: 'uncommon', multiplier: 1.5, color: '#1eff00', weight: 40, cost: 8 },
-    { name: 'rare', multiplier: 2.0, color: '#0070dd', weight: 15, cost: 12 },
-    { name: 'epic', multiplier: 2.5, color: '#a335ee', weight: 5, cost: 18 },
-    { name: 'legendary', multiplier: 3.0, color: '#ff8000', weight: 1, cost: 25 }
+    { name: 'common', multiplier: 1.0, color: '#ffffff', weight: 100, cost: 40 },
+    { name: 'uncommon', multiplier: 1.5, color: '#1eff00', weight: 40, cost: 64 },
+    { name: 'rare', multiplier: 2.0, color: '#0070dd', weight: 15, cost: 96 },
+    { name: 'epic', multiplier: 2.5, color: '#a335ee', weight: 5, cost: 144 },
+    { name: 'legendary', multiplier: 3.0, color: '#ff8000', weight: 1, cost: 200 }
 ];
 
 export const STAT_DEFINITIONS = [
@@ -35,8 +35,8 @@ export const WEAPON_UPGRADES = {
         type: 'ability',
         rarity: 'rare',
         weight: 15,
-        cost: 20,
-        upgradeCost: 10,
+        cost: 160,
+        upgradeCost: 80,
         weaponClass: SpinningBlades
     },
     lightning_nova: {
@@ -46,8 +46,8 @@ export const WEAPON_UPGRADES = {
         type: 'ability',
         rarity: 'rare',
         weight: 15,
-        cost: 25,
-        upgradeCost: 12,
+        cost: 200,
+        upgradeCost: 96,
         weaponClass: LightningNova
     },
     ice_shard: {
@@ -57,8 +57,8 @@ export const WEAPON_UPGRADES = {
         type: 'ability',
         rarity: 'rare',
         weight: 15,
-        cost: 15,
-        upgradeCost: 8,
+        cost: 120,
+        upgradeCost: 64,
         weaponClass: IceShard
     },
     fireball: {
@@ -68,8 +68,8 @@ export const WEAPON_UPGRADES = {
         type: 'ability',
         rarity: 'rare',
         weight: 15,
-        cost: 15,
-        upgradeCost: 8,
+        cost: 120,
+        upgradeCost: 64,
         weaponClass: Fireball
     },
     whirlwind: {
@@ -79,8 +79,8 @@ export const WEAPON_UPGRADES = {
         type: 'ability',
         rarity: 'rare',
         weight: 15,
-        cost: 18,
-        upgradeCost: 9,
+        cost: 144,
+        upgradeCost: 72,
         weaponClass: Whirlwind
     },
     soul_bolt: {
@@ -90,8 +90,8 @@ export const WEAPON_UPGRADES = {
         type: 'ability',
         rarity: 'rare',
         weight: 15,
-        cost: 20,
-        upgradeCost: 10,
+        cost: 160,
+        upgradeCost: 80,
         weaponClass: SoulBolt
     },
     poison_cloud: {
@@ -101,8 +101,8 @@ export const WEAPON_UPGRADES = {
         type: 'ability',
         rarity: 'rare',
         weight: 15,
-        cost: 22,
-        upgradeCost: 11,
+        cost: 176,
+        upgradeCost: 88,
         weaponClass: PoisonCloud
     },
     chain_lightning: {
@@ -112,8 +112,8 @@ export const WEAPON_UPGRADES = {
         type: 'ability',
         rarity: 'epic',
         weight: 8,
-        cost: 30,
-        upgradeCost: 15,
+        cost: 240,
+        upgradeCost: 120,
         weaponClass: ChainLightning
     }
 };

@@ -171,7 +171,7 @@ export class UpgradeScreen {
             if (costShouldShow) {
                 const cost = document.createElement('div');
                 cost.className = 'upgrade-cost';
-                const costText = upgrade.isUpgrade ? `Upgrade: ${upgrade.actualCost} heads` : `Cost: ${upgrade.actualCost} heads`;
+                const costText = upgrade.isUpgrade ? `Upgrade: ${upgrade.actualCost} MEAT` : `Cost: ${upgrade.actualCost} MEAT`;
                 cost.textContent = costText;
                 cost.style.cssText = 'font-weight: bold; margin: 8px 0; color: ' + (canAfford ? '#4CAF50' : '#ff4444');
                 card.appendChild(cost);
