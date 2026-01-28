@@ -12,7 +12,9 @@
   z-index: 50;
 }
 
-#hud > div {
+/* Allow interactive HUD regions (top bar, bottom bar, and indicator canvas) to receive pointer events,
+   but keep other direct child overlays non-interactive so clicks pass through to the game when appropriate. */
+#hud > div:not(.hud-top-bar):not(.hud-bottom-bar):not(#hud-indicator-canvas) {
   pointer-events: none;
 }
 
