@@ -76,7 +76,8 @@ function animate() {
         ui.updateHealth(player.currentHealth, player.stats.maxHealth);
         ui.updateKills(gameManager.killCount);
         ui.updateWave(gameManager.waveNumber); 
-        ui.updateMeat(gameManager.meatCollected);
+        ui.updateHeads(gameManager.headsCollected);
+        ui.updateLimbs(gameManager.limbsCollected);
         ui.updateTimer(gameManager.waveTimer);
         ui.updateStats(player);
         ui.updateWeapons(player.weapons);

@@ -32,7 +32,8 @@ export class GameManager {
         this.particleManager = new ParticleManager(scene);
         this.upgradeManager = new UpgradeManager();
         
-        this.meatCollected = 0;
+        this.headsCollected = 0;
+        this.limbsCollected = 0;
         this.waitingForNextWave = false;
         this.waveTimer = 0;
         this.waveDuration = 90;

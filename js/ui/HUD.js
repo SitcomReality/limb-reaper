@@ -51,16 +51,28 @@ export class HUD {
         const rightSide = document.createElement('div');
         rightSide.className = 'hud-right';
 
-        this.meatDisplay = document.createElement('div');
-        this.meatDisplay.className = 'meat-display';
-        this.meatDisplay.innerHTML = `<div class="health-label">MEAT</div><div class="wave-display" style="margin:0">0</div>`;
+        this.headDisplay = document.createElement('div');
+        this.headDisplay.className = 'head-display';
+        this.headDisplay = document.createElement('div');
+        this.headDisplay.className = 'head-display';
+        this.headDisplay.innerHTML = `<div class="health-label">HEADS</div><div class="wave-display" style="margin:0">0</div>`;
+        
+        this.limbDisplay = document.createElement('div');
+        this.limbDisplay.className = 'limb-display';
+        this.limbDisplay.innerHTML = `<div class="health-label">LIMBS</div><div class="wave-display" style="margin:0">0</div>`;
+
+        this.killDisplay = document.createElement('div');
+        this.killDisplay.className = 'kill-display';
+        this.killDisplay.innerHTML = `<div class="health-label">KILLS</div><div class="wave-display" style="margin:0">0</div>`;
 
         const pauseBtn = document.createElement('button');
         pauseBtn.innerHTML = '&#10074;&#10074;';
         pauseBtn.className = 'pause-btn';
         pauseBtn.onclick = onPause;
 
-        rightSide.appendChild(this.meatDisplay);
+        rightSide.appendChild(this.headDisplay);
+        rightSide.appendChild(this.limbDisplay);
+        rightSide.appendChild(this.killDisplay);
         rightSide.appendChild(pauseBtn);
 
         topBar.appendChild(healthContainer);
