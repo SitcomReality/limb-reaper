@@ -60,9 +60,8 @@ export class HUD {
         pauseBtn.className = 'pause-btn';
         pauseBtn.onclick = onPause;
 
-        rightSide.appendChild(this.headDisplay);
-        rightSide.appendChild(this.limbDisplay);
-        rightSide.appendChild(this.killDisplay);
+        // Only show the consolidated MEAT display and pause button in the top-right HUD.
+        rightSide.appendChild(this.meatDisplay);
         rightSide.appendChild(pauseBtn);
 
         topBar.appendChild(healthContainer);
@@ -199,16 +198,17 @@ export class HUD {
         this.waveDisplay.textContent = `Wave ${wave}`;
     }
 
+    // Legacy counters removed — keep no-op safely in case other systems call them.
     updateKills(kills) {
-        this.killDisplay.innerHTML = `<div style="font-size: 0.8em;">KILLS</div><div style="font-size: 1.5em; font-weight: bold;">${kills}</div>`;
+        // intentionally left blank; kills are no longer displayed in the top-bar
     }
 
     updateHeads(collected) {
-        this.headDisplay.innerHTML = `<div class="health-label">HEADS</div><div class="wave-display" style="margin:0">${collected}</div>`;
+        // intentionally left blank; heads are now part of consolidated 'meat'
     }
 
     updateLimbs(collected) {
-        this.limbDisplay.innerHTML = `<div class="health-label">LIMBS</div><div class="wave-display" style="margin:0">${collected}</div>`;
+        // intentionally left blank; limbs are now part of consolidated 'meat'
     }
 
     updateStats(player) {
