@@ -1,0 +1,195 @@
+saveGame(player) {
+        if (!player) return;
+        
+        const data = {
+            state: this.state,
+            waveNumber: this.waveNumber,
+            killCount: this.killCount,
+            headsCollected: this.headsCollected,
+            limbsCollected: this.limbsCollected,
+            characterType: player.type,
+=======
+    saveGame(player) {
+        if (!player) return;
+        
+        const data = {
+            state: this.state,
+            waveNumber: this.waveNumber,
+            killCount: this.killCount,
+            meatCollected: this.meatCollected,
+            characterType: player.type,
+>>>>>>> REPLACE
+
+        this.state = data.state || 'START_MENU';
+        this.waveNumber = data.waveNumber;
+        this.killCount = data.killCount;
+        this.headsCollected = data.headsCollected || 0;
+        this.limbsCollected = data.limbsCollected || 0;
+        this.selectedCharacter = data.characterType;
+=======
+        this.state = data.state || 'START_MENU';
+        this.waveNumber = data.waveNumber;
+        this.killCount = data.killCount;
+        this.meatCollected = data.meatCollected || 0;
+        this.selectedCharacter = data.characterType;
+>>>>>>> REPLACE
+
+    startNewGame(characterType) {
+        this.saveManager.deleteSave();
+        this.waveNumber = 0;
+        this.killCount = 0;
+        this.headsCollected = 0;
+        this.limbsCollected = 0;
+        this.upgradeManager = new UpgradeManager();
+=======
+    startNewGame(characterType) {
+        this.saveManager.deleteSave();
+        this.waveNumber = 0;
+        this.killCount = 0;
+        this.meatCollected = 0;
+        this.upgradeManager = new UpgradeManager();
+>>>>>>> REPLACE
+
+    triggerShop() {
+        this.gm.setState('SHOPPING');
+        this.gm.waitingForNextWave = true;
+        
+        // Generate and persist shop offers
+        const upgrades = this.gm.upgradeManager.getRandomUpgrades(3, true, window.playerRef, this.gm.headsCollected);
+        this.gm.currentOffers = upgrades;
+        
+        // Save state at start of shop
+        this.gm.saveGame(window.playerRef);
+        
+        const nextWave = this.gm.waveNumber + 1;
+        this.gm.onShowUpgrades?.(upgrades, true, this.gm.headsCollected, window.playerRef, nextWave);
+    }
+
+    startUpgrading(player) {
+        this.gm.setState('UPGRADING');
+        this.gm.waitingForNextWave = true;
+        
+        // Generate and persist upgrade offers (with health)
+        const upgrades = this.gm.upgradeManager.getRandomUpgrades(3, false, player, this.gm.headsCollected);
+        this.gm.currentOffers = upgrades;
+        
+        // Save state at start of upgrading
+        this.gm.saveGame(player);
+        
+        const nextWave = this.gm.waveNumber + 1;
+        this.gm.onShowUpgrades?.(upgrades, false, this.gm.headsCollected, player, nextWave);
+    }
+=======
+    triggerShop() {
+        this.gm.setState('SHOPPING');
+        this.gm.waitingForNextWave = true;
+        
+        // Generate and persist shop offers
+        const upgrades = this.gm.upgradeManager.getRandomUpgrades(3, true, window.playerRef, this.gm.meatCollected);
+        this.gm.currentOffers = upgrades;
+        
+        // Save state at start of shop
+        this.gm.saveGame(window.playerRef);
+        
+        const nextWave = this.gm.waveNumber + 1;
+        this.gm.onShowUpgrades?.(upgrades, true, this.gm.meatCollected, window.playerRef, nextWave);
+    }
+
+    startUpgrading(player) {
+        this.gm.setState('UPGRADING');
+        this.gm.waitingForNextWave = true;
+        
+        // Generate and persist upgrade offers (with health)
+        const upgrades = this.gm.upgradeManager.getRandomUpgrades(3, false, player, this.gm.meatCollected);
+        this.gm.currentOffers = upgrades;
+        
+        // Save state at start of upgrading
+        this.gm.saveGame(player);
+        
+        const nextWave = this.gm.waveNumber + 1;
+        this.gm.onShowUpgrades?.(upgrades, false, this.gm.meatCollected, player, nextWave);
+    }
+>>>>>>> REPLACE
+
+        if (this.gm.headsCollected < cost) {
+            this.gm.audioManager.playSound('hit', 0.05);
+            return null;
+        }
+        
+        this.gm.headsCollected -= cost;
+        const result = this.gm.upgradeManager.applyUpgrade(player, upgradeId, upgrade);
+        
+        this.gm.audioManager.playSound('level_up');
+        
+        if (this.gm.state === 'SHOPPING') {
+            // Refresh shop offers (reroll)
+            const newUpgrades = this.gm.upgradeManager.getRandomUpgrades(3, true, player, this.gm.headsCollected);
+            this.gm.currentOffers = newUpgrades;
+            
+            // Save state after purchase
+            this.gm.saveGame(player);
+            
+            const nextWave = this.gm.waveNumber + 1;
+            this.gm.onShowUpgrades?.(newUpgrades, true, this.gm.headsCollected, player, nextWave);
+=======
+        if (this.gm.meatCollected < cost) {
+            this.gm.audioManager.playSound('hit', 0.05);
+            return null;
+        }
+        
+        this.gm.meatCollected -= cost;
+        const result = this.gm.upgradeManager.applyUpgrade(player, upgradeId, upgrade);
+        
+        this.gm.audioManager.playSound('level_up');
+        
+        if (this.gm.state === 'SHOPPING') {
+            // Refresh shop offers (reroll)
+            const newUpgrades = this.gm.upgradeManager.getRandomUpgrades(3, true, player, this.gm.meatCollected);
+            this.gm.currentOffers = newUpgrades;
+            
+            // Save state after purchase
+            this.gm.saveGame(player);
+            
+            const nextWave = this.gm.waveNumber + 1;
+            this.gm.onShowUpgrades?.(newUpgrades, true, this.gm.meatCollected, player, nextWave);
+>>>>>>> REPLACE
+
+    updateKills(kills) {
+        this.killDisplay.innerHTML = `<div style="font-size: 0.8em;">KILLS</div><div style="font-size: 1.5em; font-weight: bold;">${kills}</div>`;
+    }
+
+    updateHeads(collected) {
+        this.headDisplay.innerHTML = `<div class="health-label">HEADS</div><div class="wave-display" style="margin:0">${collected}</div>`;
+    }
+
+    updateLimbs(collected) {
+        this.limbDisplay.innerHTML = `<div class="health-label">LIMBS</div><div class="wave-display" style="margin:0">${collected}</div>`;
+    }
+=======
+    updateKills(kills) {
+        // Removed from top bar
+    }
+
+    updateMeat(collected) {
+        this.meatDisplay.innerHTML = `<div class="health-label">MEAT</div><div class="wave-display" style="margin:0">${collected}</div>`;
+    }
+>>>>>>> REPLACE
+
+            if (costShouldShow) {
+                const cost = document.createElement('div');
+                cost.className = 'upgrade-cost';
+                const costText = upgrade.isUpgrade ? `Upgrade: ${upgrade.actualCost} heads` : `Cost: ${upgrade.actualCost} heads`;
+                cost.textContent = costText;
+                cost.style.cssText = 'font-weight: bold; margin: 8px 0; color: ' + (canAfford ? '#4CAF50' : '#ff4444');
+                card.appendChild(cost);
+            }
+=======
+            if (costShouldShow) {
+                const cost = document.createElement('div');
+                cost.className = 'upgrade-cost';
+                const costText = upgrade.isUpgrade ? `Upgrade: ${upgrade.actualCost} meat` : `Cost: ${upgrade.actualCost} meat`;
+                cost.textContent = costText;
+                cost.style.cssText = 'font-weight: bold; margin: 8px 0; color: ' + (canAfford ? '#4CAF50' : '#ff4444');
+                card.appendChild(cost);
+            }
+>>>>>>> REPLACE

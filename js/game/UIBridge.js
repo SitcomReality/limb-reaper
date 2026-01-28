@@ -85,9 +85,7 @@ export class UIBridge {
         // Just update values in the HUD components, don't force it to show
         // because we might be on a menu screen.
         this.ui.updateWave(this.gm.waveNumber);
-        this.ui.updateKills(this.gm.killCount);
-        this.ui.updateHeads(this.gm.headsCollected);
-        this.ui.updateLimbs(this.gm.limbsCollected);
+        this.ui.updateMeat(this.gm.meatCollected);
         if (this.player) {
             this.ui.updateHealth(this.player.currentHealth, this.player.stats.maxHealth);
             this.ui.updateStats(this.player);

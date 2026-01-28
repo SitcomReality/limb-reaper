@@ -78,8 +78,7 @@ export class UI {
     updateIndicators(heads) { this.hud.updateIndicators(heads); }
     updateWave(wave) { this.hud.updateWave(wave); }
     updateKills(kills) { this.hud.updateKills(kills); }
-    updateHeads(collected) { this.hud.updateHeads(collected); }
-    updateLimbs(collected) { this.hud.updateLimbs(collected); }
+    updateMeat(collected) { this.hud.updateMeat(collected); }
     updateTimer(time) { this.hud.updateTimer(time); }
 
     updateStats(player) { this.hud.updateStats(player); }
