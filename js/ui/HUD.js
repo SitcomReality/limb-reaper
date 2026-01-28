@@ -135,8 +135,8 @@ export class HUD {
         this.updateBottomBarVisibility();
     }
 
-    toggleCollapse() {
-        this.isCollapsed = !this.isCollapsed;
+    toggleCollapse(forceValue) {
+        this.isCollapsed = (forceValue !== undefined) ? forceValue : !this.isCollapsed;
         this.bottomBar.classList.toggle('collapsed', this.isCollapsed);
         this.collapseBtn.innerHTML = this.isCollapsed ? '▲' : '▼';
         this.updateBottomBarVisibility();

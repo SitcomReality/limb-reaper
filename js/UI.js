@@ -64,6 +64,7 @@ export class UI {
         this.hideAll();
         this.hud.show();
         this.hud.setWaveContext(false);
+        this.hud.toggleCollapse(true); // Force collapse to save space during upgrading/shopping
         this.upgradeScreen.show(upgrades, isBossWave, headsAvailable, player, nextWave);
         
         // Wire up health preview callbacks

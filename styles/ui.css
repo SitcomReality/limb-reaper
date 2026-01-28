@@ -6,9 +6,9 @@ button {
 .ui-btn {
   background: linear-gradient(135deg, #FF8800 0%, #CC5500 100%);
   color: #F5F5F5;
-  border: 4px solid #0A0A0A;
-  padding: 18px 32px;
-  font-size: 1.3em;
+  border: 3px solid #0A0A0A;
+  padding: 10px 16px;
+  font-size: 1.05em;
   font-weight: bold;
   cursor: pointer;
   transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
@@ -25,9 +25,20 @@ button {
     -2px  2px 0 #0A0A0A,
      2px  2px 0 #0A0A0A;
   box-shadow: 
-    0 6px 0 #0A0A0A,
-    0 8px 12px rgba(0, 0, 0, 0.4);
+    0 4px 0 #0A0A0A,
+    0 6px 8px rgba(0, 0, 0, 0.4);
   transform: translateY(0);
+}
+
+@media (min-width: 768px) {
+  .ui-btn {
+    border-width: 4px;
+    padding: 18px 32px;
+    font-size: 1.3em;
+    box-shadow: 
+      0 6px 0 #0A0A0A,
+      0 8px 12px rgba(0, 0, 0, 0.4);
+  }
 }
 
 .ui-btn::after {

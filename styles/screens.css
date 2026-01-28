@@ -219,7 +219,7 @@
   pointer-events: auto;
   overflow: hidden;
   z-index: 40;
-  padding-top: 80px; /* Space for HUD top bar */
+  padding-top: 50px; /* Reduced space for HUD top bar */
 }
 
 .upgrade-header {
@@ -230,21 +230,36 @@
 .upgrade-content {
   flex: 1;
   overflow-y: auto;
-  padding: 20px 12px;
+  padding: 10px 8px; /* Tighter padding for mobile */
   display: flex;
   justify-content: center;
   align-items: flex-start;
   -webkit-overflow-scrolling: touch;
 }
 
+@media (min-width: 768px) {
+  .upgrade-content {
+    padding: 30px 20px;
+  }
+}
+
 .upgrade-actions {
   flex-shrink: 0;
-  padding: 16px 20px 180px 20px; /* Bottom padding to clear HUD tabs */
-  background: linear-gradient(0deg, rgba(26,26,26,1) 30%, rgba(26,26,26,0) 100%);
+  padding: 6px 10px 48px 10px; /* Clearance for collapsed HUD */
+  background: linear-gradient(0deg, rgba(26,26,26,1) 80%, rgba(26,26,26,0) 100%);
   display: flex;
-  gap: 16px;
+  gap: 8px;
   justify-content: center;
   align-items: center;
+  z-index: 10;
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .upgrade-actions {
+    padding: 16px 20px 60px 20px;
+    gap: 16px;
+  }
 }
 
 @media (min-width: 768px) {
@@ -255,8 +270,8 @@
 
 .upgrade-title {
   color: #F5F5F5;
-  font-size: 1.6em;
-  margin-bottom: 12px;
+  font-size: 1.5em;
+  margin-bottom: 2px;
   font-family: 'Luckiest Guy', sans-serif;
   text-shadow: 
     -3px -3px 0 #0A0A0A,  
@@ -275,11 +290,17 @@
 
 .upgrade-grid {
   display: flex;
-  gap: 12px;
+  gap: 8px; /* Tighter gap for mobile */
   flex-wrap: wrap;
   justify-content: center;
   width: 100%;
   max-width: 1000px;
+}
+
+@media (min-width: 768px) {
+  .upgrade-grid {
+    gap: 16px;
+  }
 }
 
 @media (min-width: 768px) {
@@ -369,7 +390,7 @@
 }
 
 .upgrade-skip-btn {
-  margin: 16px auto;
+  margin: 4px auto;
   width: 90%;
   max-width: 300px;
 }
