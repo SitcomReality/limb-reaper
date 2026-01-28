@@ -17,46 +17,11 @@ export class UpgradeScreen {
     }
 
     createLayout() {
-        // Top bar with health and currency
-        this.topBar = document.createElement('div');
-        this.topBar.className = 'upgrade-top-bar';
-        
-        this.healthContainer = document.createElement('div');
-        this.healthContainer.className = 'upgrade-health';
-        this.healthContainer.innerHTML = `
-            <div class="health-label">HEALTH</div>
-            <div class="health-bar-bg">
-                <div class="health-bar"></div>
-                <div class="health-bar-preview"></div>
-            </div>
-        `;
-        
-        this.currencyDisplay = document.createElement('div');
-        this.currencyDisplay.className = 'upgrade-currency';
-        this.currencyDisplay.innerHTML = `<div class="currency-label">MEAT</div><div class="currency-value">0</div>`;
-        
-        this.waveInfo = document.createElement('div');
-        this.waveInfo.className = 'upgrade-wave-info';
-        
-        this.topBar.appendChild(this.healthContainer);
-        this.topBar.appendChild(this.waveInfo);
-        this.topBar.appendChild(this.currencyDisplay);
-
-        // Main content area
+        // Main content area (no duplicate top bar)
         this.content = document.createElement('div');
         this.content.className = 'upgrade-content';
 
-        // Left sidebar: Stats and Weapons
-        this.sidebar = document.createElement('div');
-        this.sidebar.className = 'upgrade-sidebar';
-        
-        this.statPanel = new StatPanel();
-        this.weaponPanel = new WeaponPanel();
-        
-        this.sidebar.appendChild(this.statPanel.element);
-        this.sidebar.appendChild(this.weaponPanel.element);
-
-        // Center: Upgrade cards
+        // Upgrade cards area
         this.cardsArea = document.createElement('div');
         this.cardsArea.className = 'upgrade-cards-area';
         
@@ -82,7 +47,6 @@ export class UpgradeScreen {
             </div>
         `;
         
-        this.content.appendChild(this.sidebar);
         this.content.appendChild(this.cardsArea);
         this.content.appendChild(this.previewPanel);
 
@@ -91,13 +55,11 @@ export class UpgradeScreen {
         this.skipBtn.className = 'ui-btn upgrade-skip-btn';
         this.skipBtn.onclick = () => this.onSkip?.();
 
-        this.element.appendChild(this.topBar);
-        this.element.appendChild(this.content);
-        this.element.appendChild(this.skipBtn);
-
-        // Attach preview handlers
         this.previewPanel.querySelector('.preview-confirm').onclick = () => this.confirmSelection();
         this.previewPanel.querySelector('.preview-cancel').onclick = () => this.cancelSelection();
+
+        this.element.appendChild(this.content);
+        this.element.appendChild(this.skipBtn);
     }
 
     show(upgrades, isBossWave, headsAvailable = 0, player = null, nextWave = 1) {
@@ -105,26 +67,9 @@ export class UpgradeScreen {
         this.isBossWave = isBossWave;
         this.player = player;
         this.currentUpgrades = upgrades;
+        this.headsAvailable = headsAvailable;
         
         this.title.textContent = isBossWave ? 'SHOP' : 'UPGRADE';
-        
-        // Update top bar
-        const isBoss = (nextWave % 3 === 0);
-        this.waveInfo.innerHTML = `
-            <div class="wave-label">NEXT WAVE</div>
-            <div class="wave-number">${nextWave}${isBoss ? ' <span class="boss-label">BOSS</span>' : ''}</div>
-        `;
-        
-        this.currencyDisplay.querySelector('.currency-value').textContent = headsAvailable;
-        
-        if (player) {
-            const healthPercent = (player.currentHealth / player.stats.maxHealth) * 100;
-            const healthBar = this.healthContainer.querySelector('.health-bar');
-            healthBar.style.width = `${healthPercent}%`;
-            
-            this.statPanel.update(player);
-            this.weaponPanel.update(player.weapons, player);
-        }
 
         // Skip button
         if (isBossWave) {
@@ -201,49 +146,18 @@ export class UpgradeScreen {
     showPreview(upgrade) {
         const previewContent = this.previewPanel.querySelector('.preview-content');
         const confirmBtn = this.previewPanel.querySelector('.preview-confirm');
-        const previewBar = this.healthContainer.querySelector('.health-bar-preview');
         
         // Reset defaults
         confirmBtn.disabled = false;
         confirmBtn.style.opacity = '1';
         confirmBtn.textContent = 'Confirm';
-        if (previewBar) previewBar.style.display = 'none';
 
         if (!this.player) return;
-        
-        if (upgrade.type === 'stat') {
-            // Calculate stat changes
-            const changes = {};
-            if (upgrade.statKey) {
-                const def = this.getStatDefinition(upgrade.statKey);
-                if (def) {
-                    const rarity = upgrade.rarity || 'common';
-                    const rarityData = this.getRarityData(rarity);
-                    changes[upgrade.statKey] = def.baseIncr * rarityData.multiplier;
-                }
-            }
-            
-            this.statPanel.update(this.player, changes);
-            previewContent.innerHTML = `<p>Selecting <strong>${upgrade.name}</strong></p>`;
-        } else if (upgrade.type === 'ability') {
-            previewContent.innerHTML = `
-                <p>Selecting <strong>${upgrade.name}</strong></p>
-                <p>${upgrade.description}</p>
-            `;
-        } else if (upgrade.type === 'health') {
+
+        // Notify external HUD for health preview
+        if (upgrade.type === 'health') {
             const healAmount = Math.round(this.player.stats.maxHealth * upgrade.percent);
             
-            // Visual highlight for health restore
-            if (previewBar) {
-                const currentPercent = (this.player.currentHealth / this.player.stats.maxHealth) * 100;
-                const healPercent = upgrade.percent * 100;
-                const cappedHealPercent = Math.min(healPercent, 100 - currentPercent);
-                
-                previewBar.style.left = `${currentPercent}%`;
-                previewBar.style.width = `${cappedHealPercent}%`;
-                previewBar.style.display = 'block';
-            }
-
             // Disable if full health
             if (this.player.currentHealth >= this.player.stats.maxHealth) {
                 confirmBtn.disabled = true;
@@ -253,6 +167,19 @@ export class UpgradeScreen {
 
             previewContent.innerHTML = `
                 <p>Restore <strong style="color: #33DD22">${healAmount} HP</strong></p>
+            `;
+
+            // Trigger health preview on HUD
+            if (this.onHealthPreview) {
+                this.onHealthPreview(upgrade.percent);
+            }
+        } else if (upgrade.type === 'stat') {
+            // No preview changes needed for stat panel
+            previewContent.innerHTML = `<p>Selecting <strong>${upgrade.name}</strong></p>`;
+        } else if (upgrade.type === 'ability') {
+            previewContent.innerHTML = `
+                <p>Selecting <strong>${upgrade.name}</strong></p>
+                <p>${upgrade.description}</p>
             `;
         }
         
@@ -276,12 +203,10 @@ export class UpgradeScreen {
     cancelSelection() {
         this.selectedUpgrade = null;
         this.previewPanel.style.display = 'none';
-        
-        const previewBar = this.healthContainer.querySelector('.health-bar-preview');
-        if (previewBar) previewBar.style.display = 'none';
 
-        if (this.player) {
-            this.statPanel.update(this.player);
+        // Hide health preview
+        if (this.onHealthPreviewCancel) {
+            this.onHealthPreviewCancel();
         }
     }
 

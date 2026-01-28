@@ -57,15 +57,24 @@ export class UI {
     showHUD() {
         this.hideAll();
         this.hud.show();
+        this.hud.setWaveContext(true);
     }
 
     showUpgrades(upgrades, isBossWave, headsAvailable, player, nextWave) {
         this.hideAll();
+        this.hud.show();
+        this.hud.setWaveContext(false);
         this.upgradeScreen.show(upgrades, isBossWave, headsAvailable, player, nextWave);
+        
+        // Wire up health preview callbacks
+        this.upgradeScreen.onHealthPreview = (percent) => this.hud.showHealthPreview(percent);
+        this.upgradeScreen.onHealthPreviewCancel = () => this.hud.hideHealthPreview();
     }
 
     showWaveReady(waveNumber, player) {
         this.hideAll();
+        this.hud.show();
+        this.hud.setWaveContext(false);
         this.waveReady.show(waveNumber, player);
     }
 

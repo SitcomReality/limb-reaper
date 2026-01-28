@@ -4,28 +4,25 @@ export class HUD {
         this.element.id = 'hud';
         this.element.className = 'hud';
 
+        // Top bar - universal across all screens
         const topBar = document.createElement('div');
         topBar.className = 'hud-top-bar';
 
         const healthContainer = document.createElement('div');
         healthContainer.className = 'health-container';
         
-        // Top row: label and numeric health readout
         const healthTop = document.createElement('div');
         healthTop.style.display = 'flex';
         healthTop.style.justifyContent = 'space-between';
         healthTop.style.alignItems = 'baseline';
 
         const healthLabel = document.createElement('div');
-        healthLabel.textContent = 'HEALTH';
+        healthLabel.textContent = 'HP';
         healthLabel.className = 'health-label';
         
         this.healthText = document.createElement('div');
         this.healthText.className = 'health-text';
-        this.healthText.style.fontSize = '0.9em';
-        this.healthText.style.fontWeight = '700';
-        this.healthText.style.marginLeft = '8px';
-        this.healthText.textContent = '0 / 0';
+        this.healthText.textContent = '0/0';
         
         healthTop.appendChild(healthLabel);
         healthTop.appendChild(this.healthText);
@@ -35,8 +32,12 @@ export class HUD {
         
         this.healthBar = document.createElement('div');
         this.healthBar.className = 'health-bar';
+
+        this.healthBarPreview = document.createElement('div');
+        this.healthBarPreview.className = 'health-bar-preview';
         
         healthBarBg.appendChild(this.healthBar);
+        healthBarBg.appendChild(this.healthBarPreview);
         healthContainer.appendChild(healthTop);
         healthContainer.appendChild(healthBarBg);
 
@@ -60,7 +61,6 @@ export class HUD {
         pauseBtn.className = 'pause-btn';
         pauseBtn.onclick = onPause;
 
-        // Only show the consolidated MEAT display and pause button in the top-right HUD.
         rightSide.appendChild(this.meatDisplay);
         rightSide.appendChild(pauseBtn);
 
@@ -71,7 +71,7 @@ export class HUD {
         
         this.element.appendChild(topBar);
 
-        // Canvas-based indicator system for high performance
+        // Canvas-based indicator system
         this.indicatorCanvas = document.createElement('canvas');
         this.indicatorCanvas.id = 'hud-indicator-canvas';
         this.indicatorCanvas.style.cssText = 'position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;';
@@ -81,25 +81,90 @@ export class HUD {
         this.resizeCanvas();
         window.addEventListener('resize', () => this.resizeCanvas());
 
-        // Bottom bar for stats and weapon slots
+        // Bottom bar - collapsible with tabs
         this.bottomBar = document.createElement('div');
         this.bottomBar.className = 'hud-bottom-bar';
         
-        // Stats panel
+        // Tab controls
+        this.tabControls = document.createElement('div');
+        this.tabControls.className = 'hud-tabs';
+        
+        this.statsTab = document.createElement('button');
+        this.statsTab.className = 'hud-tab active';
+        this.statsTab.textContent = 'Stats';
+        this.statsTab.onclick = () => this.switchTab('stats');
+        
+        this.weaponsTab = document.createElement('button');
+        this.weaponsTab.className = 'hud-tab';
+        this.weaponsTab.textContent = 'Weapons';
+        this.weaponsTab.onclick = () => this.switchTab('weapons');
+        
+        this.collapseBtn = document.createElement('button');
+        this.collapseBtn.className = 'hud-collapse-btn';
+        this.collapseBtn.innerHTML = '▼';
+        this.collapseBtn.onclick = () => this.toggleCollapse();
+        
+        this.tabControls.appendChild(this.statsTab);
+        this.tabControls.appendChild(this.weaponsTab);
+        this.tabControls.appendChild(this.collapseBtn);
+        
+        // Content panels
         this.statsPanel = document.createElement('div');
         this.statsPanel.className = 'stats-panel';
-        // Cache to avoid unnecessary DOM churn every frame
         this.lastStatsSignature = '';
         
-        // Weapon slots
         this.weaponSlots = document.createElement('div');
         this.weaponSlots.className = 'weapon-slots';
         
+        this.bottomBar.appendChild(this.tabControls);
         this.bottomBar.appendChild(this.statsPanel);
         this.bottomBar.appendChild(this.weaponSlots);
         this.element.appendChild(this.bottomBar);
 
+        this.currentTab = 'stats';
+        this.isCollapsed = false;
+        this.updateBottomBarVisibility();
+
         parent.appendChild(this.element);
+    }
+
+    switchTab(tab) {
+        this.currentTab = tab;
+        this.statsTab.classList.toggle('active', tab === 'stats');
+        this.weaponsTab.classList.toggle('active', tab === 'weapons');
+        this.updateBottomBarVisibility();
+    }
+
+    toggleCollapse() {
+        this.isCollapsed = !this.isCollapsed;
+        this.bottomBar.classList.toggle('collapsed', this.isCollapsed);
+        this.collapseBtn.innerHTML = this.isCollapsed ? '▲' : '▼';
+        this.updateBottomBarVisibility();
+    }
+
+    updateBottomBarVisibility() {
+        if (this.isCollapsed) {
+            this.statsPanel.style.display = 'none';
+            this.weaponSlots.style.display = 'none';
+        } else {
+            this.statsPanel.style.display = this.currentTab === 'stats' ? 'grid' : 'none';
+            this.weaponSlots.style.display = this.currentTab === 'weapons' ? 'flex' : 'none';
+        }
+    }
+
+    showHealthPreview(percent) {
+        if (!this.healthBarPreview) return;
+        const currentPercent = parseFloat(this.healthBar.style.width) || 0;
+        const healPercent = Math.min(percent * 100, 100 - currentPercent);
+        this.healthBarPreview.style.left = `${currentPercent}%`;
+        this.healthBarPreview.style.width = `${healPercent}%`;
+        this.healthBarPreview.style.display = 'block';
+    }
+
+    hideHealthPreview() {
+        if (this.healthBarPreview) {
+            this.healthBarPreview.style.display = 'none';
+        }
     }
 
     resizeCanvas() {
@@ -358,5 +423,10 @@ export class HUD {
             this.timerDisplay.style.color = 'white';
             this.timerDisplay.style.transform = 'scale(1)';
         }
+    }
+
+    setWaveContext(isPlaying) {
+        // Show/hide timer based on context
+        this.timerDisplay.style.display = isPlaying ? 'block' : 'none';
     }
 }

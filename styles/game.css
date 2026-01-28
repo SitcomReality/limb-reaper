@@ -2,20 +2,34 @@
 
 .upgrade-card, .shop-item {
   background: rgba(26, 26, 26, 0.9);
-  border: 5px solid #0A0A0A;
-  padding: 32px 24px;
-  border-radius: 16px;
+  border: 4px solid #0A0A0A;
+  padding: 16px 12px;
+  border-radius: 12px;
   cursor: pointer;
   transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-  min-width: 220px;
-  max-width: 260px;
+  width: calc(50% - 6px);
+  min-width: 140px;
+  max-width: 240px;
   pointer-events: auto;
   box-shadow: 
-    0 6px 0 #0A0A0A,
-    0 8px 16px rgba(0, 0, 0, 0.6);
+    0 4px 0 #0A0A0A,
+    0 6px 12px rgba(0, 0, 0, 0.6);
   font-family: 'Fredoka One', sans-serif;
   position: relative;
   transform: translateY(0);
+}
+
+@media (min-width: 768px) {
+  .upgrade-card, .shop-item {
+    border: 5px solid #0A0A0A;
+    padding: 24px 18px;
+    width: auto;
+    min-width: 200px;
+    max-width: 260px;
+    box-shadow: 
+      0 6px 0 #0A0A0A,
+      0 8px 16px rgba(0, 0, 0, 0.6);
+  }
 }
 
 .upgrade-card::before, .shop-item::before {
@@ -146,28 +160,44 @@
 }
 
 .upgrade-card .upgrade-name, .shop-item .upgrade-name {
-  font-size: 1.5em;
+  font-size: 1em;
   font-weight: bold;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
   color: #F5F5F5;
   text-shadow: 
     -2px -2px 0 #0A0A0A,  
      2px -2px 0 #0A0A0A,
     -2px  2px 0 #0A0A0A,
      2px  2px 0 #0A0A0A;
+  line-height: 1.2;
+}
+
+@media (min-width: 768px) {
+  .upgrade-card .upgrade-name, .shop-item .upgrade-name {
+    font-size: 1.3em;
+    margin-bottom: 8px;
+  }
 }
 
 .upgrade-card .upgrade-rarity, .shop-item .upgrade-rarity {
-  font-size: 0.75em;
+  font-size: 0.65em;
   opacity: 0.8;
-  margin-bottom: 12px;
-  letter-spacing: 1.5px;
+  margin-bottom: 6px;
+  letter-spacing: 1px;
   text-transform: uppercase;
 }
 
+@media (min-width: 768px) {
+  .upgrade-card .upgrade-rarity, .shop-item .upgrade-rarity {
+    font-size: 0.75em;
+    margin-bottom: 10px;
+    letter-spacing: 1.5px;
+  }
+}
+
 .upgrade-card .upgrade-cost, .shop-item .upgrade-cost {
-  font-size: 1.15em;
-  margin: 10px 0;
+  font-size: 0.9em;
+  margin: 6px 0;
   text-shadow: 
     -1px -1px 0 #0A0A0A,  
      1px -1px 0 #0A0A0A,
@@ -175,9 +205,23 @@
      1px  1px 0 #0A0A0A;
 }
 
+@media (min-width: 768px) {
+  .upgrade-card .upgrade-cost, .shop-item .upgrade-cost {
+    font-size: 1.05em;
+    margin: 8px 0;
+  }
+}
+
 .upgrade-card .upgrade-desc, .shop-item .upgrade-desc {
-  font-size: 1.05em;
-  line-height: 1.5;
+  font-size: 0.85em;
+  line-height: 1.3;
   opacity: 0.95;
   color: rgba(245, 245, 245, 0.95);
+}
+
+@media (min-width: 768px) {
+  .upgrade-card .upgrade-desc, .shop-item .upgrade-desc {
+    font-size: 0.95em;
+    line-height: 1.4;
+  }
 }
