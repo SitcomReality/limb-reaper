@@ -12,14 +12,14 @@ export class UpgradeHandler {
         this.gm.waitingForNextWave = true;
         
         // Generate and persist shop offers
-        const upgrades = this.gm.upgradeManager.getRandomUpgrades(3, true, window.playerRef, this.gm.headsCollected);
+        const upgrades = this.gm.upgradeManager.getRandomUpgrades(3, true, window.playerRef, this.gm.meat);
         this.gm.currentOffers = upgrades;
         
         // Save state at start of shop
         this.gm.saveGame(window.playerRef);
         
         const nextWave = this.gm.waveNumber + 1;
-        this.gm.onShowUpgrades?.(upgrades, true, this.gm.headsCollected, window.playerRef, nextWave);
+        this.gm.onShowUpgrades?.(upgrades, true, this.gm.meat, window.playerRef, nextWave);
     }
 
     startUpgrading(player) {
@@ -27,14 +27,14 @@ export class UpgradeHandler {
         this.gm.waitingForNextWave = true;
         
         // Generate and persist upgrade offers (with health)
-        const upgrades = this.gm.upgradeManager.getRandomUpgrades(3, false, player, this.gm.headsCollected);
+        const upgrades = this.gm.upgradeManager.getRandomUpgrades(3, false, player, this.gm.meat);
         this.gm.currentOffers = upgrades;
         
         // Save state at start of upgrading
         this.gm.saveGame(player);
         
         const nextWave = this.gm.waveNumber + 1;
-        this.gm.onShowUpgrades?.(upgrades, false, this.gm.headsCollected, player, nextWave);
+        this.gm.onShowUpgrades?.(upgrades, false, this.gm.meat, player, nextWave);
     }
 
     skipUpgrade(player) {
@@ -65,26 +65,26 @@ export class UpgradeHandler {
         // Use the actualCost stamped on the offer
         const cost = (typeof upgrade.actualCost === 'number') ? upgrade.actualCost : (upgrade.cost || 0);
         
-        if (this.gm.headsCollected < cost) {
+        if (this.gm.meat < cost) {
             this.gm.audioManager.playSound('hit', 0.05);
             return null;
         }
         
-        this.gm.headsCollected -= cost;
+        this.gm.meat -= cost;
         const result = this.gm.upgradeManager.applyUpgrade(player, upgradeId, upgrade);
         
         this.gm.audioManager.playSound('level_up');
         
         if (this.gm.state === 'SHOPPING') {
             // Refresh shop offers (reroll)
-            const newUpgrades = this.gm.upgradeManager.getRandomUpgrades(3, true, player, this.gm.headsCollected);
+            const newUpgrades = this.gm.upgradeManager.getRandomUpgrades(3, true, player, this.gm.meat);
             this.gm.currentOffers = newUpgrades;
             
             // Save state after purchase
             this.gm.saveGame(player);
             
             const nextWave = this.gm.waveNumber + 1;
-            this.gm.onShowUpgrades?.(newUpgrades, true, this.gm.headsCollected, player, nextWave);
+            this.gm.onShowUpgrades?.(newUpgrades, true, this.gm.meat, player, nextWave);
         } else {
             // Normal upgrade selected - move to next wave
             this.gm.finishUpgrading(player);

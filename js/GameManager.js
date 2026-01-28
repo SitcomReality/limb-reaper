@@ -32,8 +32,7 @@ export class GameManager {
         this.particleManager = new ParticleManager(scene);
         this.upgradeManager = new UpgradeManager();
         
-        this.headsCollected = 0;
-        this.limbsCollected = 0;
+        this.meat = 0;
         this.waitingForNextWave = false;
         this.waveTimer = 0;
         this.waveDuration = 90;
@@ -65,8 +64,7 @@ export class GameManager {
             state: this.state,
             waveNumber: this.waveNumber,
             killCount: this.killCount,
-            headsCollected: this.headsCollected,
-            limbsCollected: this.limbsCollected,
+            meat: this.meat,
             characterType: player.type,
             stats: player.stats,
             currentHealth: player.currentHealth,
@@ -85,8 +83,7 @@ export class GameManager {
         this.state = data.state || 'START_MENU';
         this.waveNumber = data.waveNumber;
         this.killCount = data.killCount;
-        this.headsCollected = data.headsCollected || 0;
-        this.limbsCollected = data.limbsCollected || 0;
+        this.meat = data.meat || 0;
         this.selectedCharacter = data.characterType;
         this.upgradeManager.appliedUpgrades = data.upgrades || [];
         this.currentOffers = data.currentOffers || [];
@@ -99,8 +96,7 @@ export class GameManager {
         this.saveManager.deleteSave();
         this.waveNumber = 0;
         this.killCount = 0;
-        this.headsCollected = 0;
-        this.limbsCollected = 0;
+        this.meat = 0;
         this.upgradeManager = new UpgradeManager();
         this.selectedCharacter = characterType;
         this.currentOffers = [];

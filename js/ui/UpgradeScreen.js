@@ -33,7 +33,7 @@ export class UpgradeScreen {
         
         this.currencyDisplay = document.createElement('div');
         this.currencyDisplay.className = 'upgrade-currency';
-        this.currencyDisplay.innerHTML = `<div class="currency-label">HEADS</div><div class="currency-value">0</div>`;
+        this.currencyDisplay.innerHTML = `<div class="currency-label">MEAT</div><div class="currency-value">0</div>`;
         
         this.waveInfo = document.createElement('div');
         this.waveInfo.className = 'upgrade-wave-info';

@@ -74,10 +74,8 @@ function animate() {
         
         // UI Sync
         ui.updateHealth(player.currentHealth, player.stats.maxHealth);
-        ui.updateKills(gameManager.killCount);
         ui.updateWave(gameManager.waveNumber); 
-        ui.updateHeads(gameManager.headsCollected);
-        ui.updateLimbs(gameManager.limbsCollected);
+        ui.updateMeat(gameManager.meat);
         ui.updateTimer(gameManager.waveTimer);
         ui.updateStats(player);
         ui.updateWeapons(player.weapons);
