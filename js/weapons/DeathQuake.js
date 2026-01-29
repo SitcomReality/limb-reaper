@@ -24,7 +24,7 @@ export class MeleePummel extends Weapon {
             aimRange: baseRange * 1.5,
             radius: (1.5 + (this.level >= 4 ? 0.5 : 0)) * 0.5,
             duration: 1.8,
-            color: '#FF8800'
+            color: '#0080FF'
         };
     }
 

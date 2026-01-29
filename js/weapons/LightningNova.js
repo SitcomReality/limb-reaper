@@ -14,7 +14,7 @@ export class LightningNova extends Weapon {
             damage: 20 + (this.level * 5),
             cooldown: Math.max(0.5, 3.0 - (this.level * 0.4)),
             radius: 3.0 + (this.level * 0.5),
-            color: '#FFF200'
+            color: '#00E6FF'
         };
     }
 

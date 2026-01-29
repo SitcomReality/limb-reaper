@@ -16,7 +16,7 @@ export class SpinningBlades extends Weapon {
             count: 1 + Math.floor((this.level - 1) / 2),
             speed: 2.0 + (this.level * 0.5),
             radius: 2.0 + (this.level * 0.2),
-            color: '#FFD700'
+            color: '#00BFFF'
         };
     }
 

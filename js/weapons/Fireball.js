@@ -21,7 +21,7 @@ export class Fireball extends Weapon {
             speed: 15,
             count: this.level >= 3 ? 2 : 1,
             explode: true,
-            color: '#FF8800',
+            color: '#00FFFF',
             radius: 0.5
         };
     }
@@ -49,7 +49,7 @@ export class Fireball extends Weapon {
 
         for (let i = 0; i < count; i++) {
             const geo = new THREE.SphereGeometry(0.3, 8, 8);
-            const mat = new THREE.MeshStandardMaterial({ color: stats.color, emissive: '#FF6600' });
+            const mat = new THREE.MeshStandardMaterial({ color: stats.color, emissive: '#00BFFF' });
             const mesh = new THREE.Mesh(geo, mat);
 
             // Spread logic
