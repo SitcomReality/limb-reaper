@@ -214,13 +214,16 @@ export class HUD {
 
             // Style based on boss status
             if (isBoss) {
-                this.ctx.fillStyle = '#ffaa00';
-                this.ctx.shadowBlur = 15;
-                this.ctx.shadowColor = '#ffaa00';
+                // Rainbow effect for boss head indicators
+                const hue = (Date.now() * 0.001) % 1.0;
+                const rainbowColor = `hsl(${hue * 360}, 100%, 60%)`;
+                this.ctx.fillStyle = rainbowColor;
+                this.ctx.shadowBlur = 20;
+                this.ctx.shadowColor = rainbowColor;
             } else {
-                this.ctx.fillStyle = '#ff4444';
-                this.ctx.shadowBlur = 10;
-                this.ctx.shadowColor = '#ff4444';
+                this.ctx.fillStyle = '#00DDFF';
+                this.ctx.shadowBlur = 12;
+                this.ctx.shadowColor = '#00DDFF';
             }
 
             this.ctx.fill();

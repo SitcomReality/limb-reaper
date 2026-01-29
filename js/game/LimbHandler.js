@@ -75,9 +75,9 @@ export class LimbHandler {
             this.gm.audioManager.playSound('hit', 0.1);
             if (this.gm.ui && this.gm.ui.floatingText) {
                 this.gm.ui.floatingText.spawn('+50 MEAT', pickPos, {
-                    className: 'pickup-head',
-                    duration: 1.0,
-                    size: '1.1em'
+                    className: 'pickup-boss',
+                    duration: 1.2,
+                    size: '1.4em'
                 });
             }
             this.gm.waitingForNextWave = true;
@@ -89,7 +89,7 @@ export class LimbHandler {
                 this.gm.ui.floatingText.spawn('+5 MEAT', pickPos, {
                     className: 'pickup-head',
                     duration: 0.9,
-                    size: '0.95em'
+                    size: '1.0em'
                 });
             }
         } else {

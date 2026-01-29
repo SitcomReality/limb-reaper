@@ -53,7 +53,7 @@ export class IndicatorSystem {
         edgeX = Math.max(-1 + padding, Math.min(1 - padding, edgeX));
         edgeY = Math.max(-1 + padding, Math.min(1 - padding, edgeY));
 
-        const lifePercent = (limb.limbType === 'boss_head') 
+        const lifePercent = (limb.type === 'boss_head') 
             ? 1.0 
             : Math.max(0, limb.life / limb.maxLife);
 
@@ -62,7 +62,7 @@ export class IndicatorSystem {
             y: edgeY,
             angle: -angle + Math.PI,
             lifePercent: lifePercent,
-            isBoss: limb.limbType === 'boss_head'
+            isBoss: limb.type === 'boss_head'
         };
     }
 }

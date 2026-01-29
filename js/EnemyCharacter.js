@@ -70,9 +70,9 @@ export class EnemyCharacter extends Character {
         basic: {
             name: 'Basic',
             appearance: {
-                skinColor: '#C77DFF', // light purple
-                shirtColor: '#9D4EDD', // vibrant purple
-                pantsColor: '#7B2CBF', // deep purple
+                skinColor: '#FFB399', // light peachy
+                shirtColor: '#FF6B4A', // coral red
+                pantsColor: '#D94A2E', // deep red-orange
                 outlineColor: '#000000',
                 outlineThickness: 0.03,
                 headScale: 0.9,
@@ -104,9 +104,9 @@ export class EnemyCharacter extends Character {
         fast: {
             name: 'Runner',
             appearance: {
-                skinColor: '#7FEFFF', // light cyan
-                shirtColor: '#00D4FF', // bright cyan
-                pantsColor: '#00A8CC', // deep cyan
+                skinColor: '#FFD699', // pale orange
+                shirtColor: '#FFB347', // bright orange
+                pantsColor: '#FF8C00', // dark orange
                 outlineColor: '#000000',
                 outlineThickness: 0.03,
                 headScale: 0.8,
@@ -138,9 +138,9 @@ export class EnemyCharacter extends Character {
         tank: {
             name: 'Tank',
             appearance: {
-                skinColor: '#9D70DB', // medium purple
-                shirtColor: '#6A0DAD', // royal purple
-                pantsColor: '#4A0080', // deep violet
+                skinColor: '#B88080', // dusty rose
+                shirtColor: '#8B4545', // brown-red
+                pantsColor: '#5C2E2E', // deep brown
                 outlineColor: '#000000',
                 outlineThickness: 0.04,
                 headScale: 1.3,
@@ -172,9 +172,9 @@ export class EnemyCharacter extends Character {
         boss: {
             name: 'Boss',
             appearance: {
-                skinColor: '#E0AAFF', // lavender
-                shirtColor: '#C77DFF', // bright purple
-                pantsColor: '#9D4EDD', // vibrant purple
+                skinColor: '#FF99CC', // pink
+                shirtColor: '#FF1493', // deep pink
+                pantsColor: '#C71585', // magenta
                 outlineColor: '#000000',
                 outlineThickness: 0.05,
                 headScale: 1.5,
@@ -206,9 +206,9 @@ export class EnemyCharacter extends Character {
         boss_mini: {
             name: 'Mini-Boss',
             appearance: {
-                skinColor: '#D0B3FF', // pale purple
-                shirtColor: '#B388FF', // light purple
-                pantsColor: '#8E44AD', // medium purple
+                skinColor: '#FFAAAA', // light pink
+                shirtColor: '#FF6B9D', // rose
+                pantsColor: '#D63384', // raspberry
                 outlineColor: '#000000',
                 outlineThickness: 0.045,
                 headScale: 1.3,

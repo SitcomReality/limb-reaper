@@ -15,8 +15,8 @@ export class LimbVisuals {
 
     createHighlight() {
         if (this.isHead) {
-            // Original Head Highlight (Circle)
-            const color = this.type === 'boss_head' ? 0xFF8800 : 0xFF8800;
+            // Head Highlight (Circle) - Boss heads get rainbow effect
+            const color = this.type === 'boss_head' ? 0xFF00FF : 0x00DDFF;
             const ringGeo = new THREE.RingGeometry(0.4, 0.5, 16);
             ringGeo.rotateX(-Math.PI / 2);
             const ringMat = new THREE.MeshBasicMaterial({
@@ -38,6 +38,21 @@ export class LimbVisuals {
             });
             this.highlightFill = new THREE.Mesh(innerGeo, innerMat);
             this.scene.add(this.highlightFill);
+            
+            // Boss heads get extra rainbow ring
+            if (this.type === 'boss_head') {
+                const outerRingGeo = new THREE.RingGeometry(0.5, 0.65, 16);
+                outerRingGeo.rotateX(-Math.PI / 2);
+                const outerRingMat = new THREE.MeshBasicMaterial({
+                    color: 0xFF0000,
+                    transparent: true,
+                    opacity: 0.8,
+                    side: THREE.DoubleSide
+                });
+                this.rainbowRing = new THREE.Mesh(outerRingGeo, outerRingMat);
+                this.rainbowRing.position.y = 0.03;
+                this.scene.add(this.rainbowRing);
+            }
         } else {
             // Limb Highlight (Ellipse) - Less prominent
             // Limbs are roughly 0.3 x 1.0 units (capsule). 
@@ -76,6 +91,15 @@ export class LimbVisuals {
 
     update(delta, remainingLife, maxLife) {
         if (!this.highlight) return;
+        
+        // Rainbow color cycling for boss heads
+        if (this.type === 'boss_head' && this.rainbowRing) {
+            const time = Date.now() * 0.001;
+            const hue = (time * 0.5) % 1.0;
+            this.rainbowRing.material.color.setHSL(hue, 1.0, 0.5);
+            this.rainbowRing.position.x = this.highlight.position.x;
+            this.rainbowRing.position.z = this.highlight.position.z;
+        }
 
         // Compute the mesh's local geometry center and transform it to world to center the highlight along capsule length.
         // We recompute bounding box if necessary to handle scaled/modified geometries.
@@ -160,6 +184,11 @@ export class LimbVisuals {
             this.scene.remove(this.highlightFill);
             if (this.highlightFill.geometry) this.highlightFill.geometry.dispose();
             if (this.highlightFill.material) this.highlightFill.material.dispose();
+        }
+        if (this.rainbowRing) {
+            this.scene.remove(this.rainbowRing);
+            if (this.rainbowRing.geometry) this.rainbowRing.geometry.dispose();
+            if (this.rainbowRing.material) this.rainbowRing.material.dispose();
         }
     }
 }
