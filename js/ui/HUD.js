@@ -130,6 +130,9 @@ export class HUD {
 
     switchTab(tab) {
         this.currentTab = tab;
+        if (this.isCollapsed) {
+            this.toggleCollapse(false);
+        }
         this.statsTab.classList.toggle('active', tab === 'stats');
         this.weaponsTab.classList.toggle('active', tab === 'weapons');
         this.updateBottomBarVisibility();
