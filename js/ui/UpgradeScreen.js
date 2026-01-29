@@ -32,7 +32,7 @@ export class UpgradeScreen {
         this.cardsContainer.className = 'upgrade-grid';
         this.content.appendChild(this.cardsContainer);
 
-        // Fixed Actions Bar
+        // Actions Bar - now moved into content area for better flow
         this.actionsBar = document.createElement('div');
         this.actionsBar.className = 'upgrade-actions';
         
@@ -52,7 +52,7 @@ export class UpgradeScreen {
 
         this.element.appendChild(this.header);
         this.element.appendChild(this.content);
-        this.element.appendChild(this.actionsBar);
+        this.content.appendChild(this.actionsBar); // Appended inside content to follow the grid
     }
 
     show(upgrades, isBossWave, meatAvailable = 0, player = null, nextWave = 1) {
