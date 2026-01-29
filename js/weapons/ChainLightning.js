@@ -15,7 +15,7 @@ export class ChainLightning extends Weapon {
             cooldown: Math.max(1.5, 4.0 - (this.level * 0.4)),
             range: 10,
             chains: 2 + this.level,
-            color: '#ffff00'
+            color: '#FFF200'
         };
     }
 
@@ -76,7 +76,7 @@ export class ChainLightning extends Weapon {
         const sparkGeo = new THREE.SphereGeometry(0.25, 8, 8);
         const sparkMat = new THREE.MeshStandardMaterial({ 
             color: stats.color,
-            emissive: '#ffff00',
+            emissive: '#FFF200',
             emissiveIntensity: 5
         });
         const sparkMesh = new THREE.Mesh(sparkGeo, sparkMat);
@@ -89,7 +89,7 @@ export class ChainLightning extends Weapon {
             owner: this.owner,
             piercing: false,
             radius: 0.8,
-            hitColor: '#ffff00',
+            hitColor: '#FFF200',
             hitSound: 'shoot_lightning'
         });
 

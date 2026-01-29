@@ -17,7 +17,7 @@ export class Whirlwind extends Weapon {
             cooldown: 0.1,
             radius: 2.5 + (this.level * 0.3),
             duration: 3.0,
-            color: '#ff8844'
+            color: '#FF8800'
         };
     }
 
@@ -68,7 +68,7 @@ export class Whirlwind extends Weapon {
         geo.rotateX(Math.PI / 2);
         const mat = new THREE.MeshStandardMaterial({ 
             color: stats.color, 
-            emissive: '#ff4400',
+            emissive: '#FF6600',
             transparent: true,
             opacity: 0.7
         });

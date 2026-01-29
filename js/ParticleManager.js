@@ -10,7 +10,7 @@ export class ParticleManager {
     }
 
     spawnBlood(position, count = 5) {
-        this.spawnGeneric(position, count, '#aa0000', 0.1, 1.0);
+        this.spawnGeneric(position, count, '#9D4EDD', 0.1, 1.0);
     }
 
     spawnImpact(position, color = '#ffffff', count = 5) {

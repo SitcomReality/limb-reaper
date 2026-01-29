@@ -14,7 +14,7 @@ export class LightningNova extends Weapon {
             damage: 20 + (this.level * 5),
             cooldown: Math.max(0.5, 3.0 - (this.level * 0.4)),
             radius: 3.0 + (this.level * 0.5),
-            color: '#00ffff'
+            color: '#FFF200'
         };
     }
 
@@ -46,7 +46,7 @@ export class LightningNova extends Weapon {
             piercing: true,
             isPersistent: false,
             radius: stats.radius,
-            hitColor: '#00ffff',
+            hitColor: '#FFF200',
             hitSound: 'shoot_lightning',
             onUpdate: (att, dt) => {
                 att.mesh.material.opacity -= dt * 3;

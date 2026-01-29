@@ -15,7 +15,7 @@ export class PoisonCloud extends Weapon {
             cooldown: Math.max(1.0, 3.0 - (this.level * 0.3)),
             radius: 3.5 + (this.level * 0.4),
             duration: 4.0 + (this.level * 0.5),
-            color: '#66ff33'
+            color: '#CCFF00'
         };
     }
 
@@ -35,7 +35,7 @@ export class PoisonCloud extends Weapon {
             color: stats.color,
             transparent: true,
             opacity: 0.4,
-            emissive: '#44aa22'
+            emissive: '#99DD00'
         });
         const mesh = new THREE.Mesh(geo, mat);
 
@@ -51,7 +51,7 @@ export class PoisonCloud extends Weapon {
             isPersistent: true,
             hitInterval: 0.5,
             radius: stats.radius,
-            hitColor: '#66ff33',
+            hitColor: '#CCFF00',
             onUpdate: (att, dt) => {
                 att.mesh.rotation.y += dt * 2;
                 const pulse = Math.sin(att.age * 3) * 0.1 + 0.4;

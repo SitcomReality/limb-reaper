@@ -508,11 +508,23 @@
 }
 
 .floating-text.damage-player {
-  color: #E62083;
+  color: #FF0080;
+  text-shadow: 
+    -3px -3px 0 #0A0A0A,  
+     3px -3px 0 #0A0A0A,
+    -3px  3px 0 #0A0A0A,
+     3px  3px 0 #0A0A0A,
+    0 0 15px rgba(255, 0, 128, 0.8);
 }
 
 .floating-text.damage-enemy {
-  color: #F5F5F5;
+  color: #FFF200;
+  text-shadow: 
+    -3px -3px 0 #0A0A0A,  
+     3px -3px 0 #0A0A0A,
+    -3px  3px 0 #0A0A0A,
+     3px  3px 0 #0A0A0A,
+    0 0 12px rgba(255, 242, 0, 0.6);
 }
 
 .floating-text.damage-crit {
@@ -523,17 +535,18 @@
      3px -3px 0 #0A0A0A,
     -3px  3px 0 #0A0A0A,
      3px  3px 0 #0A0A0A,
-    0 0 20px rgba(255, 242, 0, 0.8);
+    0 0 25px rgba(255, 242, 0, 1.0),
+    0 0 40px rgba(255, 136, 0, 0.5);
 }
 
 .floating-text.healing {
-  color: #33DD22;
+  color: #00FF88;
   text-shadow: 
     -3px -3px 0 #0A0A0A,  
      3px -3px 0 #0A0A0A,
     -3px  3px 0 #0A0A0A,
      3px  3px 0 #0A0A0A,
-    0 0 15px rgba(51, 221, 34, 0.8);
+    0 0 18px rgba(0, 255, 136, 0.9);
 }
 
 /* Pickup floating text: smaller, subtle, distinct classes for head vs limb */

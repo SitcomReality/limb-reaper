@@ -21,7 +21,7 @@ export class IceShard extends Weapon {
             speed: 12,
             pierce: this.level >= 4,
             count: this.level >= 3 ? 2 : 1,
-            color: '#aaffff'
+            color: '#FFF9E6'
         };
     }
 
@@ -42,7 +42,7 @@ export class IceShard extends Weapon {
         for (let i = 0; i < count; i++) {
             const geo = new THREE.ConeGeometry(0.1, 0.5, 8);
             geo.rotateX(Math.PI / 2);
-            const mat = new THREE.MeshStandardMaterial({ color: stats.color, emissive: '#004488' });
+            const mat = new THREE.MeshStandardMaterial({ color: stats.color, emissive: '#FFE680' });
             const mesh = new THREE.Mesh(geo, mat);
 
             const angleOffset = count > 1 ? (i - 0.5) * 0.2 : 0;
@@ -67,7 +67,7 @@ export class IceShard extends Weapon {
                     y: Math.atan2(dir.x, dir.z),
                     z: 0
                 },
-                hitColor: '#aaffff',
+                hitColor: '#FFF9E6',
                 hitSound: 'shoot_ice'
             });
         }

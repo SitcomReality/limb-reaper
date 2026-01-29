@@ -16,7 +16,7 @@ export class LimbVisuals {
     createHighlight() {
         if (this.isHead) {
             // Original Head Highlight (Circle)
-            const color = this.type === 'boss_head' ? 0xffaa00 : 0xff3333;
+            const color = this.type === 'boss_head' ? 0xFF8800 : 0xFF8800;
             const ringGeo = new THREE.RingGeometry(0.4, 0.5, 16);
             ringGeo.rotateX(-Math.PI / 2);
             const ringMat = new THREE.MeshBasicMaterial({
@@ -56,9 +56,9 @@ export class LimbVisuals {
             geometry.rotateY(Math.PI / 2);
             
             const material = new THREE.LineBasicMaterial({ 
-                color: 0xffffff, 
+                color: 0xFFF200, 
                 transparent: true, 
-                opacity: 0.3 
+                opacity: 0.4 
             });
             
             this.highlight = new THREE.LineLoop(geometry, material);

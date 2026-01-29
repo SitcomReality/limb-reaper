@@ -21,7 +21,7 @@ export class SoulBolt extends Weapon {
             speed: 10,
             count: 1 + (this.level * 2),
             homing: this.level >= 3,
-            color: '#9966ff'
+            color: '#CC99FF'
         };
     }
 
@@ -43,7 +43,7 @@ export class SoulBolt extends Weapon {
             const geo = new THREE.SphereGeometry(0.15, 8, 8);
             const mat = new THREE.MeshStandardMaterial({ 
                 color: stats.color, 
-                emissive: '#6633cc',
+                emissive: '#9966FF',
                 emissiveIntensity: 2
             });
             const mesh = new THREE.Mesh(geo, mat);
@@ -65,7 +65,7 @@ export class SoulBolt extends Weapon {
                 owner: this.owner,
                 piercing: true,
                 radius: 0.4,
-                hitColor: '#9966ff',
+                hitColor: '#CC99FF',
                 onUpdate: stats.homing ? (att, dt) => {
                     // Simple homing
                     if (target && target.state === 'ACTIVE') {
