@@ -586,7 +586,7 @@
 }
 
 .floating-text.pickup-limb {
-  color: #99E6FF;
+  color: #4DD0E1;
   font-size: 0.9em;
   opacity: 0.95;
   text-shadow:
@@ -594,5 +594,5 @@
      2px -2px 0 #0A0A0A,
     -2px  2px 0 #0A0A0A,
      2px  2px 0 #0A0A0A,
-    0 0 8px rgba(153, 230, 255, 0.6);
+    0 0 8px rgba(77, 208, 225, 0.6);
 }

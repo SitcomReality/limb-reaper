@@ -71,7 +71,7 @@ export class LimbVisuals {
             geometry.rotateY(Math.PI / 2);
             
             const material = new THREE.LineBasicMaterial({ 
-                color: 0xFFF200, 
+                color: 0x00DDFF, 
                 transparent: true, 
                 opacity: 0.4 
             });
