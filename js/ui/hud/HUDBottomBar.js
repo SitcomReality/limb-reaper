@@ -150,7 +150,13 @@ export class HUDBottomBar {
 
             if (change !== undefined && change !== null) {
                 const newVal = current + change;
-                const isPct = fmt(current).includes('%');
+                // Determine if this stat displays as a percentage by key (formatters can return numbers)
+                const percentKeys = [
+                    'damageMult','luck','attackSpeed','dodge','range',
+                    'critChance','critDamage','aoeRadius','aoeDamage',
+                    'dotDamage','dotDuration','vampirism'
+                ];
+                const isPct = percentKeys.includes(key);
                 const deltaVal = isPct ? (change * 100) : change;
                 const deltaStr = (change > 0 ? '+' : '') + (isPct ? deltaVal.toFixed(0) + '%' : (Number.isInteger(change) ? change : change.toFixed(1)));
                 valueHtml = `<span class="stat-preview">${fmt(newVal)} <span class="stat-delta">(${deltaStr})</span></span>`;
