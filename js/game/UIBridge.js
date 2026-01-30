@@ -46,7 +46,6 @@ export class UIBridge {
             this.gm.startNewGame(characterType);
         };
 
-        // Accept refreshCost (optional) and forward it to UI so the upgrade screen can show the current price.
         this.gm.onShowUpgrades = (upgrades, isBossWave, headsAvailable, player, nextWave, refreshCost = 0) => {
             this.ui.showUpgrades(upgrades, isBossWave, headsAvailable, player, nextWave, refreshCost);
         };
@@ -112,7 +111,8 @@ export class UIBridge {
                 // Handled via onShowUpgrades usually, but if loading from save we trigger it here
                 if (this.gm.currentOffers && this.gm.currentOffers.length > 0) {
                     const isShop = (state === 'SHOPPING');
-                    this.ui.showUpgrades(this.gm.currentOffers, isShop, this.gm.meat, this.player, this.gm.waveNumber + 1);
+                    const refreshCost = isShop ? this.gm.upgradeHandler.getRefreshCost() : 0;
+                    this.ui.showUpgrades(this.gm.currentOffers, isShop, this.gm.meat, this.player, this.gm.waveNumber + 1, refreshCost);
                 }
                 break;
             case 'WAVE_READY':
