@@ -305,6 +305,33 @@
      1px -1px 0 #0A0A0A,
     -1px  1px 0 #0A0A0A,
      1px  1px 0 #0A0A0A;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hud-tab .tab-progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: #33DD22;
+  transition: width 0.1s, background-color 0.2s;
+  width: 0%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.hud-tab.active .tab-progress {
+  height: 6px;
+  box-shadow: 0 0 8px rgba(51, 221, 34, 0.5);
+}
+
+.hud-tab .tab-label {
+  position: relative;
+  z-index: 2;
 }
 
 @media (min-width: 768px) {

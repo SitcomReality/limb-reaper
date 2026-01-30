@@ -93,11 +93,20 @@ export class HUD {
         this.statsTab.className = 'hud-tab active';
         this.statsTab.textContent = 'Stats';
         this.statsTab.onclick = () => this.switchTab('stats');
-        
-        this.weaponsTab = document.createElement('button');
-        this.weaponsTab.className = 'hud-tab';
-        this.weaponsTab.textContent = 'Weapons';
-        this.weaponsTab.onclick = () => this.switchTab('weapons');
+
+        this.attackTabs = [];
+        for (let i = 0; i < 2; i++) {
+            const tab = document.createElement('button');
+            tab.className = 'hud-tab';
+            tab.innerHTML = `<span class="tab-label">Attack ${i + 1}</span><div class="tab-progress"></div>`;
+            tab.onclick = () => this.switchTab(`weapon-${i}`);
+            this.tabControls.appendChild(tab);
+            this.attackTabs.push({
+                element: tab,
+                progressBar: tab.querySelector('.tab-progress'),
+                label: tab.querySelector('.tab-label')
+            });
+        }
         
         this.collapseBtn = document.createElement('button');
         this.collapseBtn.className = 'hud-collapse-btn';
@@ -134,7 +143,9 @@ export class HUD {
             this.toggleCollapse(false);
         }
         this.statsTab.classList.toggle('active', tab === 'stats');
-        this.weaponsTab.classList.toggle('active', tab === 'weapons');
+        this.attackTabs.forEach((t, i) => {
+            t.element.classList.toggle('active', tab === `weapon-${i}`);
+        });
         this.updateBottomBarVisibility();
     }
 
@@ -151,7 +162,8 @@ export class HUD {
             this.weaponSlots.style.display = 'none';
         } else {
             this.statsPanel.style.display = this.currentTab === 'stats' ? 'grid' : 'none';
-            this.weaponSlots.style.display = this.currentTab === 'weapons' ? 'flex' : 'none';
+            const isWeaponTab = this.currentTab.startsWith('weapon-');
+            this.weaponSlots.style.display = isWeaponTab ? 'flex' : 'none';
         }
     }
 
@@ -373,41 +385,76 @@ export class HUD {
     }
 
     updateWeapons(weapons) {
-        const weaponIds = weapons.map(w => `${w.id}-${w.level}`).join('|');
-        if (this._lastWeaponIds !== weaponIds) {
-            this._lastWeaponIds = weaponIds;
-            this.weaponSlots.innerHTML = '';
-            this._weaponSlotNodes = [];
-            weapons.forEach((w, i) => {
-                const slot = document.createElement('div');
-                slot.className = 'weapon-slot';
-                slot.innerHTML = `
-                    <div class="weapon-title">${w.name} (Lvl ${w.level})</div>
-                    <div class="weapon-desc">${w.getLevelDescription(w.level)}</div>
-                    <div class="weapon-progress-bg">
-                        <div class="weapon-progress-bar"></div>
-                    </div>
-                `;
-                this.weaponSlots.appendChild(slot);
-                this._weaponSlotNodes.push(slot.querySelector('.weapon-progress-bar'));
-            });
-        }
-
-        weapons.forEach((w, i) => {
-            const bar = this._weaponSlotNodes[i];
-            if (bar) {
-                const progress = w.getCycleProgress?.() || 0;
-                const state = w.getCycleState?.() || 'cooldown';
+        const player = window.playerRef;
+        const activeWeaponIdx = this.currentTab.startsWith('weapon-') ? parseInt(this.currentTab.split('-')[1]) : -1;
+        
+        // Update tab progress and content
+        this.attackTabs.forEach((tab, i) => {
+            const weapon = weapons[i];
+            const bar = tab.progressBar;
+            
+            if (weapon) {
+                tab.element.style.opacity = '1';
+                tab.element.style.pointerEvents = 'auto';
+                tab.label.textContent = `Atk ${i + 1}`;
+                
+                const progress = weapon.getCycleProgress?.() || 0;
+                const state = weapon.getCycleState?.() || 'cooldown';
                 
                 if (state === 'active') {
                     bar.style.width = `${progress * 100}%`;
                     bar.style.backgroundColor = '#ffcc00';
                 } else {
                     bar.style.width = `${(1 - progress) * 100}%`;
-                    bar.style.backgroundColor = '#4CAF50';
+                    bar.style.backgroundColor = '#33DD22';
+                }
+
+                // If this is the active tab, render its details
+                if (i === activeWeaponIdx) {
+                    const signature = `${weapon.id}-${weapon.level}-${this.currentTab}`;
+                    if (this._lastWeaponContentSignature !== signature) {
+                        this._lastWeaponContentSignature = signature;
+                        this.renderWeaponDetails(weapon, player);
+                    }
+                }
+            } else {
+                tab.element.style.opacity = '0.3';
+                tab.element.style.pointerEvents = 'none';
+                tab.label.textContent = 'Empty';
+                bar.style.width = '0%';
+                if (i === activeWeaponIdx) {
+                    this.weaponSlots.innerHTML = '<div class="no-weapons">Empty Slot</div>';
+                    this._lastWeaponContentSignature = 'empty';
                 }
             }
         });
+    }
+
+    renderWeaponDetails(weapon, player) {
+        const stats = weapon.getStats();
+        const pStats = player ? player.stats : {};
+        
+        const effectiveDamage = (stats.damage || 0) * (pStats.damageMult || 1);
+        const effectiveCooldown = (stats.cooldown || 1) / (pStats.attackSpeed || 1);
+        const effectiveRange = (stats.range || 5) * (pStats.range || 1);
+
+        this.weaponSlots.innerHTML = `
+            <div class="weapon-slot" style="border:none; background:transparent; width: 100%;">
+                <div class="weapon-title" style="font-size: 1.2em; border-bottom: 2px solid rgba(255,136,0,0.3); padding-bottom: 4px; margin-bottom: 8px;">
+                    ${weapon.name} (Lvl ${weapon.level})
+                </div>
+                <div class="weapon-details" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; background: transparent; border: none; padding: 0;">
+                    <div class="weapon-stat-row"><span>Type:</span><span>${weapon.type}</span></div>
+                    <div class="weapon-stat-row"><span>Base Dmg:</span><span>${(stats.damage || 0).toFixed(1)}</span></div>
+                    <div class="weapon-stat-row"><span>Effective Dmg:</span><span>${effectiveDamage.toFixed(1)}</span></div>
+                    <div class="weapon-stat-row"><span>Cooldown:</span><span>${effectiveCooldown.toFixed(2)}s</span></div>
+                    ${stats.range ? `<div class="weapon-stat-row"><span>Range:</span><span>${effectiveRange.toFixed(1)}</span></div>` : ''}
+                    ${stats.count ? `<div class="weapon-stat-row"><span>Projectiles:</span><span>${stats.count}</span></div>` : ''}
+                    ${stats.piercing ? `<div class="weapon-stat-row"><span>Piercing:</span><span>Yes</span></div>` : ''}
+                    ${stats.aoeRadius ? `<div class="weapon-stat-row"><span>AoE Radius:</span><span>${stats.aoeRadius.toFixed(1)}</span></div>` : ''}
+                </div>
+            </div>
+        `;
     }
 
     updateTimer(timeRemaining) {
