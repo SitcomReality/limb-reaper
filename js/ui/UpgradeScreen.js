@@ -185,7 +185,9 @@ export class UpgradeScreen {
             desc.className = 'upgrade-desc';
             
             card.appendChild(rarity);
-            card.appendChild(name);
+            if (this.isBossWave) {
+                card.appendChild(name);
+            }
             card.appendChild(desc);
             
             if (canAfford) {
