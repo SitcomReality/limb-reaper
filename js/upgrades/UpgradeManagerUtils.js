@@ -9,7 +9,12 @@ export function initializeUpgradePool(applyWeaponFn) {
             
             let displayIncr;
             if (def.type === 'flat') {
-                displayIncr = `+${increase}`;
+                // Present raw health increases as "HP" for clarity
+                if (def.key === 'maxHealth') {
+                    displayIncr = `+${increase} HP`;
+                } else {
+                    displayIncr = `+${increase}`;
+                }
             } else {
                 const pct = increase * 100;
                 displayIncr = `+${pct % 1 === 0 ? pct.toFixed(0) : pct.toFixed(1)}%`;
