@@ -77,7 +77,7 @@ export class StatPanel {
                 }
 
                 return `
-                    <div class="stat-row">
+                    <div class="stat-row highlighted">
                         <img src="${iconPath}" class="stat-icon" title="${key}">
                         <span class="stat-preview">${format(newVal)} <span class="stat-delta">(+${deltaText})</span></span>
                     </div>
