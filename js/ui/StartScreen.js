@@ -11,8 +11,8 @@ export class StartScreen {
         title.className = 'main-title';
 
         const logoImg = document.createElement('img');
-        logoImg.src = '/img/headsorfails.jpg';
-        logoImg.alt = 'Heads or Fails';
+        logoImg.src = '/img/limbreaper.jpg';
+        logoImg.alt = 'Limb Reaper';
         logoImg.style.maxWidth = '80%';
         logoImg.style.maxHeight = '180px';
         logoImg.style.objectFit = 'contain';
