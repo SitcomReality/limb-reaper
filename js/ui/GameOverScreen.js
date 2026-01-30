@@ -7,12 +7,13 @@ export class GameOverScreen {
         this.element.className = 'game-over';
 
         const title = document.createElement('h1');
-        title.textContent = 'GAME OVER';
+        title.innerHTML = '<img src="/img/icons/ui/skull_white.png" style="height: 1em; vertical-align: middle;"> GAME OVER';
 
         this.statsDisplay = document.createElement('div');
         this.statsDisplay.className = 'stats-display';
 
         const restartButton = createButton('RESTART', () => location.reload());
+        restartButton.innerHTML = '<img src="/img/icons/ui/arrow_cycle_red.png" class="btn-icon"> RESTART';
         restartButton.style.padding = '15px 40px';
 
         this.element.appendChild(title);

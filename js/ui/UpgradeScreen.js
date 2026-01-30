@@ -1,6 +1,26 @@
 import { StatPanel } from './StatPanel.js';
 import { WeaponPanel } from './WeaponPanel.js';
 
+const STAT_ICONS = {
+    maxHealth: '/img/icons/heart.png',
+    damageMult: '/img/icons/bicep.png',
+    luck: '/img/icons/clover.png',
+    moveSpeed: '/img/icons/skip.png',
+    attackSpeed: '/img/icons/lightning_blue.png',
+    dodge: '/img/icons/shield.png',
+    range: '/img/icons/magnifying_glass.png',
+    critChance: '/img/icons/target_red.png',
+    critDamage: '/img/icons/target_gold.png',
+    piercing: '/img/icons/sword.png',
+    aoeRadius: '/img/icons/cloud.png',
+    aoeDamage: '/img/icons/cloud_thunderstorm.png',
+    dotDamage: '/img/icons/clock_gold.png',
+    dotDuration: '/img/icons/clock_red.png',
+    vampirism: '/img/icons/heart_broken.png',
+    knockback: '/img/icons/hammer.png',
+    pickupRadius: '/img/icons/magnet.png'
+};
+
 export class UpgradeScreen {
     constructor(parent, onUpgradeSelect, onSkip) {
         this.onUpgradeSelect = onUpgradeSelect;
@@ -123,6 +143,18 @@ export class UpgradeScreen {
                 card.appendChild(cost);
             }
             
+            // Icon
+            const iconPath = upgrade.type === 'stat' ? STAT_ICONS[upgrade.statKey] : 
+                             upgrade.type === 'health' ? '/img/icons/heart.png' :
+                             '/img/icons/ui/star_blue.png'; // Default for abilities
+
+            if (iconPath) {
+                const icon = document.createElement('img');
+                icon.src = iconPath;
+                icon.className = 'upgrade-icon-main';
+                card.appendChild(icon);
+            }
+
             const desc = document.createElement('div');
             desc.textContent = upgrade.description;
             desc.className = 'upgrade-desc';

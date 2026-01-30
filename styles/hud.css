@@ -243,6 +243,41 @@
     0 4px 8px rgba(0, 0, 0, 0.4);
 }
 
+.hud-icon {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  vertical-align: middle;
+}
+
+.hud-icon-sm {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  vertical-align: middle;
+}
+
+.tab-icon {
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+  object-fit: contain;
+}
+
+.collapse-icon {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.3s;
+}
+
+.hud-bottom-bar.collapsed .collapse-icon {
+  transform: rotate(0deg); /* Up arrow default */
+}
+
+.hud-bottom-bar:not(.collapsed) .collapse-icon {
+  transform: rotate(180deg); /* Point down */
+}
+
 /* Offscreen head indicators */
 #hud .indicator-container {
   position: absolute;

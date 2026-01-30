@@ -13,16 +13,19 @@ export class PauseMenu {
         menuContainer.className = 'menu-container';
 
         const resumeBtn = createButton('RESUME', () => gameManager.resumeGame());
+        resumeBtn.innerHTML = '<img src="/img/icons/ui/arrow_up_green.png" class="btn-icon" style="transform: rotate(90deg)"> RESUME';
         
         const volumeBtn = createButton('MUTE AUDIO', (e) => {
             const isMuted = audioManager.toggleMute();
-            e.target.textContent = isMuted ? 'UNMUTE AUDIO' : 'MUTE AUDIO';
+            this.updateVolumeButton(e.target, isMuted);
         });
+        this.updateVolumeButton(volumeBtn, audioManager.muted);
 
         const quitBtn = createButton('QUIT TO TITLE', () => {
              gameManager.saveGame(window.playerRef); 
              location.reload();
         });
+        quitBtn.innerHTML = '<img src="/img/icons/ui/x_red.png" class="btn-icon"> QUIT';
 
         menuContainer.appendChild(resumeBtn);
         menuContainer.appendChild(volumeBtn);
@@ -31,6 +34,10 @@ export class PauseMenu {
         this.element.appendChild(title);
         this.element.appendChild(menuContainer);
         parent.appendChild(this.element);
+    }
+
+    updateVolumeButton(btn, isMuted) {
+        btn.innerHTML = `<img src="/img/icons/ui/music_${isMuted ? 'off' : 'on'}.png" class="btn-icon"> ${isMuted ? 'UNMUTE' : 'MUTE'}`;
     }
 
     show() {

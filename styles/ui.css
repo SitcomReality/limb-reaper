@@ -4,6 +4,9 @@ button {
 }
 
 .ui-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: linear-gradient(135deg, #FF8800 0%, #CC5500 100%);
   color: #F5F5F5;
   border: 3px solid #0A0A0A;

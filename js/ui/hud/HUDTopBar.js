@@ -52,10 +52,10 @@ export class HUDTopBar {
 
         this.meatDisplay = document.createElement('div');
         this.meatDisplay.className = 'meat-display';
-        this.meatDisplay.innerHTML = `<div class="health-label">MEAT</div><div class="wave-display" style="margin:0">0</div>`;
+        this.meatDisplay.innerHTML = `<img src="/img/icons/ui/meatchunk.png" class="hud-icon-sm" alt="Meat"> <div class="wave-display" style="margin:0">0</div>`;
 
         const pauseBtn = document.createElement('button');
-        pauseBtn.innerHTML = '&#10074;&#10074;';
+        pauseBtn.innerHTML = '<img src="/img/icons/ui/cog.png" class="hud-icon" alt="Pause">';
         pauseBtn.className = 'pause-btn';
         pauseBtn.onclick = onPause;
 

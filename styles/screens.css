@@ -172,6 +172,22 @@
   font-family: 'Fredoka One', sans-serif;
 }
 
+.upgrade-icon-main {
+  width: 48px;
+  height: 48px;
+  margin: 10px 0;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 4px rgba(0,0,0,0.5));
+}
+
+.btn-icon {
+  width: 1.2em;
+  height: 1.2em;
+  margin-right: 8px;
+  vertical-align: text-bottom;
+  filter: drop-shadow(0 2px 2px rgba(0,0,0,0.5));
+}
+
 /* Pause Menu */
 #pause-menu {
   position: absolute;

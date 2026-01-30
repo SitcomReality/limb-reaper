@@ -9,14 +9,14 @@ export class HUDBottomBar {
         
         this.statsTab = document.createElement('button');
         this.statsTab.className = 'hud-tab active';
-        this.statsTab.textContent = 'Stats';
+        this.statsTab.innerHTML = '<img src="/img/icons/ui/stats.png" class="tab-icon"> Stats';
         this.statsTab.onclick = () => this.switchTab('stats');
 
         this.attackTabs = [];
         for (let i = 0; i < 2; i++) {
             const tab = document.createElement('button');
             tab.className = 'hud-tab';
-            tab.innerHTML = `<span class="tab-label">Atk ${i + 1}</span><div class="tab-progress"></div>`;
+            tab.innerHTML = `<img src="/img/icons/ui/sword.png" class="tab-icon"><span class="tab-label">Atk ${i + 1}</span><div class="tab-progress"></div>`;
             tab.onclick = () => this.switchTab(`weapon-${i}`);
             this.tabControls.appendChild(tab);
             this.attackTabs.push({
@@ -28,7 +28,7 @@ export class HUDBottomBar {
         
         this.collapseBtn = document.createElement('button');
         this.collapseBtn.className = 'hud-collapse-btn';
-        this.collapseBtn.innerHTML = '▼';
+        this.collapseBtn.innerHTML = '<img src="/img/icons/ui/arrow_up_green.png" class="collapse-icon">';
         this.collapseBtn.onclick = () => this.toggleCollapse();
         
         this.tabControls.appendChild(this.statsTab);
@@ -68,7 +68,7 @@ export class HUDBottomBar {
     toggleCollapse(forceValue) {
         this.isCollapsed = (forceValue !== undefined) ? forceValue : !this.isCollapsed;
         this.element.classList.toggle('collapsed', this.isCollapsed);
-        this.collapseBtn.innerHTML = this.isCollapsed ? '▲' : '▼';
+        // collapseBtn icon rotates via CSS
         this.updateVisibility();
     }
 
