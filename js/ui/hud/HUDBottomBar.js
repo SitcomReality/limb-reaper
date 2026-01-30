@@ -16,7 +16,7 @@ export class HUDBottomBar {
         for (let i = 0; i < 2; i++) {
             const tab = document.createElement('button');
             tab.className = 'hud-tab';
-            tab.innerHTML = `<img src="/img/icons/ui/sword.png" class="tab-icon"><span class="tab-label">Atk ${i + 1}</span><div class="tab-progress"></div>`;
+            tab.innerHTML = `<img src="/img/icons/ui/axe.png" class="tab-icon"><span class="tab-label">Atk ${i + 1}</span><div class="tab-progress"></div>`;
             tab.onclick = () => this.switchTab(`weapon-${i}`);
             this.tabControls.appendChild(tab);
             this.attackTabs.push({
