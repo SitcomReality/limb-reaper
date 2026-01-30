@@ -10,8 +10,8 @@ export class UpgradeHandler {
     }
 
     getRefreshCost() {
-        // Base cost + 5 per wave + 10 per refresh this turn
-        return this.baseRefreshCost + (this.gm.waveNumber * 5) + (this.refreshCount * 15);
+        // Increased base cost and more aggressive scaling per wave and per use
+        return this.baseRefreshCost + 5 + (this.gm.waveNumber * 12) + (this.refreshCount * 25);
     }
 
     triggerShop() {
@@ -20,7 +20,7 @@ export class UpgradeHandler {
         this.refreshCount = 0; // Reset refresh counter for this shop visit
         
         // Generate and persist shop offers
-        const upgrades = this.gm.upgradeManager.getRandomUpgrades(3, true, window.playerRef, this.gm.meat);
+        const upgrades = this.gm.upgradeManager.getRandomUpgrades(3, true, window.playerRef, this.gm.meat, this.gm.waveNumber);
         this.gm.currentOffers = upgrades;
         
         // Save state at start of shop
@@ -37,7 +37,7 @@ export class UpgradeHandler {
         this.gm.meat -= cost;
         this.refreshCount++;
         
-        const upgrades = this.gm.upgradeManager.getRandomUpgrades(3, true, player, this.gm.meat);
+        const upgrades = this.gm.upgradeManager.getRandomUpgrades(3, true, player, this.gm.meat, this.gm.waveNumber);
         this.gm.currentOffers = upgrades;
         
         const nextWave = this.gm.waveNumber + 1;
@@ -49,7 +49,7 @@ export class UpgradeHandler {
         this.gm.waitingForNextWave = true;
         
         // Generate and persist upgrade offers (with health)
-        const upgrades = this.gm.upgradeManager.getRandomUpgrades(3, false, player, this.gm.meat);
+        const upgrades = this.gm.upgradeManager.getRandomUpgrades(3, false, player, this.gm.meat, this.gm.waveNumber);
         this.gm.currentOffers = upgrades;
         
         // Save state at start of upgrading

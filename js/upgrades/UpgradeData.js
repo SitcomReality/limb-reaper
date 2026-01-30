@@ -9,22 +9,22 @@ export const RARITIES = [
 ];
 
 export const STAT_DEFINITIONS = [
-    { key: 'maxHealth', name: 'Max Health', desc: 'Increase maximum health', baseIncr: 10 },
-    { key: 'damageMult', name: 'Global Damage', desc: 'Increase damage multiplier', baseIncr: 0.05 },
-    { key: 'moveSpeed', name: 'Move Speed', desc: 'Move faster across the arena', baseIncr: 0.1 },
-    { key: 'attackSpeed', name: 'Attack Speed', desc: 'Attack more frequently', baseIncr: 0.05 },
-    { key: 'dodge', name: 'Dodge Chance', desc: 'Chance to avoid incoming damage', baseIncr: 0.02 },
-    { key: 'range', name: 'Range Modifier', desc: 'Increase effective weapon range', baseIncr: 0.05 },
-    { key: 'critChance', name: 'Crit Chance', desc: 'Increase chance for double damage', baseIncr: 0.02 },
-    { key: 'critDamage', name: 'Crit Damage', desc: 'Increase critical hit damage multiplier', baseIncr: 0.1 },
-    { key: 'aoeRadius', name: 'Splash Radius', desc: 'Increase area of effect size', baseIncr: 0.05 },
-    { key: 'aoeDamage', name: 'Splash Damage', desc: 'Increase damage of area effects', baseIncr: 0.05 },
-    { key: 'dotDamage', name: 'DoT Potency', desc: 'Damage over time ticks harder', baseIncr: 0.1 },
-    { key: 'dotDuration', name: 'DoT Duration', desc: 'Damage over time lasts longer', baseIncr: 0.15 },
-    { key: 'vampirism', name: 'Life Leech', desc: 'Heal from damage dealt', baseIncr: 0.005 },
-    { key: 'knockback', name: 'Knockback', desc: 'Push enemies further back', baseIncr: 0.1 },
-    { key: 'luck', name: 'Luck', desc: 'Higher chance for rare upgrades', baseIncr: 0.05 },
-    { key: 'pickupRadius', name: 'Magnetism', desc: 'Pick up limbs from further away', baseIncr: 0.5 }
+    { key: 'maxHealth', name: 'Max Health', desc: 'Increase maximum health', baseIncr: 8 },
+    { key: 'damageMult', name: 'Global Damage', desc: 'Increase damage multiplier', baseIncr: 0.035 },
+    { key: 'moveSpeed', name: 'Move Speed', desc: 'Move faster across the arena', baseIncr: 0.05 },
+    { key: 'attackSpeed', name: 'Attack Speed', desc: 'Attack more frequently', baseIncr: 0.03 },
+    { key: 'dodge', name: 'Dodge Chance', desc: 'Chance to avoid incoming damage', baseIncr: 0.015 },
+    { key: 'range', name: 'Range Modifier', desc: 'Increase effective weapon range', baseIncr: 0.04 },
+    { key: 'critChance', name: 'Crit Chance', desc: 'Increase chance for double damage', baseIncr: 0.015 },
+    { key: 'critDamage', name: 'Crit Damage', desc: 'Increase critical hit damage multiplier', baseIncr: 0.08 },
+    { key: 'aoeRadius', name: 'Splash Radius', desc: 'Increase area of effect size', baseIncr: 0.04 },
+    { key: 'aoeDamage', name: 'Splash Damage', desc: 'Increase damage of area effects', baseIncr: 0.04 },
+    { key: 'dotDamage', name: 'DoT Potency', desc: 'Damage over time ticks harder', baseIncr: 0.08 },
+    { key: 'dotDuration', name: 'DoT Duration', desc: 'Damage over time lasts longer', baseIncr: 0.1 },
+    { key: 'vampirism', name: 'Life Leech', desc: 'Heal from damage dealt', baseIncr: 0.003 },
+    { key: 'knockback', name: 'Knockback', desc: 'Push enemies further back', baseIncr: 0.05 },
+    { key: 'luck', name: 'Luck', desc: 'Higher chance for rare upgrades', baseIncr: 0.04 },
+    { key: 'pickupRadius', name: 'Magnetism', desc: 'Pick up limbs from further away', baseIncr: 0.4 }
 ];
 
 export const WEAPON_UPGRADES = {
@@ -35,8 +35,8 @@ export const WEAPON_UPGRADES = {
         type: 'ability',
         rarity: 'rare',
         weight: 15,
-        cost: 160,
-        upgradeCost: 80,
+        cost: 250,
+        upgradeCost: 150,
         weaponClass: SpinningBlades
     },
     lightning_nova: {
@@ -46,8 +46,8 @@ export const WEAPON_UPGRADES = {
         type: 'ability',
         rarity: 'rare',
         weight: 15,
-        cost: 200,
-        upgradeCost: 96,
+        cost: 300,
+        upgradeCost: 200,
         weaponClass: LightningNova
     },
     ice_shard: {
@@ -57,8 +57,8 @@ export const WEAPON_UPGRADES = {
         type: 'ability',
         rarity: 'rare',
         weight: 15,
-        cost: 120,
-        upgradeCost: 64,
+        cost: 220,
+        upgradeCost: 120,
         weaponClass: IceShard
     },
     fireball: {
@@ -68,8 +68,8 @@ export const WEAPON_UPGRADES = {
         type: 'ability',
         rarity: 'rare',
         weight: 15,
-        cost: 120,
-        upgradeCost: 64,
+        cost: 220,
+        upgradeCost: 120,
         weaponClass: Fireball
     },
     whirlwind: {
@@ -79,8 +79,8 @@ export const WEAPON_UPGRADES = {
         type: 'ability',
         rarity: 'rare',
         weight: 15,
-        cost: 144,
-        upgradeCost: 72,
+        cost: 240,
+        upgradeCost: 140,
         weaponClass: Whirlwind
     },
     soul_bolt: {
@@ -90,8 +90,8 @@ export const WEAPON_UPGRADES = {
         type: 'ability',
         rarity: 'rare',
         weight: 15,
-        cost: 160,
-        upgradeCost: 80,
+        cost: 250,
+        upgradeCost: 150,
         weaponClass: SoulBolt
     },
     poison_cloud: {
@@ -101,8 +101,8 @@ export const WEAPON_UPGRADES = {
         type: 'ability',
         rarity: 'rare',
         weight: 15,
-        cost: 176,
-        upgradeCost: 88,
+        cost: 260,
+        upgradeCost: 160,
         weaponClass: PoisonCloud
     },
     chain_lightning: {
@@ -112,8 +112,8 @@ export const WEAPON_UPGRADES = {
         type: 'ability',
         rarity: 'epic',
         weight: 8,
-        cost: 240,
-        upgradeCost: 120,
+        cost: 450,
+        upgradeCost: 250,
         weaponClass: ChainLightning
     }
 };

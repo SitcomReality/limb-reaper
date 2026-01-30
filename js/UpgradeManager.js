@@ -30,7 +30,7 @@ export class UpgradeManager {
         }
     }
 
-    getRandomUpgrades(count = 3, isBossWave = false, player = null, headsAvailable = 0) {
+    getRandomUpgrades(count = 3, isBossWave = false, player = null, headsAvailable = 0, waveNumber = 1) {
         // Reset offeredCosts each time we generate a new set so prices shown to the player
         // are the authoritative answers GameManager should consult when charging.
         this.offeredCosts = {};
@@ -45,12 +45,15 @@ export class UpgradeManager {
 
         const luck = player ? (player.stats.luck || 1.0) : 1.0;
         
-        // Calculate actual costs for weapons based on whether player owns them
-        // For standard (non-boss) upgrades we will set actualCost = 0 so they are free.
+        // Calculate actual costs for weapons based on whether player owns them.
+        // Costs now scale significantly with the current wave number.
+        const costMultiplier = 1 + (waveNumber * 0.2);
+
         let processedPool = filtered.map(u => {
             if (u.type === 'ability') {
                 const existing = player ? player.getWeapon(u.id) : null;
-                const actualCost = existing ? (u.upgradeCost || Math.ceil(u.cost * 0.5)) : u.cost;
+                let baseActual = existing ? (u.upgradeCost || Math.ceil(u.cost * 0.5)) : u.cost;
+                const actualCost = Math.floor(baseActual * costMultiplier);
                 const currentLevel = existing ? existing.level : 0;
                 return { ...u, actualCost, isUpgrade: !!existing, currentLevel };
             }
