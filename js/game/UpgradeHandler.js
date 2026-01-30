@@ -5,11 +5,19 @@
 export class UpgradeHandler {
     constructor(gameManager) {
         this.gm = gameManager;
+        this.refreshCount = 0;
+        this.baseRefreshCost = 10;
+    }
+
+    getRefreshCost() {
+        // Base cost + 5 per wave + 10 per refresh this turn
+        return this.baseRefreshCost + (this.gm.waveNumber * 5) + (this.refreshCount * 15);
     }
 
     triggerShop() {
         this.gm.setState('SHOPPING');
         this.gm.waitingForNextWave = true;
+        this.refreshCount = 0; // Reset refresh counter for this shop visit
         
         // Generate and persist shop offers
         const upgrades = this.gm.upgradeManager.getRandomUpgrades(3, true, window.playerRef, this.gm.meat);
@@ -19,7 +27,21 @@ export class UpgradeHandler {
         this.gm.saveGame(window.playerRef);
         
         const nextWave = this.gm.waveNumber + 1;
-        this.gm.onShowUpgrades?.(upgrades, true, this.gm.meat, window.playerRef, nextWave);
+        this.gm.onShowUpgrades?.(upgrades, true, this.gm.meat, window.playerRef, nextWave, this.getRefreshCost());
+    }
+
+    refreshShop(player) {
+        const cost = this.getRefreshCost();
+        if (this.gm.meat < cost) return;
+
+        this.gm.meat -= cost;
+        this.refreshCount++;
+        
+        const upgrades = this.gm.upgradeManager.getRandomUpgrades(3, true, player, this.gm.meat);
+        this.gm.currentOffers = upgrades;
+        
+        const nextWave = this.gm.waveNumber + 1;
+        this.gm.onShowUpgrades?.(upgrades, true, this.gm.meat, player, nextWave, this.getRefreshCost());
     }
 
     startUpgrading(player) {
@@ -48,11 +70,11 @@ export class UpgradeHandler {
         }
     }
 
-    selectUpgrade(upgradeId, player) {
-        // Find the upgrade object from current offers to ensure we use the persisted cost/data
-        let upgrade = this.gm.currentOffers.find(u => u.id === upgradeId);
+    selectUpgrade(upgradeId, player, targetSlot = -1) {
+        // Find the index in currentOffers to mark it as sold
+        const offerIndex = this.gm.currentOffers.findIndex(u => u && u.id === upgradeId);
+        let upgrade = offerIndex !== -1 ? this.gm.currentOffers[offerIndex] : null;
         
-        // Fallback to pool if not found (shouldn't happen with correct persistence)
         if (!upgrade) {
              upgrade = this.gm.upgradeManager.availableUpgrades[upgradeId];
              if (upgradeId === 'health_restore_choice') {
@@ -61,36 +83,57 @@ export class UpgradeHandler {
         }
 
         if (!upgrade) return null;
-        
-        // Use the actualCost stamped on the offer
         const cost = (typeof upgrade.actualCost === 'number') ? upgrade.actualCost : (upgrade.cost || 0);
         
         if (this.gm.meat < cost) {
             this.gm.audioManager.playSound('hit', 0.05);
             return null;
         }
+
+        // Handle Weapon Slotting Logic
+        if (upgrade.type === 'ability') {
+            const existing = player.getWeapon(upgrade.id);
+            if (!existing) {
+                // It's a NEW weapon
+                if (player.weapons.length < 2) {
+                    // Empty slot available
+                    player.addWeapon(upgrade.weaponClass);
+                } else {
+                    // Both slots full, replace chosen slot
+                    if (targetSlot === -1) {
+                        // Request slot selection UI from game manager
+                        this.gm.ui.showSlotSelection(upgrade, player, (slot) => {
+                            this.selectUpgrade(upgradeId, player, slot);
+                        });
+                        return 'WAITING_FOR_SLOT';
+                    } else {
+                        player.replaceWeapon(targetSlot, upgrade.weaponClass);
+                    }
+                }
+            } else {
+                // It's an upgrade to existing - UpgradeManager handles it
+                this.gm.upgradeManager.applyUpgrade(player, upgradeId, upgrade);
+            }
+        } else {
+            // Standard stat upgrade
+            this.gm.upgradeManager.applyUpgrade(player, upgradeId, upgrade);
+        }
         
         this.gm.meat -= cost;
-        const result = this.gm.upgradeManager.applyUpgrade(player, upgradeId, upgrade);
-        
         this.gm.audioManager.playSound('level_up');
         
         if (this.gm.state === 'SHOPPING') {
-            // Refresh shop offers (reroll)
-            const newUpgrades = this.gm.upgradeManager.getRandomUpgrades(3, true, player, this.gm.meat);
-            this.gm.currentOffers = newUpgrades;
-            
-            // Save state after purchase
+            // Mark item as sold in current offers
+            this.gm.currentOffers[offerIndex] = null;
             this.gm.saveGame(player);
             
             const nextWave = this.gm.waveNumber + 1;
-            this.gm.onShowUpgrades?.(newUpgrades, true, this.gm.meat, player, nextWave);
+            this.gm.onShowUpgrades?.(this.gm.currentOffers, true, this.gm.meat, player, nextWave, this.getRefreshCost());
         } else {
-            // Normal upgrade selected - move to next wave
             this.gm.finishUpgrading(player);
         }
         
-        return result;
+        return 'SUCCESS';
     }
 
     completeWave(player) {

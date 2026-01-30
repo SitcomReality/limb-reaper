@@ -49,7 +49,8 @@ export class UpgradeManager {
             if (u.type === 'ability') {
                 const existing = player ? player.getWeapon(u.id) : null;
                 const actualCost = existing ? (u.upgradeCost || Math.ceil(u.cost * 0.5)) : u.cost;
-                return { ...u, actualCost, isUpgrade: !!existing };
+                const currentLevel = existing ? existing.level : 0;
+                return { ...u, actualCost, isUpgrade: !!existing, currentLevel };
             }
             // STANDARD stat upgrades are free when offered (no head cost)
             return { ...u, actualCost: 0, isUpgrade: false };

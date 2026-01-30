@@ -297,6 +297,10 @@
   opacity: 0.9;
 }
 
+.upgrade-refresh-btn {
+  background: linear-gradient(135deg, #4DD0E1 0%, #00838F 100%) !important;
+}
+
 @media (min-width: 768px) {
   /* On wide screens increase action width and spacing; sticky bottom keeps it visible */
   .upgrade-actions {

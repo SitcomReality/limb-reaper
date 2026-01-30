@@ -22,9 +22,10 @@ const STAT_ICONS = {
 };
 
 export class UpgradeScreen {
-    constructor(parent, onUpgradeSelect, onSkip) {
+    constructor(parent, onUpgradeSelect, onSkip, onRefresh) {
         this.onUpgradeSelect = onUpgradeSelect;
         this.onSkip = onSkip;
+        this.onRefresh = onRefresh;
         this.selectedUpgrade = null;
         this.isBossWave = false;
 
@@ -67,7 +68,13 @@ export class UpgradeScreen {
         this.skipBtn.onclick = () => this.onSkip?.();
         this.skipBtn.textContent = 'Finish Shopping';
 
+        this.refreshBtn = document.createElement('button');
+        this.refreshBtn.className = 'ui-btn upgrade-refresh-btn';
+        this.refreshBtn.onclick = () => this.onRefresh?.();
+        this.refreshBtn.textContent = 'Refresh';
+
         this.actionsBar.appendChild(this.confirmBtn);
+        this.actionsBar.appendChild(this.refreshBtn);
         this.actionsBar.appendChild(this.skipBtn);
 
         this.element.appendChild(this.header);
@@ -75,7 +82,7 @@ export class UpgradeScreen {
         this.content.appendChild(this.actionsBar); // Appended inside content to follow the grid
     }
 
-    show(upgrades, isBossWave, meatAvailable = 0, player = null, nextWave = 1) {
+    show(upgrades, isBossWave, meatAvailable = 0, player = null, nextWave = 1, refreshCost = 0) {
         this.element.style.display = 'flex';
         this.isBossWave = isBossWave;
         this.player = player;
@@ -89,11 +96,17 @@ export class UpgradeScreen {
         this.confirmBtn.disabled = true;
         this.confirmBtn.style.opacity = '0.5';
 
-        // Skip button logic
+        // Shop specific controls
         if (isBossWave) {
             this.skipBtn.style.display = 'block';
+            this.refreshBtn.style.display = 'block';
+            const canRefresh = meatAvailable >= refreshCost;
+            this.refreshBtn.innerHTML = `<img src="/img/icons/ui/arrow_cycle_green.png" class="btn-icon"> Refresh (${refreshCost})`;
+            this.refreshBtn.disabled = !canRefresh;
+            this.refreshBtn.style.opacity = canRefresh ? '1' : '0.5';
         } else {
             this.skipBtn.style.display = 'none';
+            this.refreshBtn.style.display = 'none';
         }
 
         this.renderCards(upgrades, meatAvailable);
@@ -107,11 +120,19 @@ export class UpgradeScreen {
         this.cardsContainer.innerHTML = '';
         
         upgrades.forEach((upgrade, index) => {
-            const canAfford = meatAvailable >= (upgrade.actualCost || 0);
             const cardClass = this.isBossWave ? 'shop-item' : 'upgrade-card';
-            
             const card = document.createElement('button');
-            card.classList.add(cardClass, upgrade.type);
+            card.classList.add(cardClass);
+            
+            if (!upgrade) {
+                card.classList.add('sold-out');
+                card.innerHTML = '<div class="sold-text">SOLD</div>';
+                this.cardsContainer.appendChild(card);
+                return;
+            }
+
+            const canAfford = meatAvailable >= (upgrade.actualCost || 0);
+            card.classList.add(upgrade.type);
             card.dataset.id = upgrade.id;
             
             if (!canAfford && this.isBossWave) {
@@ -129,24 +150,28 @@ export class UpgradeScreen {
             rarity.textContent = upgrade.rarity ? upgrade.rarity.toUpperCase() : '';
             rarity.className = 'upgrade-rarity';
             
-            // const name = document.createElement('div');
-            // name.textContent = upgrade.name;
-            // name.className = 'upgrade-name';
+            const name = document.createElement('div');
+            name.className = 'upgrade-name';
+            if (upgrade.type === 'ability') {
+                const targetLevel = (upgrade.currentLevel || 0) + 1;
+                name.innerHTML = `${upgrade.name}<br><span style="font-size: 0.7em; color: #FFF200;">Lvl ${upgrade.currentLevel || 0} → ${targetLevel}</span>`;
+            } else {
+                name.textContent = upgrade.name;
+            }
             
             const costShouldShow = this.isBossWave || (upgrade.actualCost && upgrade.actualCost > 0);
             if (costShouldShow) {
                 const cost = document.createElement('div');
                 cost.className = 'upgrade-cost';
-                const costText = upgrade.isUpgrade ? `Upgrade: ${upgrade.actualCost} MEAT` : `Cost: ${upgrade.actualCost} MEAT`;
+                const costText = upgrade.isUpgrade ? `Upgrade: ${upgrade.actualCost} MEAT` : `Buy: ${upgrade.actualCost} MEAT`;
                 cost.textContent = costText;
-                cost.style.cssText = 'font-weight: bold; margin: 8px 0; color: ' + (canAfford ? '#4CAF50' : '#ff4444');
+                cost.style.cssText = 'font-weight: bold; margin: 4px 0; color: ' + (canAfford ? '#4CAF50' : '#ff4444');
                 card.appendChild(cost);
             }
             
-            // Icon
             const iconPath = upgrade.type === 'stat' ? STAT_ICONS[upgrade.statKey] : 
                              upgrade.type === 'health' ? '/img/icons/heart.png' :
-                             '/img/icons/ui/star_blue.png'; // Default for abilities
+                             '/img/icons/ui/star_blue.png';
 
             if (iconPath) {
                 const icon = document.createElement('img');
@@ -160,7 +185,7 @@ export class UpgradeScreen {
             desc.className = 'upgrade-desc';
             
             card.appendChild(rarity);
-            // card.appendChild(name);
+            card.appendChild(name);
             card.appendChild(desc);
             
             if (canAfford) {

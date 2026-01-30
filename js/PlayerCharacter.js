@@ -63,8 +63,11 @@ export class PlayerCharacter extends Character {
 
     addWeapon(WeaponClass) {
         if (this.weapons.length >= 2) return false;
-        const weapon = new WeaponClass(this, this.scene);
-        this.weapons.push(weapon);
+        // Prevent duplicate types
+        const testWeapon = new WeaponClass(this, this.scene);
+        if (this.getWeapon(testWeapon.id)) return false;
+        
+        this.weapons.push(testWeapon);
         return true;
     }
 
@@ -75,6 +78,11 @@ export class PlayerCharacter extends Character {
     replaceWeapon(index, WeaponClass) {
         if (index < 0 || index >= 2) return;
         const weapon = new WeaponClass(this, this.scene);
+        // Ensure the other slot doesn't have this weapon type
+        const otherIndex = (index + 1) % 2;
+        if (this.weapons[otherIndex] && this.weapons[otherIndex].id === weapon.id) {
+            return; // Cannot duplicate
+        }
         this.weapons[index] = weapon;
     }
 

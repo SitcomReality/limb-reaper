@@ -159,6 +159,24 @@
   filter: grayscale(0.6);
 }
 
+.upgrade-card.sold-out, .shop-item.sold-out {
+  background: rgba(10, 10, 10, 0.6) !important;
+  border: 4px dashed #333 !important;
+  cursor: default !important;
+  transform: none !important;
+  box-shadow: none !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sold-text {
+  font-size: 2em;
+  color: #444;
+  transform: rotate(-15deg);
+  font-family: 'Luckiest Guy', sans-serif;
+}
+
 .upgrade-card.unaffordable:hover, .shop-item.unaffordable:hover {
   transform: translateY(0);
   box-shadow: 

@@ -22,7 +22,7 @@ export class UI {
         this.startScreen = new StartScreen(this.container, () => this.onNewGame?.(), () => this.onContinue?.(), this.gameManager);
         this.characterSelect = new CharacterSelectScreen(this.container, (type) => this.onCharacterSelect?.(type));
         this.hud = new HUD(this.container, () => this.gameManager.pauseGame());
-        this.upgradeScreen = new UpgradeScreen(this.container, (id) => this.onUpgradeSelect?.(id), () => this.onUpgradeSkip?.());
+        this.upgradeScreen = new UpgradeScreen(this.container, (id) => this.onUpgradeSelect?.(id), () => this.onUpgradeSkip?.(), () => this.gameManager.upgradeHandler.refreshShop(window.playerRef));
         this.waveReady = new WaveReadyScreen(this.container, () => this.onWaveStartConfirm?.());
         this.pauseMenu = new PauseMenu(this.container, this.gameManager, this.audioManager);
         this.gameOver = new GameOverScreen(this.container);
@@ -60,12 +60,12 @@ export class UI {
         this.hud.setWaveContext(true);
     }
 
-    showUpgrades(upgrades, isBossWave, meatAvailable, player, nextWave) {
+    showUpgrades(upgrades, isBossWave, meatAvailable, player, nextWave, refreshCost = 0) {
         this.hideAll();
         this.hud.show();
         this.hud.setWaveContext(false);
         this.hud.toggleCollapse(true); // Force collapse to save space during upgrading/shopping
-        this.upgradeScreen.show(upgrades, isBossWave, meatAvailable, player, nextWave);
+        this.upgradeScreen.show(upgrades, isBossWave, meatAvailable, player, nextWave, refreshCost);
         
         // Wire up health preview callbacks
         this.upgradeScreen.onHealthPreview = (percent) => this.hud.showHealthPreview(percent);
@@ -122,5 +122,47 @@ export class UI {
 
     updateFloatingText(delta, camera) {
         this.floatingText.update(delta, camera);
+    }
+
+    showSlotSelection(upgrade, player, onSelect) {
+        const overlay = document.createElement('div');
+        overlay.className = 'slot-selection-overlay';
+        overlay.style.cssText = `
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); display: flex; flex-direction: column;
+            align-items: center; justify-content: center; z-index: 1000; pointer-events: auto;
+        `;
+
+        const title = document.createElement('h2');
+        title.textContent = `REPLACE A WEAPON WITH ${upgrade.name.toUpperCase()}`;
+        title.style.color = '#F5F5F5';
+        title.style.marginBottom = '30px';
+        title.style.textAlign = 'center';
+        overlay.appendChild(title);
+
+        const btnContainer = document.createElement('div');
+        btnContainer.style.cssText = 'display: flex; gap: 20px;';
+
+        player.weapons.forEach((w, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'ui-btn';
+            btn.innerHTML = `<span style="font-size: 0.6em; opacity: 0.7;">Slot ${i+1}</span><br>${w.name}`;
+            btn.onclick = () => {
+                onSelect(i);
+                document.body.removeChild(overlay);
+            };
+            btnContainer.appendChild(btn);
+        });
+
+        const cancelBtn = document.createElement('button');
+        cancelBtn.className = 'ui-btn';
+        cancelBtn.style.background = '#444';
+        cancelBtn.style.marginTop = '40px';
+        cancelBtn.textContent = 'CANCEL';
+        cancelBtn.onclick = () => document.body.removeChild(overlay);
+
+        overlay.appendChild(btnContainer);
+        overlay.appendChild(cancelBtn);
+        document.body.appendChild(overlay);
     }
 }
