@@ -91,7 +91,7 @@ export class HUDBottomBar {
             s.maxHealth, s.damageMult, s.luck, s.moveSpeed, s.attackSpeed,
             s.dodge, s.range, s.critChance, s.critDamage, s.piercing,
             s.aoeRadius, s.aoeDamage, s.dotDamage, s.dotDuration,
-            s.vampirism, s.knockback,
+            s.vampirism, s.knockback, s.pickupRadius,
             previewChanges ? JSON.stringify(previewChanges) : ''
         ].join('|');
 
@@ -114,20 +114,32 @@ export class HUDBottomBar {
             dotDamage: (v) => `${(v * 100).toFixed(0)}%`,
             dotDuration: (v) => `${(v * 100).toFixed(0)}%`,
             vampirism: (v) => `${(v * 100).toFixed(0)}%`,
-            knockback: (v) => v.toFixed(2)
+            knockback: (v) => v.toFixed(2),
+            pickupRadius: (v) => v.toFixed(1)
         };
 
-        const labels = {
-            maxHealth: 'Max Health', damageMult: 'Damage Mult', luck: 'Luck',
-            moveSpeed: 'Move Speed', attackSpeed: 'Attack Speed', dodge: 'Dodge',
-            range: 'Range', critChance: 'Crit Chance', critDamage: 'Crit Damage',
-            piercing: 'Piercing', aoeRadius: 'AoE Radius', aoeDamage: 'AoE Damage',
-            dotDamage: 'DoT Damage', dotDuration: 'DoT Duration', vampirism: 'Vampirism',
-            knockback: 'Knockback'
+        const icons = {
+            maxHealth: '/img/icons/heart.png',
+            damageMult: '/img/icons/bicep.png',
+            luck: '/img/icons/clover.png',
+            moveSpeed: '/img/icons/skip.png',
+            attackSpeed: '/img/icons/lightning_blue.png',
+            dodge: '/img/icons/shield.png',
+            range: '/img/icons/magnifying_glass.png',
+            critChance: '/img/icons/target_red.png',
+            critDamage: '/img/icons/target_gold.png',
+            piercing: '/img/icons/sword.png',
+            aoeRadius: '/img/icons/cloud.png',
+            aoeDamage: '/img/icons/cloud_thunderstorm.png',
+            dotDamage: '/img/icons/clock_gold.png',
+            dotDuration: '/img/icons/clock_red.png',
+            vampirism: '/img/icons/heart_broken.png',
+            knockback: '/img/icons/hammer.png',
+            pickupRadius: '/img/icons/magnet.png'
         };
 
         let html = '';
-        for (const [key, label] of Object.entries(labels)) {
+        for (const [key, iconPath] of Object.entries(icons)) {
             const current = s[key];
             const change = previewChanges ? previewChanges[key] : null;
             const fmt = formatters[key];
@@ -142,7 +154,7 @@ export class HUDBottomBar {
                 rowClass += ' highlighted';
             }
 
-            html += `<div class="${rowClass}"><span>${label}</span>${valueHtml}</div>`;
+            html += `<div class="${rowClass}"><img src="${iconPath}" class="stat-icon" title="${key}">${valueHtml}</div>`;
         }
 
         this.statsPanel.innerHTML = html;

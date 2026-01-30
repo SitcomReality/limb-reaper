@@ -16,41 +16,61 @@ export class StatPanel {
             s.maxHealth, s.damageMult, s.luck, s.moveSpeed, s.attackSpeed,
             s.dodge, s.range, s.critChance, s.critDamage, s.piercing,
             s.aoeRadius, s.aoeDamage, s.dotDamage, s.dotDuration,
-            s.vampirism, s.knockback, previewChanges ? JSON.stringify(previewChanges) : ''
+            s.vampirism, s.knockback, s.pickupRadius, previewChanges ? JSON.stringify(previewChanges) : ''
         ].join('|');
 
         if (signature === this.lastStatsSignature) return;
         this.lastStatsSignature = signature;
 
-        const stats = [
-            { label: 'Max Health', key: 'maxHealth', format: (v) => Math.floor(v) },
-            { label: 'Damage Mult', key: 'damageMult', format: (v) => `${(v * 100).toFixed(0)}%` },
-            { label: 'Luck', key: 'luck', format: (v) => `${(v * 100).toFixed(0)}%` },
-            { label: 'Move Speed', key: 'moveSpeed', format: (v) => v.toFixed(1) },
-            { label: 'Attack Speed', key: 'attackSpeed', format: (v) => `${(v * 100).toFixed(0)}%` },
-            { label: 'Dodge', key: 'dodge', format: (v) => `${(v * 100).toFixed(0)}%` },
-            { label: 'Range', key: 'range', format: (v) => `${(v * 100).toFixed(0)}%` },
-            { label: 'Crit Chance', key: 'critChance', format: (v) => `${(v * 100).toFixed(0)}%` },
-            { label: 'Crit Damage', key: 'critDamage', format: (v) => `${(v * 100).toFixed(0)}%` },
-            { label: 'Piercing', key: 'piercing', format: (v) => v },
-            { label: 'AoE Radius', key: 'aoeRadius', format: (v) => `${(v * 100).toFixed(0)}%` },
-            { label: 'AoE Damage', key: 'aoeDamage', format: (v) => `${(v * 100).toFixed(0)}%` },
-            { label: 'DoT Damage', key: 'dotDamage', format: (v) => `${(v * 100).toFixed(0)}%` },
-            { label: 'DoT Duration', key: 'dotDuration', format: (v) => `${(v * 100).toFixed(0)}%` },
-            { label: 'Vampirism', key: 'vampirism', format: (v) => `${(v * 100).toFixed(0)}%` },
-            { label: 'Knockback', key: 'knockback', format: (v) => v.toFixed(2) }
-        ];
+        const icons = {
+            maxHealth: '/img/icons/heart.png',
+            damageMult: '/img/icons/bicep.png',
+            luck: '/img/icons/clover.png',
+            moveSpeed: '/img/icons/skip.png',
+            attackSpeed: '/img/icons/lightning_blue.png',
+            dodge: '/img/icons/shield.png',
+            range: '/img/icons/magnifying_glass.png',
+            critChance: '/img/icons/target_red.png',
+            critDamage: '/img/icons/target_gold.png',
+            piercing: '/img/icons/sword.png',
+            aoeRadius: '/img/icons/cloud.png',
+            aoeDamage: '/img/icons/cloud_thunderstorm.png',
+            dotDamage: '/img/icons/clock_gold.png',
+            dotDuration: '/img/icons/clock_red.png',
+            vampirism: '/img/icons/heart_broken.png',
+            knockback: '/img/icons/hammer.png',
+            pickupRadius: '/img/icons/magnet.png'
+        };
 
-        this.element.innerHTML = stats.map(({ label, key, format }) => {
+        const formatters = {
+            maxHealth: (v) => Math.floor(v),
+            damageMult: (v) => `${(v * 100).toFixed(0)}%`,
+            luck: (v) => `${(v * 100).toFixed(0)}%`,
+            moveSpeed: (v) => v.toFixed(1),
+            attackSpeed: (v) => `${(v * 100).toFixed(0)}%`,
+            dodge: (v) => `${(v * 100).toFixed(0)}%`,
+            range: (v) => `${(v * 100).toFixed(0)}%`,
+            critChance: (v) => `${(v * 100).toFixed(0)}%`,
+            critDamage: (v) => `${(v * 100).toFixed(0)}%`,
+            piercing: (v) => v,
+            aoeRadius: (v) => `${(v * 100).toFixed(0)}%`,
+            aoeDamage: (v) => `${(v * 100).toFixed(0)}%`,
+            dotDamage: (v) => `${(v * 100).toFixed(0)}%`,
+            dotDuration: (v) => `${(v * 100).toFixed(0)}%`,
+            vampirism: (v) => `${(v * 100).toFixed(0)}%`,
+            knockback: (v) => v.toFixed(2),
+            pickupRadius: (v) => v.toFixed(1)
+        };
+
+        this.element.innerHTML = Object.entries(icons).map(([key, iconPath]) => {
             const currentVal = s[key];
             const preview = previewChanges && previewChanges[key];
+            const format = formatters[key];
             
             if (preview !== undefined && preview !== null) {
                 const newVal = currentVal + preview;
-                // Format delta text sensibly for numbers, otherwise fall back to string
                 let deltaText;
                 if (typeof preview === 'number') {
-                    // Show integers without decimals, floats with up to 2 decimals
                     deltaText = (Math.abs(preview % 1) < 1e-9) ? preview.toFixed(0) : preview.toFixed(2);
                 } else {
                     deltaText = String(preview);
@@ -58,7 +78,7 @@ export class StatPanel {
 
                 return `
                     <div class="stat-row">
-                        <span>${label}</span>
+                        <img src="${iconPath}" class="stat-icon" title="${key}">
                         <span class="stat-preview">${format(newVal)} <span class="stat-delta">(+${deltaText})</span></span>
                     </div>
                 `;
@@ -66,7 +86,7 @@ export class StatPanel {
             
             return `
                 <div class="stat-row">
-                    <span>${label}</span><span>${format(currentVal)}</span>
+                    <img src="${iconPath}" class="stat-icon" title="${key}"><span>${format(currentVal)}</span>
                 </div>
             `;
         }).join('');
