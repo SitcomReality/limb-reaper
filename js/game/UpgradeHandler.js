@@ -96,8 +96,8 @@ export class UpgradeHandler {
             if (!existing) {
                 // It's a NEW weapon
                 if (player.weapons.length < 2) {
-                    // Empty slot available
-                    player.addWeapon(upgrade.weaponClass);
+                    // Empty slot available - UpgradeManager's applyUpgrade will handle adding it
+                    this.gm.upgradeManager.applyUpgrade(player, upgradeId, upgrade);
                 } else {
                     // Both slots full, replace chosen slot
                     if (targetSlot === -1) {
@@ -107,7 +107,8 @@ export class UpgradeHandler {
                         });
                         return 'WAITING_FOR_SLOT';
                     } else {
-                        player.replaceWeapon(targetSlot, upgrade.weaponClass);
+                        // Use the selected slot
+                        this.gm.upgradeManager.applyUpgrade(player, upgradeId, upgrade, targetSlot);
                     }
                 }
             } else {

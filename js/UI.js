@@ -65,6 +65,13 @@ export class UI {
         this.hud.show();
         this.hud.setWaveContext(false);
         this.hud.toggleCollapse(true); // Force collapse to save space during upgrading/shopping
+        
+        // Ensure HUD reflects current player state
+        if (player) {
+            this.updateWeapons(player.weapons);
+            this.updateStats(player);
+        }
+
         this.upgradeScreen.show(upgrades, isBossWave, meatAvailable, player, nextWave, refreshCost);
         
         // Wire up health preview callbacks

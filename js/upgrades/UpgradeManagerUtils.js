@@ -40,7 +40,7 @@ export function initializeUpgradePool(applyWeaponFn) {
         const u = WEAPON_UPGRADES[key];
         weapons[key] = {
             ...u,
-            apply: (player) => applyWeaponFn(player, u.weaponClass, u.id)
+            apply: (player, targetSlot = -1) => applyWeaponFn(player, u.weaponClass, u.id, targetSlot)
         };
     });
 

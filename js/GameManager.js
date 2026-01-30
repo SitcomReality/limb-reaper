@@ -68,7 +68,6 @@ export class GameManager {
             characterType: player.type,
             stats: player.stats,
             currentHealth: player.currentHealth,
-            abilities: player.abilities,
             upgrades: this.upgradeManager.appliedUpgrades,
             currentOffers: this.currentOffers
         };

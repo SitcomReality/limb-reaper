@@ -12,18 +12,20 @@ export class UpgradeManager {
 
     // removed initializeUpgrades() {}
 
-    applyWeapon(player, WeaponClass, id) {
+    applyWeapon(player, WeaponClass, id, targetSlot = -1) {
         const existing = player.getWeapon(id);
         if (existing) {
             return existing.upgrade();
         } else {
             // Try to add
-            if (player.addWeapon(WeaponClass)) {
+            if (player.weapons.length < 2) {
+                player.addWeapon(WeaponClass);
                 return 'Equipped New Weapon!';
             } else {
-                // Slots full - replace slot 2
-                player.replaceWeapon(1, WeaponClass);
-                return 'Replaced Weapon in Slot 2';
+                // Slots full
+                const slot = targetSlot === -1 ? 1 : targetSlot;
+                player.replaceWeapon(slot, WeaponClass);
+                return `Replaced Weapon in Slot ${slot + 1}`;
             }
         }
     }
@@ -156,7 +158,7 @@ export class UpgradeManager {
         const history = [...this.appliedUpgrades];
         this.appliedUpgrades = []; // Re-populate during re-application
         history.forEach(u => {
-            this.applyUpgrade(player, u.id);
+            this.applyUpgrade(player, u.id, null, u.targetSlot);
         });
     }
 
@@ -195,7 +197,7 @@ export class UpgradeManager {
         };
     }
 
-    applyUpgrade(player, upgradeId, upgradeObject = null) {
+    applyUpgrade(player, upgradeId, upgradeObject = null, targetSlot = -1) {
         // Handle health restoration as a special case
         if (upgradeId === 'health_restore_choice') {
             // Use passed object if available (from save/current offers), fallback to lastOffered (legacy/memory)
@@ -216,11 +218,16 @@ export class UpgradeManager {
         const upgrade = this.availableUpgrades[upgradeId];
         if (!upgrade) return null;
         
-        const result = upgrade.apply(player);
+        // Pass targetSlot if provided (for weapons)
+        const result = (upgrade.type === 'ability') 
+            ? upgrade.apply(player, targetSlot) 
+            : upgrade.apply(player);
+
         this.appliedUpgrades.push({
             id: upgradeId,
             name: upgrade.name,
-            wave: this.appliedUpgrades.length + 1
+            wave: this.appliedUpgrades.length + 1,
+            targetSlot: targetSlot // Store slot info for reconstruction
         });
         
         return result;

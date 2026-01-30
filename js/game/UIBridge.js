@@ -78,16 +78,6 @@ export class UIBridge {
             this.player.stats = data.stats;
             this.player.currentHealth = data.currentHealth;
             this.player.abilities = data.abilities;
-
-            // Re-apply upgrades (including any weapon equips/upgrades) stored in UpgradeManager
-            // so the player's weapon slots are populated immediately after loading.
-            try {
-                if (this.gm && this.gm.upgradeManager) {
-                    this.gm.upgradeManager.reapplyUpgrades(this.player);
-                }
-            } catch (err) {
-                console.warn('Failed to reapply upgrades on load:', err);
-            }
         }
     }
 
