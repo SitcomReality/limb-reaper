@@ -303,7 +303,7 @@
   box-shadow: 0 -4px 8px rgba(0, 0, 0, 0.6);
   pointer-events: auto;
   transition: transform 0.3s ease;
-  max-height: 40vh;
+  max-height: 30vh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
