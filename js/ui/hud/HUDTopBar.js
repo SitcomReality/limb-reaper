@@ -1,0 +1,128 @@
+export class HUDTopBar {
+    constructor(parent, onPause) {
+        this.element = document.createElement('div');
+        this.element.className = 'hud-top-bar';
+
+        // Health Section
+        const healthContainer = document.createElement('div');
+        healthContainer.className = 'health-container';
+        
+        const healthTop = document.createElement('div');
+        healthTop.style.display = 'flex';
+        healthTop.style.justifyContent = 'space-between';
+        healthTop.style.alignItems = 'baseline';
+
+        const healthLabel = document.createElement('div');
+        healthLabel.textContent = 'HP';
+        healthLabel.className = 'health-label';
+        
+        this.healthText = document.createElement('div');
+        this.healthText.className = 'health-text';
+        this.healthText.textContent = '0/0';
+        
+        healthTop.appendChild(healthLabel);
+        healthTop.appendChild(this.healthText);
+
+        const healthBarBg = document.createElement('div');
+        healthBarBg.className = 'health-bar-bg';
+        
+        this.healthBar = document.createElement('div');
+        this.healthBar.className = 'health-bar';
+
+        this.healthBarPreview = document.createElement('div');
+        this.healthBarPreview.className = 'health-bar-preview';
+        
+        healthBarBg.appendChild(this.healthBar);
+        healthBarBg.appendChild(this.healthBarPreview);
+        healthContainer.appendChild(healthTop);
+        healthContainer.appendChild(healthBarBg);
+
+        // Wave & Timer
+        this.waveDisplay = document.createElement('div');
+        this.waveDisplay.className = 'wave-display';
+        this.waveDisplay.textContent = 'Wave 1';
+
+        this.timerDisplay = document.createElement('div');
+        this.timerDisplay.className = 'timer-display';
+        this.timerDisplay.textContent = '90';
+
+        // Right side (Meat & Pause)
+        const rightSide = document.createElement('div');
+        rightSide.className = 'hud-right';
+
+        this.meatDisplay = document.createElement('div');
+        this.meatDisplay.className = 'meat-display';
+        this.meatDisplay.innerHTML = `<div class="health-label">MEAT</div><div class="wave-display" style="margin:0">0</div>`;
+
+        const pauseBtn = document.createElement('button');
+        pauseBtn.innerHTML = '&#10074;&#10074;';
+        pauseBtn.className = 'pause-btn';
+        pauseBtn.onclick = onPause;
+
+        rightSide.appendChild(this.meatDisplay);
+        rightSide.appendChild(pauseBtn);
+
+        this.element.appendChild(healthContainer);
+        this.element.appendChild(this.waveDisplay);
+        this.element.appendChild(this.timerDisplay);
+        this.element.appendChild(rightSide);
+        
+        parent.appendChild(this.element);
+    }
+
+    updateHealth(current, max) {
+        const percent = (max > 0) ? (current / max) * 100 : 0;
+        this.healthBar.style.width = `${percent}%`;
+        
+        if (percent > 60) this.healthBar.style.background = '#33DD22';
+        else if (percent > 30) this.healthBar.style.background = '#FFA500';
+        else this.healthBar.style.background = '#ff4444';
+
+        const cur = Math.max(0, Math.floor(current));
+        const ma = Math.max(1, Math.floor(max));
+        this.healthText.textContent = `${cur} / ${ma}`;
+    }
+
+    showHealthPreview(percent) {
+        const currentPercent = parseFloat(this.healthBar.style.width) || 0;
+        const healPercent = Math.min(percent * 100, 100 - currentPercent);
+        this.healthBarPreview.style.left = `${currentPercent}%`;
+        this.healthBarPreview.style.width = `${healPercent}%`;
+        this.healthBarPreview.style.display = 'block';
+    }
+
+    hideHealthPreview() {
+        this.healthBarPreview.style.display = 'none';
+    }
+
+    updateWave(wave) {
+        this.waveDisplay.textContent = `Wave ${wave}`;
+    }
+
+    updateMeat(collected) {
+        const valueNode = this.meatDisplay.querySelector('.wave-display');
+        if (valueNode) {
+            valueNode.textContent = String(Math.max(0, Math.floor(collected || 0)));
+        }
+    }
+
+    updateTimer(timeRemaining) {
+        const seconds = Math.ceil(timeRemaining);
+        this.timerDisplay.textContent = seconds;
+        
+        if (seconds <= 10) {
+            this.timerDisplay.style.color = '#ff4444';
+            this.timerDisplay.style.transform = `scale(${1 + Math.sin(Date.now() * 0.01) * 0.1})`;
+        } else if (seconds <= 30) {
+            this.timerDisplay.style.color = '#FFA500';
+            this.timerDisplay.style.transform = 'scale(1)';
+        } else {
+            this.timerDisplay.style.color = 'white';
+            this.timerDisplay.style.transform = 'scale(1)';
+        }
+    }
+
+    setWaveContext(isPlaying) {
+        this.timerDisplay.style.display = isPlaying ? 'block' : 'none';
+    }
+}
