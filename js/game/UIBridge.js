@@ -46,8 +46,9 @@ export class UIBridge {
             this.gm.startNewGame(characterType);
         };
 
-        this.gm.onShowUpgrades = (upgrades, isBossWave, headsAvailable, player, nextWave) => {
-            this.ui.showUpgrades(upgrades, isBossWave, headsAvailable, player, nextWave);
+        // Accept refreshCost (optional) and forward it to UI so the upgrade screen can show the current price.
+        this.gm.onShowUpgrades = (upgrades, isBossWave, headsAvailable, player, nextWave, refreshCost = 0) => {
+            this.ui.showUpgrades(upgrades, isBossWave, headsAvailable, player, nextWave, refreshCost);
         };
 
         this.ui.onUpgradeSelect = (upgradeId) => {
