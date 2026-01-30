@@ -1,0 +1,33 @@
+STYLE GUIDE: STAT ICONS (GRAFFITI / ARCADE THEME)
+Aesthetic: Every icon should look like a hand-cut stencil or a fresh spray-paint tag. 
+Line Work: Thick, slightly uneven #0A0A0A black outer strokes. No perfect geometric circles or squares.
+Detailing: Add tiny "crack" marks or "drip" effects to the bottom of the main shapes.
+Color: Use the Heads or Fails palette (Orange-to-Yellow gradients for offensive stats, Green-to-Pink for defensive/utility). 
+Vibe: Chaotic, energetic, and high-contrast.
+
+Row 1:
+- Max Health: A chunky, heart-shaped tag with a "band-aid" sticker across it, dripping slightly at the bottom.
+- Damage Mult: A jagged, spiked brass knuckle silhouette with "power lines" radiating from the impact.
+- Luck: A spray-painted coin showing a "Smiling Stick Figure" face, surrounded by stylized sparkles.
+- Move Speed: A high-top sneaker with a "winged" logo, leaning forward with horizontal speed-streak lines.
+
+Row 2:
+- Attack Speed: A hand holding a dagger, rendered with a "motion blur" trail of three ghosted outlines behind it.
+- Dodge: A ghostly, hollow-eyed face stencil that looks like it's fading or "glitching" out of existence.
+- Range Modifier: A crosshair/bullseye target where the center "dot" is a small splatter of orange paint.
+- Crit Chance: A jagged lightning bolt crashing into a small star, with a tiny "!" bubble next to it.
+
+Row 3:
+- Crit Damage: A skull with "X" eyes and a massive, stylized explosion cloud blooming from behind it.
+- Piercing: An arrow or a sharpened rebar spike passing clean through a circular "hole" in a wall.
+- Splash Radius: A large, messy circular spray-paint splatter with "drips" extending outward in all directions.
+- Splash Damage: A classic cartoon bomb with a lit, sparking fuse and a "KA-BOOM" text bubble outline.
+
+Row 4:
+- DoT Potency: A glass vial or spray-can labeled with a "biohazard" skull, leaking a puddle of neon green sludge.
+- DoT Duration: An hourglass where the glass is cracked and the "sand" is actually dripping liquid paint.
+- Life Leech (Vampirism): A pair of sharp fangs biting into a heart, with a single stylized "blood" drop hanging off.
+- Knockback: A heavy boot caught in mid-kick, with a "BOOF" impact cloud trailing behind the heel.
+
+Row 5:
+- Magnetism (Pickup Radius): A U-shaped magnet stencil that is physically pulling in tiny "head" and "bone" silhouettes.
