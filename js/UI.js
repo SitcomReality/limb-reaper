@@ -58,6 +58,7 @@ export class UI {
         this.hideAll();
         this.hud.show();
         this.hud.setWaveContext(true);
+        this.hud.previewStats(null, null);
     }
 
     showUpgrades(upgrades, isBossWave, meatAvailable, player, nextWave, refreshCost = 0) {

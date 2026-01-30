@@ -83,9 +83,6 @@ export class HUDBottomBar {
         }
     }
 
-    previewStats(player, changes) { this.renderStats(player, changes); }
-    updateStats(player) { this.renderStats(player, null); }
-    
     renderStats(player, previewChanges = null) {
         if (!player || !player.stats) return;
         const s = player.stats;
@@ -153,7 +150,9 @@ export class HUDBottomBar {
 
             if (change !== undefined && change !== null) {
                 const newVal = current + change;
-                const deltaStr = (change > 0 ? '+' : '') + ((key.includes('Mult') || key.includes('Chance') || key.includes('Damage') && key !== 'dotDamage' && key !== 'maxHealth') ? (change * 100).toFixed(0) + '%' : (Number.isInteger(change) ? change : change.toFixed(1)));
+                const isPct = fmt(current).includes('%');
+                const deltaVal = isPct ? (change * 100) : change;
+                const deltaStr = (change > 0 ? '+' : '') + (isPct ? deltaVal.toFixed(0) + '%' : (Number.isInteger(change) ? change : change.toFixed(1)));
                 valueHtml = `<span class="stat-preview">${fmt(newVal)} <span class="stat-delta">(${deltaStr})</span></span>`;
                 rowClass += ' highlighted';
             }

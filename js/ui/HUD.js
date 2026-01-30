@@ -12,6 +12,8 @@ export class HUD {
         this.indicatorCanvas = new HUDIndicatorCanvas(this.element);
         this.bottomBar = new HUDBottomBar(this.element);
 
+        this._activeStatPreview = null;
+
         parent.appendChild(this.element);
     }
 
@@ -28,8 +30,13 @@ export class HUD {
 
     updateIndicators(offscreenHeads) { this.indicatorCanvas.update(offscreenHeads); }
 
-    previewStats(player, changes) { this.bottomBar.renderStats(player, changes); }
-    updateStats(player) { this.bottomBar.renderStats(player, null); }
+    previewStats(player, changes) {
+        this._activeStatPreview = changes;
+        this.bottomBar.renderStats(player, changes);
+    }
+    updateStats(player) {
+        this.bottomBar.renderStats(player, this._activeStatPreview);
+    }
     updateWeapons(weapons) { this.bottomBar.updateWeapons(weapons, window.playerRef); }
     toggleCollapse(forceValue) { this.bottomBar.toggleCollapse(forceValue); }
     
