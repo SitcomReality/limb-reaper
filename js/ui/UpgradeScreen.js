@@ -223,9 +223,18 @@ export class UpgradeScreen {
                 this.confirmBtn.textContent = 'Health Full';
             }
             this.onHealthPreview?.(upgrade.percent);
+            // Clear any stat highlighting
+            this.onStatPreview?.(null);
         } 
         else if (upgrade.type === 'stat' && upgrade.statKey && upgrade.amount) {
             this.onStatPreview?.({ [upgrade.statKey]: upgrade.amount });
+            // Clear health preview
+            this.onHealthPreviewCancel?.();
+        }
+        else {
+            // Clear both previews for other types
+            this.onHealthPreviewCancel?.();
+            this.onStatPreview?.(null);
         }
     }
 

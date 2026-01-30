@@ -83,6 +83,9 @@ export class HUDBottomBar {
         }
     }
 
+    previewStats(player, changes) { this.renderStats(player, changes); }
+    updateStats(player) { this.renderStats(player, null); }
+    
     renderStats(player, previewChanges = null) {
         if (!player || !player.stats) return;
         const s = player.stats;
