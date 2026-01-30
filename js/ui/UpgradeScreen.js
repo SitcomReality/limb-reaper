@@ -167,7 +167,7 @@ export class UpgradeScreen {
             }
             
             const iconPath = upgrade.type === 'stat' ? STAT_ICONS[upgrade.statKey] : 
-                             upgrade.type === 'health' ? '/img/icons/heart.png' :
+                             upgrade.type === 'health' ? '/img/icons/ui/plus.png' :
                              '/img/icons/ui/star_blue.png';
 
             if (iconPath) {
