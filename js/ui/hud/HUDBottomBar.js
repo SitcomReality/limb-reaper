@@ -115,7 +115,7 @@ export class HUDBottomBar {
             dotDamage: (v) => `${(v * 100).toFixed(0)}%`,
             dotDuration: (v) => `${(v * 100).toFixed(0)}%`,
             vampirism: (v) => `${(v * 100).toFixed(0)}%`,
-            knockback: (v) => v.toFixed(2),
+            knockback: (v) => `${(v * 100).toFixed(0)}%`,
             pickupRadius: (v) => v.toFixed(1)
         };
 
@@ -139,6 +139,12 @@ export class HUDBottomBar {
             pickupRadius: '/img/icons/magnet.png'
         };
 
+        const PERCENTAGE_STATS = [
+            'damageMult', 'luck', 'attackSpeed', 'dodge', 'range',
+            'critChance', 'critDamage', 'aoeRadius', 'aoeDamage',
+            'dotDamage', 'dotDuration', 'vampirism', 'knockback'
+        ];
+
         let html = '';
         for (const [key, iconPath] of Object.entries(icons)) {
             const current = s[key];
@@ -150,13 +156,7 @@ export class HUDBottomBar {
 
             if (change !== undefined && change !== null) {
                 const newVal = current + change;
-                // Determine if this stat displays as a percentage by key (formatters can return numbers)
-                const percentKeys = [
-                    'damageMult','luck','attackSpeed','dodge','range',
-                    'critChance','critDamage','aoeRadius','aoeDamage',
-                    'dotDamage','dotDuration','vampirism'
-                ];
-                const isPct = percentKeys.includes(key);
+                const isPct = PERCENTAGE_STATS.includes(key);
                 const deltaVal = isPct ? (change * 100) : change;
                 const deltaStr = (change > 0 ? '+' : '') + (isPct ? deltaVal.toFixed(0) + '%' : (Number.isInteger(change) ? change : change.toFixed(1)));
                 valueHtml = `<span class="stat-preview">${fmt(newVal)} <span class="stat-delta">(${deltaStr})</span></span>`;

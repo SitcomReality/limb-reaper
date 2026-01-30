@@ -1,20 +1,22 @@
 import { STAT_DEFINITIONS, RARITIES, WEAPON_UPGRADES } from './UpgradeData.js';
 
 export function initializeUpgradePool(applyWeaponFn) {
+    const PERCENTAGE_STATS = [
+        'damageMult', 'luck', 'attackSpeed', 'dodge', 'range',
+        'critChance', 'critDamage', 'aoeRadius', 'aoeDamage',
+        'dotDamage', 'dotDuration', 'vampirism', 'knockback'
+    ];
+
     const stats = {};
     STAT_DEFINITIONS.forEach(def => {
         RARITIES.forEach(rarity => {
             const id = `${def.key}_${rarity.name}`;
-            const increase = def.type === 'flat' ? Math.round(def.baseIncr * rarity.multiplier) : (def.baseIncr * rarity.multiplier);
+            const isFlat = def.type === 'flat' || !PERCENTAGE_STATS.includes(def.key);
+            const increase = isFlat ? Math.round(def.baseIncr * rarity.multiplier) : (def.baseIncr * rarity.multiplier);
             
             let displayIncr;
-            if (def.type === 'flat') {
-                // Present raw health increases as "HP" for clarity
-                if (def.key === 'maxHealth') {
-                    displayIncr = `+${increase} HP`;
-                } else {
-                    displayIncr = `+${increase}`;
-                }
+            if (isFlat) {
+                displayIncr = `+${increase}`;
             } else {
                 const pct = increase * 100;
                 displayIncr = `+${pct % 1 === 0 ? pct.toFixed(0) : pct.toFixed(1)}%`;

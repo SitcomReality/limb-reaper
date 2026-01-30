@@ -11,7 +11,7 @@ export const RARITIES = [
 export const STAT_DEFINITIONS = [
     { key: 'maxHealth', name: 'Max Health', desc: 'Increase maximum health', baseIncr: 8, type: 'flat' },
     { key: 'damageMult', name: 'Global Damage', desc: 'Increase damage multiplier', baseIncr: 0.035 },
-    { key: 'moveSpeed', name: 'Move Speed', desc: 'Move faster across the arena', baseIncr: 0.05 },
+    { key: 'moveSpeed', name: 'Move Speed', desc: 'Move faster across the arena', baseIncr: 0.05, type: 'flat' },
     { key: 'attackSpeed', name: 'Attack Speed', desc: 'Attack more frequently', baseIncr: 0.03 },
     { key: 'dodge', name: 'Dodge Chance', desc: 'Chance to avoid incoming damage', baseIncr: 0.015 },
     { key: 'range', name: 'Range Modifier', desc: 'Increase effective weapon range', baseIncr: 0.04 },
@@ -24,7 +24,7 @@ export const STAT_DEFINITIONS = [
     { key: 'vampirism', name: 'Life Leech', desc: 'Heal from damage dealt', baseIncr: 0.003 },
     { key: 'knockback', name: 'Knockback', desc: 'Push enemies further back', baseIncr: 0.05 },
     { key: 'luck', name: 'Luck', desc: 'Higher chance for rare upgrades', baseIncr: 0.04 },
-    { key: 'pickupRadius', name: 'Magnetism', desc: 'Pick up limbs from further away', baseIncr: 0.4 }
+    { key: 'pickupRadius', name: 'Magnetism', desc: 'Pick up limbs from further away', baseIncr: 0.4, type: 'flat' }
 ];
 
 export const WEAPON_UPGRADES = {
