@@ -22,7 +22,7 @@ export class StartScreen {
 
         // Plain-text fallback in case image is loading or fails — visually hidden but available to assistive tech
         const fallback = document.createElement('div');
-        fallback.textContent = 'Heads or Fails';
+        fallback.textContent = 'Limb Reaper';
         fallback.style.fontSize = '2.6em';
         fallback.style.color = '#e74c3c';
         fallback.style.textShadow = '0 0 20px #c0392b';
