@@ -77,7 +77,6 @@ export class UIBridge {
         if (data) {
             this.player.stats = data.stats;
             this.player.currentHealth = data.currentHealth;
-            this.player.abilities = data.abilities;
         }
     }
 

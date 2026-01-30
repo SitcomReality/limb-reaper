@@ -56,23 +56,32 @@ function animate() {
     const time = clock.getElapsedTime();
     const player = uiBridge.player;
 
-    if (gameManager.state === 'PLAYING' && player) {
-        // Player Input & Physics
-        const moveDir = inputManager.getMoveDirection();
-        player.setMoveDirection(moveDir.x, moveDir.y);
-        player.updateCharacter(time, delta, gameManager.attackManager, gameManager.spawnManager.enemies, cameraSystem.getAzimuth(), environmentManager);
-        
-        // Global Game Logic
-        gameManager.update(delta, player, time);
-        shadowManager.update(player.root.position);
-        
-        // Collision: Player vs Enemies
-        contactHandler.update(delta, time, player);
-        
-        // View
-        cameraSystem.update(delta, inputManager, player.root.position);
-        
-        // UI Sync
+    if (player) {
+        if (gameManager.state === 'PLAYING') {
+            // Player Input & Physics
+            const moveDir = inputManager.getMoveDirection();
+            player.setMoveDirection(moveDir.x, moveDir.y);
+            player.updateCharacter(time, delta, gameManager.attackManager, gameManager.spawnManager.enemies, cameraSystem.getAzimuth(), environmentManager);
+            
+            // Global Game Logic
+            gameManager.update(delta, player, time);
+            shadowManager.update(player.root.position);
+            
+            // Collision: Player vs Enemies
+            contactHandler.update(delta, time, player);
+            
+            // View
+            cameraSystem.update(delta, inputManager, player.root.position);
+            
+            // Off-screen visuals
+            indicatorSystem.update(gameManager.limbs);
+        } else {
+            // Paused/Menu/Upgrade state
+            inputManager.consumeDeltas();
+            cameraSystem.update(delta, inputManager, player.root.position);
+        }
+
+        // Always sync HUD if player exists, even in menus, to keep tabs/stats responsive
         ui.updateHealth(player.currentHealth, player.stats.maxHealth);
         ui.updateWave(gameManager.waveNumber); 
         ui.updateMeat(gameManager.meat);
@@ -80,13 +89,10 @@ function animate() {
         ui.updateStats(player);
         ui.updateWeapons(player.weapons);
         
-        // Off-screen visuals
-        indicatorSystem.update(gameManager.limbs);
-        
     } else {
-        // Paused/Menu state
+        // No player yet (Start Menu / Char Select)
         inputManager.consumeDeltas();
-        cameraSystem.update(delta, inputManager, player ? player.root.position : null);
+        cameraSystem.update(delta, inputManager, null);
     }
 
     // Project and render 2D/3D overlays
