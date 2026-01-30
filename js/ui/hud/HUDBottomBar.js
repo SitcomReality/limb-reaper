@@ -95,7 +95,8 @@ export class HUDBottomBar {
             previewChanges ? JSON.stringify(previewChanges) : ''
         ].join('|');
 
-        if (signature === this.lastStatsSignature) return;
+        // Check if signature matches but also force re-render if we need to scroll to a new preview
+        if (signature === this.lastStatsSignature && !previewChanges) return;
         this.lastStatsSignature = signature;
 
         const formatters = {
@@ -158,6 +159,16 @@ export class HUDBottomBar {
         }
 
         this.statsPanel.innerHTML = html;
+
+        // Auto-scroll to highlighted stat if one exists
+        if (previewChanges) {
+            requestAnimationFrame(() => {
+                const highlighted = this.statsPanel.querySelector('.stat-row.highlighted');
+                if (highlighted) {
+                    highlighted.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            });
+        }
     }
 
     updateWeapons(weapons, player) {
