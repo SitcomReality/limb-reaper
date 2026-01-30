@@ -9,7 +9,7 @@ export const RARITIES = [
 ];
 
 export const STAT_DEFINITIONS = [
-    { key: 'maxHealth', name: 'Max Health', desc: 'Increase maximum health', baseIncr: 8 },
+    { key: 'maxHealth', name: 'Max Health', desc: 'Increase maximum health', baseIncr: 8, type: 'flat' },
     { key: 'damageMult', name: 'Global Damage', desc: 'Increase damage multiplier', baseIncr: 0.035 },
     { key: 'moveSpeed', name: 'Move Speed', desc: 'Move faster across the arena', baseIncr: 0.05 },
     { key: 'attackSpeed', name: 'Attack Speed', desc: 'Attack more frequently', baseIncr: 0.03 },
