@@ -8,6 +8,10 @@ export class SpinningBlades extends Weapon {
         this.name = 'Spinning Blades';
         this.type = 'orbiting';
         this.activeAttacks = [];
+
+        // Debug visual: red circle showing the effective blade radius
+        this._debugRadiusMesh = null;
+        this._scene = scene;
     }
 
     getStats() {
@@ -28,9 +32,27 @@ export class SpinningBlades extends Weapon {
         return 'Stats Increased';
     }
 
+    _ensureDebugRadius() {
+        if (this._debugRadiusMesh) return;
+        const geo = new THREE.CircleGeometry(1, 48);
+        geo.rotateX(-Math.PI / 2);
+        const mat = new THREE.MeshBasicMaterial({
+            color: 0xff0000,
+            transparent: true,
+            opacity: 0.28,
+            side: THREE.DoubleSide,
+            depthWrite: false
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.y = 0.05;
+        mesh.renderOrder = 1000;
+        this._scene.add(mesh);
+        this._debugRadiusMesh = mesh;
+    }
+
     update(delta, attackManager, enemies) {
         // Purge any attacks that were cleared from the scene (e.g. by AttackManager.clear at wave start)
-        this.activeAttacks = this.activeAttacks.filter(a => a.life > 0 && a.mesh.parent);
+        this.activeAttacks = this.activeAttacks.filter(a => a.life > 0 && a.mesh && a.mesh.parent);
 
         const stats = this.getMappedStats();
         const time = performance.now() / 1000;
@@ -102,6 +124,16 @@ export class SpinningBlades extends Weapon {
 
         // Update positions and orientations
         const playerPos = this.owner.root.position;
+
+        // Debug: ensure and update radius visual
+        this._ensureDebugRadius();
+        const bladeRadius = (stats.range || stats.radius || this.getStats().radius);
+        if (this._debugRadiusMesh) {
+            this._debugRadiusMesh.position.set(playerPos.x, 0.05, playerPos.z);
+            // Circle geometry radius is 1, so scale X/Z to desired radius
+            this._debugRadiusMesh.scale.set(bladeRadius, 1, bladeRadius);
+        }
+
         this.activeAttacks.forEach((attack, index) => {
             attack.damage = stats.damage; 
             attack.critChance = stats.critChance;
@@ -117,7 +149,7 @@ export class SpinningBlades extends Weapon {
             
             // Visual length should match hitbox — reduce the visible strip to half the previous visual length
             const visualLength = bladeLength * 0.5;
-            attack.mesh.scale.set(visualLength, 1, bladeWidth);
+            if (attack.mesh) attack.mesh.scale.set(visualLength, 1, bladeWidth);
             
             // Set OBB hit box info (kept as the logical blade length)
             attack.length = bladeLength;
