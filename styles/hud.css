@@ -580,34 +580,37 @@
 }
 
 .floating-text.damage-player {
-  color: #FF0000;
+  /* Player damage: warm red */
+  color: #FF4444;
   text-shadow: 
     -3px -3px 0 #000,
      3px -3px 0 #000,
     -3px  3px 0 #000,
      3px  3px 0 #000,
-    0 0 10px rgba(255, 0, 0, 0.8);
+    0 0 12px rgba(255, 68, 68, 0.9);
 }
 
 .floating-text.damage-enemy {
-  color: #CCFF00;
+  /* Enemy damage: distinct fiery orange so damage reads separate from pickups */
+  color: #FF8A33;
   text-shadow: 
     -3px -3px 0 #000,
      3px -3px 0 #000,
     -3px  3px 0 #000,
      3px  3px 0 #000,
-    0 0 10px rgba(204, 255, 0, 0.8);
+    0 0 14px rgba(255, 138, 51, 0.9);
 }
 
 .floating-text.damage-crit {
-  color: #FF00FF;
-  font-size: 1.8em;
+  /* Crits: same hue family as enemy damage but larger/stronger glow to feel like an intensified hit */
+  color: #FF8A33;
+  font-size: 1.9em;
   text-shadow: 
     -4px -4px 0 #000,
      4px -4px 0 #000,
     -4px  4px 0 #000,
      4px  4px 0 #000,
-    0 0 20px rgba(255, 0, 255, 1.0);
+    0 0 30px rgba(255, 138, 51, 1.0);
   animation: critPop 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
 }
 
@@ -645,25 +648,26 @@
   100% { filter: hue-rotate(360deg); }
 }
 
+/* Make head and limb pickups feel related: gold → amber family */
 .floating-text.pickup-head {
-  color: #FFD700;
+  color: #FFD66B; /* warm gold */
   font-size: 1.0em;
   text-shadow:
     -2px -2px 0 #000,
      2px -2px 0 #000,
     -2px  2px 0 #000,
      2px  2px 0 #000,
-    0 0 10px rgba(255, 215, 0, 0.7);
+    0 0 10px rgba(255, 214, 107, 0.9);
 }
 
 .floating-text.pickup-limb {
-  color: #00FFCC;
-  font-size: 0.9em;
+  color: #FFB24A; /* amber - visually related but slightly muted */
+  font-size: 0.95em;
   opacity: 0.95;
   text-shadow:
     -2px -2px 0 #000,
      2px -2px 0 #000,
     -2px  2px 0 #000,
      2px  2px 0 #000,
-    0 0 8px rgba(0, 255, 204, 0.6);
+    0 0 8px rgba(255, 178, 74, 0.85);
 }
