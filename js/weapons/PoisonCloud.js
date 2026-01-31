@@ -12,9 +12,12 @@ export class PoisonCloud extends Weapon {
     getStats() {
         return {
             damage: 4 + (this.level * 1.5),
-            cooldown: Math.max(1.5, 3.5 - (this.level * 0.4)),
-            radius: 3.0 + (this.level * 0.3),
-            duration: 4.0 + (this.level * 0.5),
+            // Increased base cooldown so clouds spawn less often
+            cooldown: Math.max(2.5, 4.5 - (this.level * 0.4)),
+            // Halved base radius for much smaller clouds (level scaling preserved)
+            radius: 1.5 + (this.level * 0.15),
+            // Base duration set to 3 seconds (no per-level extension)
+            duration: 3.0,
             hitInterval: 0.5,
             color: '#AAFF00'
         };
