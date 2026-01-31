@@ -109,12 +109,21 @@ export class MeleePummel extends Weapon {
         // Fix Stretching: Ensure texture tiles based on aspect ratio of the rectangle
         // We pick a base "pixel size" for the texture (e.g. 2 units per tile)
         const tileDensity = 1.5; 
-        cracksTex.repeat.set(hitboxWidth / tileDensity, hitboxLength / tileDensity);
-        
-        // Randomize texture transform for variety per attack
-        cracksTex.offset.set(Math.random(), Math.random());
-        cracksTex.rotation = Math.random() * Math.PI * 2;
+        // Calculate tiling based on hitbox size but apply via UV matrix to avoid skew/stretch issues
+        const repeatX = hitboxWidth / tileDensity;
+        const repeatY = hitboxLength / tileDensity;
+        const randOffsetX = Math.random();
+        const randOffsetY = Math.random();
+        const randRot = Math.random() * Math.PI * 2;
+
+        // Keep wrapping enabled for tiling
+        cracksTex.wrapS = cracksTex.wrapT = THREE.RepeatWrapping;
+
+        // Use UV matrix to apply offset, scale and rotation in the correct order so the texture
+        // tiles uniformly and rotates around its center without introducing skew.
         cracksTex.center.set(0.5, 0.5);
+        cracksTex.matrixAutoUpdate = false;
+        cracksTex.matrix.setUvTransform(randOffsetX, randOffsetY, repeatX, repeatY, randRot, 0.5, 0.5);
 
         // Custom alpha mask that fades the edges smoothly to 0
         const canvas = document.createElement('canvas');
