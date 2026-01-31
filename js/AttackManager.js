@@ -89,7 +89,10 @@ export class AttackManager {
             }
 
             // Collision check
-            if (attack.owner === player) { // Assuming player is the only one attacking for now
+            // If a hitboxDuration is provided, only allow collisions while age <= hitboxDuration.
+            const hitboxActive = (typeof attack.hitboxDuration === 'number') ? (attack.age <= attack.hitboxDuration) : true;
+
+            if (hitboxActive && attack.owner === player) { // Assuming player is the only one attacking for now
                 for (const enemy of enemies) {
                     if (enemy.state !== 'ACTIVE') continue;
                     

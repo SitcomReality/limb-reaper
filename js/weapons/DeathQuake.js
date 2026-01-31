@@ -213,6 +213,10 @@ export class MeleePummel extends Weapon {
 
         // Unified 2D OBB Attack
         // Hitbox dimensions match visual dimensions exactly
+        // We keep the visual alive for the full duration but intentionally end the hitbox
+        // slightly earlier so the lingering visual doesn't continue to apply damage.
+        const hitboxDuration = stats.duration * 0.9; // hitbox ends at 90% of visual life
+
         attackManager.addAttack({
             mesh: visualMesh,
             position: visualPos,
@@ -221,7 +225,8 @@ export class MeleePummel extends Weapon {
             shape: 'obb',
             width: hitboxWidth,
             length: hitboxLength,
-            life: stats.duration,
+            life: stats.duration,            // visual life
+            hitboxDuration: hitboxDuration,  // custom: how long collisions are active
             damage: stats.damage,
             owner: this.owner,
             piercing: true,
