@@ -110,20 +110,30 @@ export class MeleePummel extends Weapon {
         
         // Fix Stretching: Ensure texture tiles based on aspect ratio of the rectangle
         // We pick a base "pixel size" for the texture (e.g. 1.5 units per tile)
-        const tileDensity = 1.5; 
-        
+        // To make the cracks appear larger by default, we halve the UV repeat (texture appears 2x bigger)
+        const tileDensity = 1.5;
+        const baseScaleFactor = 0.5; // 2x visual scale (fewer tiles)
+
         // Randomize texture transform for variety per attack.
         // To avoid skewing/distortion on non-square meshes in UV space, we use 90-degree rotation increments.
         const rotIndex = Math.floor(Math.random() * 4);
         cracksTex.rotation = (rotIndex * Math.PI) / 2;
 
+        // Compute and store a stable base repeat for this attack so we can pulse it later
+        let baseRepeatX, baseRepeatY;
         if (rotIndex % 2 === 0) {
-            cracksTex.repeat.set(hitboxWidth / tileDensity, hitboxLength / tileDensity);
+            baseRepeatX = (hitboxWidth / tileDensity) * baseScaleFactor;
+            baseRepeatY = (hitboxLength / tileDensity) * baseScaleFactor;
         } else {
             // Swap repeats when rotated 90/270 to maintain texel aspect ratio
-            cracksTex.repeat.set(hitboxLength / tileDensity, hitboxWidth / tileDensity);
+            baseRepeatX = (hitboxLength / tileDensity) * baseScaleFactor;
+            baseRepeatY = (hitboxWidth / tileDensity) * baseScaleFactor;
         }
-        
+        cracksTex.repeat.set(baseRepeatX, baseRepeatY);
+        // store base repeat on texture for use in update pulse
+        cracksTex.userData = cracksTex.userData || {};
+        cracksTex.userData.baseRepeat = new THREE.Vector2(baseRepeatX, baseRepeatY);
+
         // Use a larger range for offset to provide more variety from the tiling texture
         cracksTex.offset.set(Math.random() * 20, Math.random() * 20);
         cracksTex.center.set(0.5, 0.5);
@@ -189,17 +199,33 @@ export class MeleePummel extends Weapon {
 
                     // Animate the texture offsets to make them feel more "alive" and less like static roots
                     if (att.mesh.material.map) {
+                        // Small drift
                         att.mesh.material.map.offset.x += dt * 0.1;
                         att.mesh.material.map.offset.y += dt * 0.05;
+
+                        // Exaggerated pulse: during the attack we scale the texture's UV repeat so the cracks look larger.
+                        // Use the stored baseRepeat and modulate it with a stronger sine pulse.
+                        const base = att.mesh.material.map.userData && att.mesh.material.map.userData.baseRepeat;
+                        if (base) {
+                            // Pulse amplitude: how much extra enlargement occurs (0.0 - 0.9)
+                            const pulseAmp = 0.6; // stronger pulse per request
+                            // Compute an oscillation that goes from 0 -> +pulseAmp -> 0 (we want repeat to decrease during pulse so features grow)
+                            const osc = Math.max(0, Math.sin(att.age * 15)); // 0..1
+                            // pulseScale below reduces repeat when osc>0, making texture appear larger
+                            const pulseScale = 1.0 - (osc * pulseAmp * lifeFrac); // scale reduces as life remains (stronger early)
+                            const newRepeatX = Math.max(0.001, base.x * pulseScale);
+                            const newRepeatY = Math.max(0.001, base.y * pulseScale);
+                            att.mesh.material.map.repeat.set(newRepeatX, newRepeatY);
+                        }
                     }
 
                     // Add a slight "flicker" effect to increase energy
                     const flicker = 0.9 + Math.random() * 0.2;
                     att.mesh.material.emissiveIntensity = 4.0 * flicker * displayOpacity;
 
-                    // Slight pulse in scale
-                    const pulse = 1.0 + Math.sin(att.age * 15) * 0.02;
-                    att.mesh.scale.set(pulse, 1, pulse);
+                    // Larger pulse in mesh scale to match texture exaggeration
+                    const geomPulse = 1.0 + Math.sin(att.age * 15) * 0.06 * (1 + (1 - lifeFrac));
+                    att.mesh.scale.set(geomPulse, 1, geomPulse);
                 }
             }
         });
