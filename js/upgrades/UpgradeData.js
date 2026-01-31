@@ -15,7 +15,7 @@ export const STAT_DEFINITIONS = [
     { key: 'attackSpeed', name: 'Attack Speed', desc: 'Attack more frequently', baseIncr: 0.03 },
     { key: 'dodge', name: 'Dodge Chance', desc: 'Chance to avoid incoming damage', baseIncr: 0.015 },
     { key: 'range', name: 'Range Modifier', desc: 'Increase effective weapon range', baseIncr: 0.04 },
-    { key: 'critChance', name: 'Crit Chance', desc: 'Increase chance for double damage', baseIncr: 0.015 },
+    { key: 'critChance', name: 'Crit Chance', desc: 'Increase chance to land a critical hit (actual crit damage is determined by the Crit Damage stat)', baseIncr: 0.015 },
     { key: 'critDamage', name: 'Crit Damage', desc: 'Increase critical hit damage multiplier', baseIncr: 0.08 },
     { key: 'aoeRadius', name: 'Splash Radius', desc: 'Increase area of effect size', baseIncr: 0.04 },
     { key: 'aoeDamage', name: 'Splash Damage', desc: 'Increase damage of area effects', baseIncr: 0.04 },
