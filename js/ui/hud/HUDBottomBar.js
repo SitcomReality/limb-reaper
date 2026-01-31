@@ -285,8 +285,8 @@ export class HUDBottomBar {
             addRow("Area Width", "aoeRadius", (v) => v.toFixed(1), ['aoeRadius']);
             addRow("Tick Rate", "hitInterval", (v) => (1 / v).toFixed(2) + '/s', ['dotDamage']);
         } else if (weapon.type === 'orbiting') {
-            addRow("Orbit Radius", "range", (v) => v.toFixed(1), ['range']);
-            addRow("Blade Size", "aoeRadius", (v) => v.toFixed(1), ['aoeRadius']);
+            addRow("Blade Length", "range", (v) => v.toFixed(1), ['range']);
+            addRow("Blade Width", "aoeRadius", (v) => v.toFixed(1), ['aoeRadius']);
             addRow("Spin Speed", "speed", (v) => v.toFixed(1), ['attackSpeed']);
             addRow("Tick Rate", "hitInterval", (v) => (1 / v).toFixed(2) + '/s', ['dotDamage']);
         } else if (weapon.type === 'aura') {
