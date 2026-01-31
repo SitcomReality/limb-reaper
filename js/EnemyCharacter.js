@@ -264,7 +264,12 @@ export class EnemyCharacter extends Character {
 
         // Stopping radius to avoid jittering when at the player's center.
         // Enemies will stop this far away from the player's origin.
-        const stopRadius = 0.9;
+        // Use the enemy's configured attackRange to choose how close it should try to get,
+        // but clamp to a sensible minimum so smaller-range enemies still reach properly.
+        const configuredRange = (this.stats && this.stats.attackRange) ? this.stats.attackRange : 1.5;
+        // We intentionally bias to a tighter follow distance (50% of attackRange) so enemies
+        // get noticeably closer before stopping; enforce a safe lower bound.
+        const stopRadius = Math.max(0.5, configuredRange * 0.5);
 
         if (dist <= stopRadius) {
             // Close enough — don't apply movement, but keep a gentle facing lerp to avoid snapping
