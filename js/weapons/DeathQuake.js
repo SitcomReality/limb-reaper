@@ -154,14 +154,55 @@ export class MeleePummel extends Weapon {
         
         const alphaMap = new THREE.CanvasTexture(canvas);
 
-        const visualMat = new THREE.MeshStandardMaterial({ 
-            color: stats.color,
-            map: cracksTex,
-            alphaMap: alphaMap,
-            emissive: stats.color,
-            emissiveIntensity: 4.0, // Brighter for better visibility
-            transparent: true, 
-            opacity: 1.0,
+        const visualMat = new THREE.ShaderMaterial({
+            uniforms: {
+                tDiffuse: { value: cracksTex },
+                uColor: { value: new THREE.Color(stats.color) },
+                uProgress: { value: 0.0 },
+                uOpacity: { value: 1.0 },
+                uHeat: { value: 1.0 }
+            },
+            vertexShader: `
+                varying vec2 vUv;
+                void main() {
+                    vUv = uv;
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                }
+            `,
+            fragmentShader: `
+                uniform sampler2D tDiffuse;
+                uniform vec3 uColor;
+                uniform float uProgress;
+                uniform float uOpacity;
+                uniform float uHeat;
+                varying vec2 vUv;
+                void main() {
+                    vec4 tex = texture2D(tDiffuse, vUv);
+                    
+                    // Radial Reveal from bottom (vUv.y = 0) to top (vUv.y = 1)
+                    // Added a slight slope to the reveal line for organic look
+                    float revealThreshold = uProgress * 1.1; 
+                    float reveal = smoothstep(revealThreshold - 0.15, revealThreshold, vUv.y);
+                    
+                    // The leading edge of the reveal is white-hot and cooling
+                    float edgeWidth = 0.06;
+                    float edge = smoothstep(revealThreshold - edgeWidth, revealThreshold, vUv.y) * 
+                                 (1.0 - smoothstep(revealThreshold, revealThreshold + edgeWidth, vUv.y));
+                    
+                    // High heat at the impact line, fading to uColor behind it
+                    vec3 color = mix(uColor, vec3(1.5, 1.8, 2.5), edge * uHeat);
+                    
+                    // Soft edges for the rectangular boundary
+                    float margin = 0.12;
+                    float soft = smoothstep(0.0, margin, vUv.x) * (1.0 - smoothstep(1.0 - margin, 1.0, vUv.x)) *
+                                 smoothstep(0.0, margin, vUv.y) * (1.0 - smoothstep(1.0 - margin, 1.0, vUv.y));
+
+                    // Use texture brightness (cracks) as base alpha
+                    float crackIntensity = (tex.r + tex.g + tex.b) / 3.0;
+                    gl_FragColor = vec4(color * uHeat * 5.0, crackIntensity * reveal * uOpacity * soft);
+                }
+            `,
+            transparent: true,
             depthWrite: false,
             side: THREE.DoubleSide,
             blending: THREE.AdditiveBlending
@@ -189,43 +230,33 @@ export class MeleePummel extends Weapon {
             hitColor: '#ffffff',
             hitSound: 'impact_heavy',
             onUpdate: (att, dt) => {
-                if (att.mesh) {
+                if (att.mesh && att.mesh.material.uniforms) {
                     const lifeFrac = Math.max(0, Math.min(1, att.life / stats.duration));
                     
-                    // Stay visible longer then fade rapidly at the end (Exponential fade)
-                    // lifeFrac goes 1.0 -> 0.0. We want high opacity until lifeFrac is small.
-                    const displayOpacity = Math.pow(lifeFrac, 0.25); 
-                    att.mesh.material.opacity = displayOpacity * 0.95;
+                    // Phase 1: Rapid Impact Reveal (first 10% of duration)
+                    const revealDuration = stats.duration * 0.12;
+                    const revealProgress = Math.min(1.0, att.age / revealDuration);
+                    att.mesh.material.uniforms.uProgress.value = revealProgress;
 
-                    // Animate the texture offsets to make them feel more "alive" and less like static roots
-                    if (att.mesh.material.map) {
-                        // Small drift
-                        att.mesh.material.map.offset.x += dt * 0.1;
-                        att.mesh.material.map.offset.y += dt * 0.05;
+                    // Phase 2: Lingering Lull (mostly static)
+                    // High heat during reveal, then settle to a glowing simmer
+                    const baseHeat = 1.2;
+                    const impactHeat = 2.0;
+                    const currentHeat = revealProgress < 1.0 
+                        ? THREE.MathUtils.lerp(impactHeat, baseHeat, revealProgress)
+                        : baseHeat * Math.min(1.0, lifeFrac * 1.5); // Start fading heat near end
+                    
+                    att.mesh.material.uniforms.uHeat.value = currentHeat;
 
-                        // Exaggerated pulse: during the attack we scale the texture's UV repeat so the cracks look larger.
-                        // Use the stored baseRepeat and modulate it with a stronger sine pulse.
-                        const base = att.mesh.material.map.userData && att.mesh.material.map.userData.baseRepeat;
-                        if (base) {
-                            // Pulse amplitude: how much extra enlargement occurs (0.0 - 0.9)
-                            const pulseAmp = 0.6; // stronger pulse per request
-                            // Compute an oscillation that goes from 0 -> +pulseAmp -> 0 (we want repeat to decrease during pulse so features grow)
-                            const osc = Math.max(0, Math.sin(att.age * 15)); // 0..1
-                            // pulseScale below reduces repeat when osc>0, making texture appear larger
-                            const pulseScale = 1.0 - (osc * pulseAmp * lifeFrac); // scale reduces as life remains (stronger early)
-                            const newRepeatX = Math.max(0.001, base.x * pulseScale);
-                            const newRepeatY = Math.max(0.001, base.y * pulseScale);
-                            att.mesh.material.map.repeat.set(newRepeatX, newRepeatY);
-                        }
+                    // Phase 3: Rapid Dissipate (last 8% of duration)
+                    const fadeThreshold = 0.08;
+                    if (lifeFrac < fadeThreshold) {
+                        att.mesh.material.uniforms.uOpacity.value = lifeFrac / fadeThreshold;
+                    } else {
+                        att.mesh.material.uniforms.uOpacity.value = 1.0;
                     }
 
-                    // Add a slight "flicker" effect to increase energy
-                    const flicker = 0.9 + Math.random() * 0.2;
-                    att.mesh.material.emissiveIntensity = 4.0 * flicker * displayOpacity;
-
-                    // Larger pulse in mesh scale to match texture exaggeration
-                    const geomPulse = 1.0 + Math.sin(att.age * 15) * 0.06 * (1 + (1 - lifeFrac));
-                    att.mesh.scale.set(geomPulse, 1, geomPulse);
+                    // No mesh scaling or UV shifting; the ground is broken and static
                 }
             }
         });

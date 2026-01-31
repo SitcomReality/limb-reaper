@@ -136,18 +136,18 @@ export class Whirlwind extends Weapon {
             hitInterval: 0.2,
             radius: stats.radius,
             onUpdate: (att, dt) => {
-                // Animate individual layers
+                // Animate individual layers with higher intensity
                 group.children.forEach((child, index) => {
-                    const speed = child.userData.rotationSpeed || 5;
+                    const speed = (child.userData.rotationSpeed || 5) * 1.5;
                     child.rotation.y += dt * speed;
                     if (child.material.map) {
-                        child.material.map.offset.x += dt * 0.5;
-                        child.material.map.offset.y += dt * 0.2;
+                        child.material.map.offset.x += dt * 0.8;
+                        child.material.map.offset.y += dt * 0.3;
                     }
                 });
                 
-                // Pulse the whole thing
-                const s = 1.0 + Math.sin(att.age * 10) * 0.05;
+                // Violent vibration scaling
+                const s = 1.0 + Math.sin(att.age * 25) * 0.08;
                 group.scale.set(s, 1, s);
                 
                 // Position follows owner

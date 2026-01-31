@@ -18,52 +18,44 @@ export class ParticleManager {
     }
 
     spawnAoE(position, radius, color) {
-        // Flat circle for AoE
+        // Create an explosive "shockwave" effect
         const geo = new THREE.CircleGeometry(1, 32);
         geo.rotateX(-Math.PI / 2);
         
         const canvas = document.createElement('canvas');
-        canvas.width = 128;
-        canvas.height = 128;
+        canvas.width = 128; canvas.height = 128;
         const ctx = canvas.getContext('2d');
-        
-        // Parse color and draw expanding ring
         const colorObj = new THREE.Color(color);
         const r = Math.floor(colorObj.r * 255);
         const g = Math.floor(colorObj.g * 255);
         const b = Math.floor(colorObj.b * 255);
         
-        const gradient = ctx.createRadialGradient(64, 64, 20, 64, 64, 64);
-        gradient.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0)`);
-        gradient.addColorStop(0.7, `rgba(${r}, ${g}, ${b}, 0.6)`);
-        gradient.addColorStop(0.85, `rgba(255, 255, 255, 0.8)`);
-        gradient.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
-        ctx.fillStyle = gradient;
-        ctx.fillRect(0, 0, 128, 128);
+        // Hot core gradient
+        const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+        grad.addColorStop(0, 'rgba(255,255,255,0.9)');
+        grad.addColorStop(0.2, `rgba(${r},${g},${b},0.8)`);
+        grad.addColorStop(0.6, `rgba(${r},${g},${b},0.4)`);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0,0,128,128);
         
         const texture = new THREE.CanvasTexture(canvas);
         const mat = new THREE.MeshBasicMaterial({
-            map: texture,
-            transparent: true,
-            opacity: 0.8,
-            depthWrite: false,
-            side: THREE.DoubleSide,
-            blending: THREE.AdditiveBlending
+            map: texture, transparent: true, opacity: 1.0,
+            depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
         });
         const mesh = new THREE.Mesh(geo, mat);
-        mesh.position.copy(position);
-        mesh.position.y = 0.05;
+        mesh.position.copy(position).add(new THREE.Vector3(0, 0.05, 0));
         mesh.scale.setScalar(0.1);
-        
         this.scene.add(mesh);
         
         this.particles.push({
-            mesh: mesh,
-            type: 'aoe',
-            maxRadius: radius,
-            life: 0.3,
-            maxLife: 0.3
+            mesh: mesh, type: 'aoe', maxRadius: radius * 1.2,
+            life: 0.25, maxLife: 0.25
         });
+
+        // Add some flying debris
+        this.spawnGeneric(position, 8, color, 0.1, 0.6, true);
     }
 
     spawnGeneric(position, count, color, size, lifeTime, emissive = false) {
