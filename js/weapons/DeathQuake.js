@@ -93,35 +93,43 @@ export class MeleePummel extends Weapon {
             .add(new THREE.Vector3(0, 0.1, 0))
             .add(dir.clone().multiplyScalar(1.5 * step));
 
+        // Unified Dimensions for Hitbox and Visuals
+        const hitboxWidth = finalRadius * 2;
+        const hitboxLength = capsuleLen + (finalRadius * 2);
+
         // Visual: Create a flat projected slash effect
-        const slashWidth = finalRadius * 2;
-        const slashLength = capsuleLen + finalRadius * 2;
-        const visualGeo = new THREE.PlaneGeometry(slashWidth, slashLength);
+        const visualGeo = new THREE.PlaneGeometry(hitboxWidth, hitboxLength);
         visualGeo.rotateX(-Math.PI / 2);
         
-        // Load the cracks texture
+        // Cache texture loader/manager conceptually or use per-fire for simplicity but fixed properties
         const textureLoader = new THREE.TextureLoader();
         const cracksTex = textureLoader.load('/img/texture_cracks.png');
         cracksTex.wrapS = cracksTex.wrapT = THREE.RepeatWrapping;
-        // Randomize texture transform for variety
+        
+        // Fix Stretching: Ensure texture tiles based on aspect ratio of the rectangle
+        // We pick a base "pixel size" for the texture (e.g. 2 units per tile)
+        const tileDensity = 1.5; 
+        cracksTex.repeat.set(hitboxWidth / tileDensity, hitboxLength / tileDensity);
+        
+        // Randomize texture transform for variety per attack
         cracksTex.offset.set(Math.random(), Math.random());
         cracksTex.rotation = Math.random() * Math.PI * 2;
         cracksTex.center.set(0.5, 0.5);
 
-        // We use a canvas to create a custom alpha mask that fades the edges of the cracks
+        // Custom alpha mask that fades the edges smoothly to 0
         const canvas = document.createElement('canvas');
-        canvas.width = 256;
-        canvas.height = 512;
+        canvas.width = 128;
+        canvas.height = 256;
         const ctx = canvas.getContext('2d');
         
-        // Create radial-ish gradient to fade edges
-        const gradient = ctx.createRadialGradient(128, 256, 0, 128, 256, 250);
-        gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
-        gradient.addColorStop(0.7, 'rgba(255, 255, 255, 0.8)');
-        gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        // Create a rectangular box gradient to fade all four edges
+        const grad = ctx.createRadialGradient(64, 128, 0, 64, 128, 140);
+        grad.addColorStop(0, 'white');
+        grad.addColorStop(0.6, 'white');
+        grad.addColorStop(1, 'transparent');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 128, 256);
         
-        ctx.fillStyle = gradient;
-        ctx.fillRect(0, 0, 256, 512);
         const alphaMap = new THREE.CanvasTexture(canvas);
 
         const visualMat = new THREE.MeshStandardMaterial({ 
@@ -129,9 +137,9 @@ export class MeleePummel extends Weapon {
             map: cracksTex,
             alphaMap: alphaMap,
             emissive: stats.color,
-            emissiveIntensity: 2.0,
+            emissiveIntensity: 4.0, // Brighter for better visibility
             transparent: true, 
-            opacity: 0.9,
+            opacity: 1.0,
             depthWrite: false,
             side: THREE.DoubleSide,
             blending: THREE.AdditiveBlending
@@ -141,16 +149,15 @@ export class MeleePummel extends Weapon {
         visualMesh.renderOrder = 10;
 
         // Unified 2D OBB Attack
-        // The hitbox is a single oriented bounding box matching the visual capsule.
-        // width = 2 * radius, length = capsuleLen + 2 * radius (total footprint)
+        // Hitbox dimensions match visual dimensions exactly
         attackManager.addAttack({
             mesh: visualMesh,
             position: visualPos,
             rotation: { x: 0, y: rotationY, z: 0 },
             rotationY: rotationY, // Used by AttackManager for OBB logic
             shape: 'obb',
-            width: finalRadius * 2,
-            length: capsuleLen + finalRadius * 2,
+            width: hitboxWidth,
+            length: hitboxLength,
             life: stats.duration,
             damage: stats.damage,
             owner: this.owner,
@@ -162,9 +169,25 @@ export class MeleePummel extends Weapon {
             onUpdate: (att, dt) => {
                 if (att.mesh) {
                     const lifeFrac = Math.max(0, Math.min(1, att.life / stats.duration));
-                    att.mesh.material.opacity = lifeFrac * 0.7;
-                    const pulse = 1.0 + Math.sin(att.age * 12) * 0.05;
-                    att.mesh.scale.set(pulse, pulse, pulse);
+                    
+                    // Stay visible longer then fade rapidly at the end (Exponential fade)
+                    // lifeFrac goes 1.0 -> 0.0. We want high opacity until lifeFrac is small.
+                    const displayOpacity = Math.pow(lifeFrac, 0.25); 
+                    att.mesh.material.opacity = displayOpacity * 0.95;
+
+                    // Animate the texture offsets to make them feel more "alive" and less like static roots
+                    if (att.mesh.material.map) {
+                        att.mesh.material.map.offset.x += dt * 0.1;
+                        att.mesh.material.map.offset.y += dt * 0.05;
+                    }
+
+                    // Add a slight "flicker" effect to increase energy
+                    const flicker = 0.9 + Math.random() * 0.2;
+                    att.mesh.material.emissiveIntensity = 4.0 * flicker * displayOpacity;
+
+                    // Slight pulse in scale
+                    const pulse = 1.0 + Math.sin(att.age * 15) * 0.02;
+                    att.mesh.scale.set(pulse, 1, pulse);
                 }
             }
         });
