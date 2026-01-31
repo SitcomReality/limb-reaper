@@ -15,7 +15,7 @@ export class PoisonCloud extends Weapon {
             cooldown: Math.max(1.0, 3.0 - (this.level * 0.3)),
             radius: 3.5 + (this.level * 0.4),
             duration: 4.0 + (this.level * 0.5),
-            color: '#00FFBB'
+            color: '#AAFF00'
         };
     }
 

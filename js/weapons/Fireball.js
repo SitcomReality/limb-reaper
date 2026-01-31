@@ -21,7 +21,7 @@ export class Fireball extends Weapon {
             speed: 15,
             count: this.level >= 3 ? 2 : 1,
             explode: true,
-            color: '#00FFFF',
+            color: '#00E5FF',
             radius: 0.5
         };
     }

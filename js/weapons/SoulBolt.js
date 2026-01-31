@@ -21,7 +21,7 @@ export class SoulBolt extends Weapon {
             speed: 10,
             count: 1 + (this.level * 2),
             homing: this.level >= 3,
-            color: '#CC99FF'
+            color: '#FF00FF'
         };
     }
 

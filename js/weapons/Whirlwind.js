@@ -17,7 +17,7 @@ export class Whirlwind extends Weapon {
             cooldown: 0.1,
             radius: 2.5 + (this.level * 0.3),
             duration: 3.0,
-            color: '#00BFFF'
+            color: '#6600FF'
         };
     }
 

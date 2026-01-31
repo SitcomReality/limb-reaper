@@ -15,7 +15,7 @@ export class ChainLightning extends Weapon {
             cooldown: Math.max(1.5, 4.0 - (this.level * 0.4)),
             range: 10,
             chains: 2 + this.level,
-            color: '#00CCFF'
+            color: '#FFFF00'
         };
     }
 

@@ -6,10 +6,10 @@ export const CHARACTER_TYPES = {
         description: 'A relentless engine of gore. Excels at high-impact close quarters combat.',
         weaponClass: DeathQuake,
         appearance: {
-            skinColor: '#99E6FF', // light cyan
-            shirtColor: '#00BFFF', // deep sky blue
-            pantsColor: '#0080C0', // ocean blue
-            accentColor: '#00BFFF',
+            skinColor: '#FF6600', // high-sat orange
+            shirtColor: '#222222', // charcoal
+            pantsColor: '#111111', // dark
+            accentColor: '#FF3300',
             outlineColor: '#000000',
             outlineThickness: 0.03,
             headScale: 1.2,
@@ -44,10 +44,10 @@ export const CHARACTER_TYPES = {
         description: 'Harnesses the searing radiance of the sun to incinerate distant threats.',
         weaponClass: Fireball,
         appearance: {
-            skinColor: '#B3E6FF', // pale blue
-            shirtColor: '#4DD0E1', // turquoise
-            pantsColor: '#00ACC1', // dark cyan
-            accentColor: '#4DD0E1',
+            skinColor: '#FF0099', // Hot pink skin
+            shirtColor: '#3300FF', // Electric blue
+            pantsColor: '#6600FF', // Purple
+            accentColor: '#FF00FF',
             outlineColor: '#000000',
             outlineThickness: 0.03,
             headScale: 0.9,
@@ -82,10 +82,10 @@ export const CHARACTER_TYPES = {
         description: 'A spectral hunter from the frozen wastes. Slows enemies before shattering them.',
         weaponClass: IceShard,
         appearance: {
-            skinColor: '#CCE6FF', // ice blue
-            shirtColor: '#66B3FF', // light blue
-            pantsColor: '#3399FF', // bright blue
-            accentColor: '#66B3FF',
+            skinColor: '#00FFFF', // Electric Cyan
+            shirtColor: '#33FF33', // Acid Green
+            pantsColor: '#009966', // Seafoam
+            accentColor: '#00FFCC',
             outlineColor: '#000000',
             outlineThickness: 0.03,
             headScale: 1.0,
@@ -120,10 +120,10 @@ export const CHARACTER_TYPES = {
         description: 'A mass of twitching muscle and rage. Whirls through crowds with reckless abandon.',
         weaponClass: Whirlwind,
         appearance: {
-            skinColor: '#99FFB3', // mint
-            shirtColor: '#00E676', // vibrant green
-            pantsColor: '#00C853', // forest green
-            accentColor: '#00E676',
+            skinColor: '#AAFF00', // Neon Yellow-Green
+            shirtColor: '#FF0066', // Magenta-Red
+            pantsColor: '#333333', 
+            accentColor: '#AAFF00',
             outlineColor: '#000000',
             outlineThickness: 0.035,
             headScale: 1.1,
@@ -158,10 +158,10 @@ export const CHARACTER_TYPES = {
         description: 'A guardian of the empty spaces. Fires homing bolts of condensed darkness.',
         weaponClass: SoulBolt,
         appearance: {
-            skinColor: '#D4B3FF', // lavender
-            shirtColor: '#9C7FFF', // periwinkle
-            pantsColor: '#7C5CCC', // purple
-            accentColor: '#9C7FFF',
+            skinColor: '#6600CC', // Deep Purple
+            shirtColor: '#00FFFF', // Neon Cyan
+            pantsColor: '#000000', 
+            accentColor: '#9900FF',
             outlineColor: '#000000',
             outlineThickness: 0.03,
             headScale: 1.05,

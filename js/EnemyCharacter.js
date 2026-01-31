@@ -70,9 +70,9 @@ export class EnemyCharacter extends Character {
         basic: {
             name: 'Basic',
             appearance: {
-                skinColor: '#FFB399', // light peachy
-                shirtColor: '#FF6B4A', // coral red
-                pantsColor: '#D94A2E', // deep red-orange
+                skinColor: '#CCFF00', // Acid Lime
+                shirtColor: '#000000', 
+                pantsColor: '#111111', 
                 outlineColor: '#000000',
                 outlineThickness: 0.03,
                 headScale: 0.9,
@@ -104,9 +104,9 @@ export class EnemyCharacter extends Character {
         fast: {
             name: 'Runner',
             appearance: {
-                skinColor: '#FFD699', // pale orange
-                shirtColor: '#FFB347', // bright orange
-                pantsColor: '#FF8C00', // dark orange
+                skinColor: '#FF00FF', // Hot Magenta
+                shirtColor: '#FFFFFF',
+                pantsColor: '#CCCCCC',
                 outlineColor: '#000000',
                 outlineThickness: 0.03,
                 headScale: 0.8,
@@ -138,9 +138,9 @@ export class EnemyCharacter extends Character {
         tank: {
             name: 'Tank',
             appearance: {
-                skinColor: '#B88080', // dusty rose
-                shirtColor: '#8B4545', // brown-red
-                pantsColor: '#5C2E2E', // deep brown
+                skinColor: '#3300FF', // Deep Indigo
+                shirtColor: '#000000',
+                pantsColor: '#FF0000', 
                 outlineColor: '#000000',
                 outlineThickness: 0.04,
                 headScale: 1.3,
@@ -172,9 +172,9 @@ export class EnemyCharacter extends Character {
         boss: {
             name: 'Boss',
             appearance: {
-                skinColor: '#FF99CC', // pink
-                shirtColor: '#FF1493', // deep pink
-                pantsColor: '#C71585', // magenta
+                skinColor: '#FF8800', // Electric Orange
+                shirtColor: '#FF0000', 
+                pantsColor: '#000000',
                 outlineColor: '#000000',
                 outlineThickness: 0.05,
                 headScale: 1.5,

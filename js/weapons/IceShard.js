@@ -21,7 +21,7 @@ export class IceShard extends Weapon {
             speed: 12,
             pierce: this.level >= 4,
             count: this.level >= 3 ? 2 : 1,
-            color: '#E0F7FF'
+            color: '#33FF00'
         };
     }
 

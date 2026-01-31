@@ -1,11 +1,11 @@
 import { Fireball, SpinningBlades, LightningNova, IceShard, Whirlwind, SoulBolt, PoisonCloud, ChainLightning } from '../Weapons.js';
 
 export const RARITIES = [
-    { name: 'common', multiplier: 1.0, color: '#B3E6FF', weight: 100, cost: 40 },
-    { name: 'uncommon', multiplier: 1.5, color: '#4DD0E1', weight: 40, cost: 64 },
-    { name: 'rare', multiplier: 2.0, color: '#00BFFF', weight: 15, cost: 96 },
-    { name: 'epic', multiplier: 2.5, color: '#9C7FFF', weight: 5, cost: 144 },
-    { name: 'legendary', multiplier: 3.0, color: '#00E6AC', weight: 1, cost: 200 }
+    { name: 'common', multiplier: 1.0, color: '#FFFFFF', weight: 100, cost: 40 },
+    { name: 'uncommon', multiplier: 1.5, color: '#33FF00', weight: 40, cost: 64 },
+    { name: 'rare', multiplier: 2.0, color: '#00E5FF', weight: 15, cost: 96 },
+    { name: 'epic', multiplier: 2.5, color: '#FF00FF', weight: 5, cost: 144 },
+    { name: 'legendary', multiplier: 3.0, color: '#FFD700', weight: 1, cost: 200 }
 ];
 
 export const STAT_DEFINITIONS = [

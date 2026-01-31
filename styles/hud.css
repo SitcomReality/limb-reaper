@@ -580,35 +580,34 @@
 }
 
 .floating-text.damage-player {
-  color: #FF0080;
+  color: #FF0000;
   text-shadow: 
-    -3px -3px 0 #0A0A0A,  
-     3px -3px 0 #0A0A0A,
-    -3px  3px 0 #0A0A0A,
-     3px  3px 0 #0A0A0A,
-    0 0 15px rgba(255, 0, 128, 0.8);
+    -3px -3px 0 #000,
+     3px -3px 0 #000,
+    -3px  3px 0 #000,
+     3px  3px 0 #000,
+    0 0 10px rgba(255, 0, 0, 0.8);
 }
 
 .floating-text.damage-enemy {
-  color: #00E6FF;
+  color: #CCFF00;
   text-shadow: 
-    -3px -3px 0 #0A0A0A,  
-     3px -3px 0 #0A0A0A,
-    -3px  3px 0 #0A0A0A,
-     3px  3px 0 #0A0A0A,
-    0 0 15px rgba(0, 230, 255, 0.8);
+    -3px -3px 0 #000,
+     3px -3px 0 #000,
+    -3px  3px 0 #000,
+     3px  3px 0 #000,
+    0 0 10px rgba(204, 255, 0, 0.8);
 }
 
 .floating-text.damage-crit {
-  color: #00FFAA;
+  color: #FF00FF;
   font-size: 1.8em;
   text-shadow: 
-    -4px -4px 0 #0A0A0A,  
-     4px -4px 0 #0A0A0A,
-    -4px  4px 0 #0A0A0A,
-     4px  4px 0 #0A0A0A,
-    0 0 30px rgba(0, 255, 170, 1.0),
-    0 0 50px rgba(0, 230, 255, 0.6);
+    -4px -4px 0 #000,
+     4px -4px 0 #000,
+    -4px  4px 0 #000,
+     4px  4px 0 #000,
+    0 0 20px rgba(255, 0, 255, 1.0);
   animation: critPop 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
 }
 
@@ -619,13 +618,13 @@
 }
 
 .floating-text.healing {
-  color: #00FF88;
+  color: #00FFCC;
   text-shadow: 
-    -3px -3px 0 #0A0A0A,  
-     3px -3px 0 #0A0A0A,
-    -3px  3px 0 #0A0A0A,
-     3px  3px 0 #0A0A0A,
-    0 0 18px rgba(0, 255, 136, 0.9);
+    -3px -3px 0 #000,
+     3px -3px 0 #000,
+    -3px  3px 0 #000,
+     3px  3px 0 #000,
+    0 0 10px rgba(0, 255, 204, 0.9);
 }
 
 /* Pickup floating text: cool colors for player-beneficial pickups */
@@ -647,24 +646,24 @@
 }
 
 .floating-text.pickup-head {
-  color: #4DD0E1;
+  color: #FFD700;
   font-size: 1.0em;
   text-shadow:
-    -2px -2px 0 #0A0A0A,
-     2px -2px 0 #0A0A0A,
-    -2px  2px 0 #0A0A0A,
-     2px  2px 0 #0A0A0A,
-    0 0 12px rgba(77, 208, 225, 0.7);
+    -2px -2px 0 #000,
+     2px -2px 0 #000,
+    -2px  2px 0 #000,
+     2px  2px 0 #000,
+    0 0 10px rgba(255, 215, 0, 0.7);
 }
 
 .floating-text.pickup-limb {
-  color: #4DD0E1;
+  color: #00FFCC;
   font-size: 0.9em;
   opacity: 0.95;
   text-shadow:
-    -2px -2px 0 #0A0A0A,
-     2px -2px 0 #0A0A0A,
-    -2px  2px 0 #0A0A0A,
-     2px  2px 0 #0A0A0A,
-    0 0 8px rgba(77, 208, 225, 0.6);
+    -2px -2px 0 #000,
+     2px -2px 0 #000,
+    -2px  2px 0 #000,
+     2px  2px 0 #000,
+    0 0 8px rgba(0, 255, 204, 0.6);
 }
