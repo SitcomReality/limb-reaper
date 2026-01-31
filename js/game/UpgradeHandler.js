@@ -116,8 +116,12 @@ export class UpgradeHandler {
                 this.gm.upgradeManager.applyUpgrade(player, upgradeId, upgrade);
             }
         } else {
-            // Standard stat upgrade
+            // Standard stat upgrade (including health restore)
             this.gm.upgradeManager.applyUpgrade(player, upgradeId, upgrade);
+            // If this was a health restore offer, cancel the HUD health preview so the yellow preview marker is removed
+            if (upgrade && upgrade.type === 'health' && this.gm.ui && typeof this.gm.ui.hideHealthPreview === 'function') {
+                this.gm.ui.hideHealthPreview();
+            }
         }
         
         this.gm.meat -= cost;
