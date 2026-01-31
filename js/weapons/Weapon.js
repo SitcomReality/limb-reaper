@@ -106,6 +106,10 @@ export class Weapon {
     }
 
     update(delta, attackManager, enemies) {
+        // Respect explicit enabled flag — if disabled, skip update logic entirely.
+        // This allows the UI to toggle weapons for testing without removing them.
+        if (this.enabled === false) return;
+
         this.cooldownTimer -= delta;
         const mapped = this.getMappedStats();
         

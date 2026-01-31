@@ -67,6 +67,9 @@ export class PlayerCharacter extends Character {
         const testWeapon = new WeaponClass(this, this.scene);
         if (this.getWeapon(testWeapon.id)) return false;
         
+        // Mark weapon enabled by default to allow toggling via UI
+        testWeapon.enabled = true;
+        
         this.weapons.push(testWeapon);
         return true;
     }

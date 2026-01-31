@@ -300,15 +300,40 @@ export class HUDBottomBar {
             if (currentMapped.piercing) rows.push(`<div class="weapon-stat-row"><span>Piercing:</span><span>Yes</span></div>`);
         }
 
+        // Add an enable/disable toggle for testing each weapon
+        const isEnabled = (weapon.enabled === undefined) ? true : weapon.enabled;
+        const toggleLabel = isEnabled ? 'ENABLED' : 'DISABLED';
+        const toggleColor = isEnabled ? '#33DD22' : '#777';
+
         this.weaponSlots.innerHTML = `
             <div class="weapon-slot" style="border:none; background:transparent; width: 100%;">
-                <div class="weapon-title" style="font-size: 1.2em; border-bottom: 2px solid rgba(255,136,0,0.3); padding-bottom: 4px; margin-bottom: 8px;">
-                    ${weapon.name} (Lvl ${weapon.level})
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <div class="weapon-title" style="font-size: 1.2em; border-bottom: 2px solid rgba(255,136,0,0.3); padding-bottom: 4px;">
+                        ${weapon.name} (Lvl ${weapon.level})
+                    </div>
+                    <button class="ui-btn" id="weapon-toggle-btn" style="min-width: 110px; max-width: 140px; padding:6px 10px; font-size:0.9em; background: ${toggleColor}; border: 2px solid #0A0A0A;">
+                        ${toggleLabel}
+                    </button>
                 </div>
                 <div class="weapon-details" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; background: transparent; border: none; padding: 0;">
                     ${rows.join('')}
                 </div>
             </div>
         `;
+
+        // Wire up toggle button to flip weapon.enabled and refresh UI
+        const btn = this.weaponSlots.querySelector('#weapon-toggle-btn');
+        if (btn) {
+            btn.onclick = () => {
+                weapon.enabled = !((weapon.enabled === undefined) ? true : weapon.enabled);
+                // Re-render the weapon details to reflect new state
+                const signature = `${weapon.id}-${weapon.level}-${this.currentTab}-${previewChanges ? JSON.stringify(previewChanges) : ''}-${weapon.enabled}`;
+                this._lastWeaponContentSignature = signature;
+                this.renderWeaponDetails(weapon, player, previewChanges);
+                // Also refresh top-bar attack tabs/progress so state is consistent
+                // (we assume HUDBottomBar.updateWeapons will be called externally, but call update here to be safe)
+                this.updateVisibility();
+            };
+        }
     }
 }
