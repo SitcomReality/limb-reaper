@@ -16,7 +16,6 @@ export class SpinningBlades extends Weapon {
             count: 1 + Math.floor((this.level - 1) / 2),
             speed: 2.0 + (this.level * 0.3),
             radius: 2.5 + (this.level * 0.2),
-            hitInterval: 0.5,
             color: '#00E5FF'
         };
     }
@@ -90,7 +89,7 @@ export class SpinningBlades extends Weapon {
                 owner: this.owner,
                 piercing: true,
                 isPersistent: true,
-                hitInterval: stats.hitInterval,
+                hitInterval: 0.01, // Instant direct damage: hit as fast as possible
                 shape: 'obb', // Use OBB for long strip collision
                 width: 0.6,   // Base width (thickness)
                 length: 1.0,  // Base length (will be scaled)
@@ -105,7 +104,6 @@ export class SpinningBlades extends Weapon {
         const playerPos = this.owner.root.position;
         this.activeAttacks.forEach((attack, index) => {
             attack.damage = stats.damage; 
-            attack.hitInterval = stats.hitInterval;
             attack.critChance = stats.critChance;
             attack.critDamage = stats.critDamage;
 
@@ -115,7 +113,7 @@ export class SpinningBlades extends Weapon {
             
             // Orbiting blades extend from player out to radius
             const bladeLength = stats.radius;
-            const bladeWidth = stats.aoeRadius * 0.8; // Use splash radius for thickness
+            const bladeWidth = 0.5; // Fixed width, no longer mapped to stats
             
             // Scale the geometry strip
             attack.mesh.scale.set(bladeLength, 1, bladeWidth);

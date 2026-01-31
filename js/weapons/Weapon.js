@@ -82,7 +82,6 @@ export class Weapon {
             mapped.radius = (s.radius || 2.5) * (p.range || 1.0);
             mapped.aoeRadius = (p.aoeRadius || 1.0); // Size multiplier
             mapped.speed = (s.speed || 2.0) * (p.attackSpeed || 1.0);
-            mapped.hitInterval = (s.hitInterval || 0.5) / (p.dotDamage || 1.0);
             mapped.count = (s.count || 1); // Ensure orbiting weapons report how many orbitals they should have
         } else if (this.type === 'aura') {
             mapped.critDamage += (p.piercing || 0) * 0.1;

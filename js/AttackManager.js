@@ -117,15 +117,13 @@ export class AttackManager {
                     if (isHit) {
                         // Check cooldown for this specific enemy
                         const lastHit = attack.hitCooldowns.get(enemy) || 0;
-                        const cooldown = (typeof attack.hitInterval === 'number') ? attack.hitInterval : 0.5; // seconds
+                        const cooldown = attack.hitInterval || 0.5; // Default 0.5s re-hit for persistent
                         
-                        // Allow an immediate, single-contact hit when cooldown is explicitly zero (orbiting instant-hit behavior).
-                        const allowImmediate = (cooldown === 0 && lastHit === 0);
-
                         // If it's a one-shot (velocity > 0 usually) with piercing=false, it hits once then dies
                         // If piercing=true, it hits once per enemy
-                        // If persistent (velocity=0 or orbital), it hits every X seconds (unless cooldown===0, see above)
-                        if (allowImmediate || (now - lastHit > cooldown * 1000)) {
+                        // If persistent (velocity=0 or orbital), it hits every X seconds
+
+                        if (now - lastHit > cooldown * 1000) {
                             onHit(enemy, attack);
                             attack.hitCooldowns.set(enemy, now);
                             
