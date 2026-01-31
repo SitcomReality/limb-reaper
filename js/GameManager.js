@@ -32,6 +32,9 @@ export class GameManager {
         this.particleManager = new ParticleManager(scene);
         this.upgradeManager = new UpgradeManager();
         
+        // Camera will be set by main.js after initialization
+        this.camera = null;
+        
         this.meat = 0;
         this.waitingForNextWave = false;
         this.waveTimer = 0;
@@ -183,6 +186,13 @@ export class GameManager {
 
     // --- Updates ---
 
+    setCamera(camera) {
+        this.camera = camera;
+        if (this.attackManager) {
+            this.attackManager.setCamera(camera);
+        }
+    }
+    
     update(delta, player, time) {
         if (this.state !== 'PLAYING') return;
         

@@ -93,18 +93,36 @@ export class MeleePummel extends Weapon {
             .add(new THREE.Vector3(0, 0.1, 0))
             .add(dir.clone().multiplyScalar(1.5 * step));
 
-        // Visual: Create a single capsule mesh
-        const visualGeo = new THREE.CapsuleGeometry(finalRadius, capsuleLen, 4, 16);
-        visualGeo.rotateX(Math.PI / 2);
+        // Visual: Create a flat projected slash effect
+        const slashWidth = finalRadius * 2;
+        const slashLength = capsuleLen + finalRadius * 2;
+        const visualGeo = new THREE.PlaneGeometry(slashWidth, slashLength);
+        visualGeo.rotateX(-Math.PI / 2);
         
-        const visualMat = new THREE.MeshStandardMaterial({ 
-            color: stats.color, 
+        // Create canvas texture for slash effect
+        const canvas = document.createElement('canvas');
+        canvas.width = 128;
+        canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+        
+        // Draw slash gradient
+        const gradient = ctx.createLinearGradient(0, 0, 0, 256);
+        gradient.addColorStop(0, 'rgba(255, 102, 0, 0)');
+        gradient.addColorStop(0.2, 'rgba(255, 102, 0, 0.8)');
+        gradient.addColorStop(0.5, 'rgba(255, 255, 255, 1)');
+        gradient.addColorStop(0.8, 'rgba(255, 102, 0, 0.8)');
+        gradient.addColorStop(1, 'rgba(255, 102, 0, 0)');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, 128, 256);
+        
+        const texture = new THREE.CanvasTexture(canvas);
+        const visualMat = new THREE.MeshBasicMaterial({ 
+            map: texture,
             transparent: true, 
-            opacity: 0.7,
-            emissive: stats.color,
-            emissiveIntensity: 0.8,
+            opacity: 0.9,
             depthWrite: false,
-            side: THREE.DoubleSide
+            side: THREE.DoubleSide,
+            blending: THREE.AdditiveBlending
         });
         const visualMesh = new THREE.Mesh(visualGeo, visualMat);
         visualMesh.frustumCulled = false;

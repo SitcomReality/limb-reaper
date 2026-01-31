@@ -40,13 +40,32 @@ export class SoulBolt extends Weapon {
         const baseDir = new THREE.Vector3().subVectors(target.root.position, this.owner.root.position).normalize();
 
         for (let i = 0; i < count; i++) {
-            const geo = new THREE.SphereGeometry(0.15, 8, 8);
-            const mat = new THREE.MeshStandardMaterial({ 
-                color: stats.color, 
-                emissive: '#9966FF',
-                emissiveIntensity: 2
+            // Billboard sprite for soul bolt
+            const geo = new THREE.PlaneGeometry(0.4, 0.4);
+            
+            const canvas = document.createElement('canvas');
+            canvas.width = 32;
+            canvas.height = 32;
+            const ctx = canvas.getContext('2d');
+            
+            // Draw soul bolt
+            const gradient = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+            gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
+            gradient.addColorStop(0.4, 'rgba(255, 0, 255, 1)');
+            gradient.addColorStop(0.8, 'rgba(153, 102, 255, 0.6)');
+            gradient.addColorStop(1, 'rgba(153, 102, 255, 0)');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, 32, 32);
+            
+            const texture = new THREE.CanvasTexture(canvas);
+            const mat = new THREE.MeshBasicMaterial({ 
+                map: texture,
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
             });
             const mesh = new THREE.Mesh(geo, mat);
+            mesh.userData.isBillboard = true;
 
             const angleOffset = count > 1 ? (i - (count - 1) / 2) * 0.15 : 0;
             const dir = baseDir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), angleOffset);

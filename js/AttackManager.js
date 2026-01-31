@@ -2,9 +2,14 @@ import * as THREE from 'three';
 import { CollisionUtils } from './utils/CollisionUtils.js';
 
 export class AttackManager {
-    constructor(scene) {
+    constructor(scene, camera = null) {
         this.scene = scene;
+        this.camera = camera;
         this.attacks = [];
+    }
+    
+    setCamera(camera) {
+        this.camera = camera;
     }
 
     clear() {
@@ -52,7 +57,11 @@ export class AttackManager {
             // Update mesh position
             if (attack.mesh) {
                 attack.mesh.position.copy(attack.position);
-                if (attack.rotation) {
+                
+                // Billboard sprites always face camera
+                if (attack.mesh.userData.isBillboard && this.camera) {
+                    attack.mesh.quaternion.copy(this.camera.quaternion);
+                } else if (attack.rotation) {
                     attack.mesh.rotation.x = attack.rotation.x;
                     attack.mesh.rotation.y = attack.rotation.y;
                     attack.mesh.rotation.z = attack.rotation.z;

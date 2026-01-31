@@ -30,6 +30,7 @@ const saveManager = new SaveManager();
 const shadowManager = new ShadowManager(graphics.scene);
 const environmentManager = new EnvironmentManager(graphics.scene, shadowManager);
 const gameManager = new GameManager(graphics.scene, audioManager, saveManager, shadowManager, environmentManager);
+gameManager.setCamera(graphics.camera);
 const ui = new UI(gameManager, audioManager);
 const inputManager = new InputManager();
 const balanceTool = new BalanceTool();

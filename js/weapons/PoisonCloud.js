@@ -30,12 +30,41 @@ export class PoisonCloud extends Weapon {
     needsTarget() { return true; }
 
     fire(attackManager, target, stats) {
-        const geo = new THREE.CylinderGeometry(stats.radius, stats.radius, 0.5, 16);
-        const mat = new THREE.MeshStandardMaterial({ 
-            color: stats.color,
+        // Flat poison cloud circle
+        const geo = new THREE.CircleGeometry(stats.radius, 32);
+        geo.rotateX(-Math.PI / 2);
+        
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+        
+        // Draw poison cloud texture
+        const gradient = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+        gradient.addColorStop(0, 'rgba(170, 255, 0, 0.6)');
+        gradient.addColorStop(0.5, 'rgba(170, 255, 0, 0.4)');
+        gradient.addColorStop(1, 'rgba(0, 204, 170, 0)');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, 256, 256);
+        
+        // Add bubbles
+        ctx.fillStyle = 'rgba(0, 255, 187, 0.3)';
+        for (let i = 0; i < 20; i++) {
+            const x = Math.random() * 256;
+            const y = Math.random() * 256;
+            const r = Math.random() * 10 + 5;
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        const texture = new THREE.CanvasTexture(canvas);
+        const mat = new THREE.MeshBasicMaterial({ 
+            map: texture,
             transparent: true,
-            opacity: 0.4,
-            emissive: '#00CCAA'
+            opacity: 0.5,
+            side: THREE.DoubleSide,
+            depthWrite: false
         });
         const mesh = new THREE.Mesh(geo, mat);
 
