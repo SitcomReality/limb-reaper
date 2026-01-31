@@ -114,35 +114,27 @@ export class SpinningBlades extends Weapon {
             const angle = time * stats.speed + (index * angleStep);
             
             // Orbiting blades extend from player out to radius
-            // We ensure the visible blade will never be longer than the hitbox.
             const bladeLength = stats.radius;
             const bladeWidth = stats.aoeRadius * 0.8; // Use splash radius for thickness
-
-            // Small visual padding: shrink visual slightly so texture/trails don't overshoot hitbox.
-            // Use a tiny fixed fraction of length (2%) but clamp to a minimum to avoid zero-sizing.
-            const VISUAL_PADDING_FACTOR = 0.02;
-            const pad = Math.max(0.02, bladeLength * VISUAL_PADDING_FACTOR);
-            const visualLength = Math.max(0.01, bladeLength - pad);
-
-            // Scale the geometry strip so its visual length matches visualLength,
-            // and we set the attack hitbox length to visualLength so visuals and damage zone align.
-            attack.mesh.scale.set(visualLength, 1, bladeWidth);
-
-            // Set OBB hit box info to match the visible blade exactly
-            attack.length = visualLength;
+            
+            // Scale the geometry strip
+            attack.mesh.scale.set(bladeLength, 1, bladeWidth);
+            
+            // Set OBB hit box info
+            attack.length = bladeLength;
             attack.width = bladeWidth;
             attack.rotationY = -angle; // Map orbit angle to OBB rotation
-
+            
             // Visual rotation matches OBB
             attack.rotation = { x: 0, y: -angle, z: 0 };
-
-            // The OBB center is at playerPos + half-visible-length in the current direction
+            
+            // The OBB center is at playerPos + half-length in the current direction
             const dirX = Math.cos(angle);
             const dirZ = Math.sin(angle);
             attack.position.set(
-                playerPos.x + dirX * (visualLength / 2),
-                1,
-                playerPos.z + dirZ * (visualLength / 2)
+                playerPos.x + dirX * (bladeLength / 2),
+                1, 
+                playerPos.z + dirZ * (bladeLength / 2)
             );
         });
     }
