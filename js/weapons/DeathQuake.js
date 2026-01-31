@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { Weapon } from './Weapon.js';
 
+const textureLoader = new THREE.TextureLoader();
+const cracksBaseTexture = textureLoader.load('/img/texture_cracks.png');
+cracksBaseTexture.wrapS = cracksBaseTexture.wrapT = THREE.RepeatWrapping;
+
 export class MeleePummel extends Weapon {
     constructor(owner, scene) {
         super(owner, scene);
@@ -101,29 +105,28 @@ export class MeleePummel extends Weapon {
         const visualGeo = new THREE.PlaneGeometry(hitboxWidth, hitboxLength);
         visualGeo.rotateX(-Math.PI / 2);
         
-        // Cache texture loader/manager conceptually or use per-fire for simplicity but fixed properties
-        const textureLoader = new THREE.TextureLoader();
-        const cracksTex = textureLoader.load('/img/texture_cracks.png');
-        cracksTex.wrapS = cracksTex.wrapT = THREE.RepeatWrapping;
+        // Clone the base texture to allow unique transforms per attack instance
+        const cracksTex = cracksBaseTexture.clone();
         
         // Fix Stretching: Ensure texture tiles based on aspect ratio of the rectangle
-        // We pick a base "pixel size" for the texture (e.g. 2 units per tile)
+        // We pick a base "pixel size" for the texture (e.g. 1.5 units per tile)
         const tileDensity = 1.5; 
-        // Calculate tiling based on hitbox size but apply via UV matrix to avoid skew/stretch issues
-        const repeatX = hitboxWidth / tileDensity;
-        const repeatY = hitboxLength / tileDensity;
-        const randOffsetX = Math.random();
-        const randOffsetY = Math.random();
-        const randRot = Math.random() * Math.PI * 2;
+        
+        // Randomize texture transform for variety per attack.
+        // To avoid skewing/distortion on non-square meshes in UV space, we use 90-degree rotation increments.
+        const rotIndex = Math.floor(Math.random() * 4);
+        cracksTex.rotation = (rotIndex * Math.PI) / 2;
 
-        // Keep wrapping enabled for tiling
-        cracksTex.wrapS = cracksTex.wrapT = THREE.RepeatWrapping;
-
-        // Use UV matrix to apply offset, scale and rotation in the correct order so the texture
-        // tiles uniformly and rotates around its center without introducing skew.
+        if (rotIndex % 2 === 0) {
+            cracksTex.repeat.set(hitboxWidth / tileDensity, hitboxLength / tileDensity);
+        } else {
+            // Swap repeats when rotated 90/270 to maintain texel aspect ratio
+            cracksTex.repeat.set(hitboxLength / tileDensity, hitboxWidth / tileDensity);
+        }
+        
+        // Use a larger range for offset to provide more variety from the tiling texture
+        cracksTex.offset.set(Math.random() * 20, Math.random() * 20);
         cracksTex.center.set(0.5, 0.5);
-        cracksTex.matrixAutoUpdate = false;
-        cracksTex.matrix.setUvTransform(randOffsetX, randOffsetY, repeatX, repeatY, randRot, 0.5, 0.5);
 
         // Custom alpha mask that fades the edges smoothly to 0
         const canvas = document.createElement('canvas');
