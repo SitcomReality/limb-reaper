@@ -9,6 +9,12 @@ export class Whirlwind extends Weapon {
         this.type = 'aura';
         this.activeAttack = null;
         this.rotationSpeed = 0;
+
+        // Ensure cooldown timer is always a valid number so UI progress and countdown logic work
+        // even if the duration/radius or owner stats change later.
+        // Use the same baseline cooldown calculation used in update() for consistency.
+        const baseCycle = 4.2;
+        this.cooldownTimer = baseCycle / (this.owner && this.owner.stats ? (this.owner.stats.attackSpeed || 1.0) : 1.0);
     }
 
     getStats() {
