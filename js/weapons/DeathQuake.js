@@ -179,27 +179,41 @@ export class MeleePummel extends Weapon {
                 void main() {
                     vec4 tex = texture2D(tDiffuse, vUv);
                     
-                    // Radial Reveal from bottom (vUv.y = 0) to top (vUv.y = 1)
-                    // Added a slight slope to the reveal line for organic look
-                    float revealThreshold = uProgress * 1.1; 
-                    float reveal = smoothstep(revealThreshold - 0.15, revealThreshold, vUv.y);
+                    // Radial reveal: compute distance from texture center so the cracks
+                    // are exposed starting at the center (player) and expanding outward.
+                    vec2 centered = vUv - vec2(0.5, 0.5);
+                    float dist = length(centered);
                     
-                    // The leading edge of the reveal is white-hot and cooling
-                    float edgeWidth = 0.06;
-                    float edge = smoothstep(revealThreshold - edgeWidth, revealThreshold, vUv.y) * 
-                                 (1.0 - smoothstep(revealThreshold, revealThreshold + edgeWidth, vUv.y));
+                    // uProgress ranges 0..1; reveal radius maps to normalized distance 0..~0.707.
+                    // We bias the comparison so reveal feels slightly faster near the center.
+                    float reveal = smoothstep(uProgress - 0.12, uProgress, dist);
                     
-                    // High heat at the impact line, fading to uColor behind it
-                    vec3 color = mix(uColor, vec3(1.5, 1.8, 2.5), edge * uHeat);
+                    // Leading edge highlight (white-hot) uses a narrow band around the reveal radius.
+                    float edgeWidth = 0.04;
+                    float edge = smoothstep(uProgress - edgeWidth, uProgress, dist) * (1.0 - smoothstep(uProgress, uProgress + edgeWidth, dist));
                     
-                    // Soft edges for the rectangular boundary
+                    // Blend hot white at the leading edge into the cooled crack color behind it.
+                    vec3 hotColor = vec3(1.6, 1.8, 2.5);
+                    vec3 baseColor = uColor;
+                    vec3 color = mix(baseColor, hotColor, edge * uHeat);
+                    
+                    // Soft rectangle mask so texture fades gently to 0 at the plane bounds.
                     float margin = 0.12;
-                    float soft = smoothstep(0.0, margin, vUv.x) * (1.0 - smoothstep(1.0 - margin, 1.0, vUv.x)) *
-                                 smoothstep(0.0, margin, vUv.y) * (1.0 - smoothstep(1.0 - margin, 1.0, vUv.y));
+                    float softRect = smoothstep(0.0, margin, vUv.x) * (1.0 - smoothstep(1.0 - margin, 1.0, vUv.x)) *
+                                     smoothstep(0.0, margin, vUv.y) * (1.0 - smoothstep(1.0 - margin, 1.0, vUv.y));
 
-                    // Use texture brightness (cracks) as base alpha
+                    // Use texture brightness as crack intensity, modulated by the radial reveal and global opacity.
                     float crackIntensity = (tex.r + tex.g + tex.b) / 3.0;
-                    gl_FragColor = vec4(color * uHeat * 5.0, crackIntensity * reveal * uOpacity * soft);
+                    float alpha = crackIntensity * (1.0 - reveal) ; // invisible until reveal expands (reveal==0 -> invisible)
+                    
+                    // Invert reveal to make cracks appear as the reveal grows outward:
+                    // when dist <= uProgress the reveal value becomes 1 via smoothstep, so we want visible where reveal >= 1.
+                    // Because smoothstep returns 0->1 across the edge, use (1.0 - smoothstep(...)) to get proper visibility,
+                    // but above we computed 'reveal' as smoothstep(uProgress - .., uProgress, dist) where small dist => 0 when uProgress small.
+                    // To make it intuitive: compute visible mask as 1.0 - reveal so that as uProgress increases more of the texture becomes visible.
+                    float visibleMask = 1.0 - reveal;
+                    
+                    gl_FragColor = vec4(color * uHeat * 4.0, crackIntensity * visibleMask * uOpacity * softRect);
                 }
             `,
             transparent: true,
@@ -213,10 +227,6 @@ export class MeleePummel extends Weapon {
 
         // Unified 2D OBB Attack
         // Hitbox dimensions match visual dimensions exactly
-        // We keep the visual alive for the full duration but intentionally end the hitbox
-        // slightly earlier so the lingering visual doesn't continue to apply damage.
-        const hitboxDuration = stats.duration * 0.9; // hitbox ends at 90% of visual life
-
         attackManager.addAttack({
             mesh: visualMesh,
             position: visualPos,
@@ -225,8 +235,7 @@ export class MeleePummel extends Weapon {
             shape: 'obb',
             width: hitboxWidth,
             length: hitboxLength,
-            life: stats.duration,            // visual life
-            hitboxDuration: hitboxDuration,  // custom: how long collisions are active
+            life: stats.duration,
             damage: stats.damage,
             owner: this.owner,
             piercing: true,
