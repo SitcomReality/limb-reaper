@@ -15,7 +15,7 @@ export class StartScreen {
         logoImg.alt = 'Limb Reaper';
         // Allow the logo to dominate the top of the screen: wide but capped for very large displays
         logoImg.style.width = 'min(92vw, 1200px)';
-        logoImg.style.maxHeight = '220px';
+        logoImg.style.maxHeight = '500px';
         logoImg.style.objectFit = 'contain';
         logoImg.style.display = 'block';
         logoImg.style.margin = '0 auto 24px';
