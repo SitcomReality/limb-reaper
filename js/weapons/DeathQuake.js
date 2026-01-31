@@ -99,25 +99,37 @@ export class MeleePummel extends Weapon {
         const visualGeo = new THREE.PlaneGeometry(slashWidth, slashLength);
         visualGeo.rotateX(-Math.PI / 2);
         
-        // Create canvas texture for slash effect
+        // Load the cracks texture
+        const textureLoader = new THREE.TextureLoader();
+        const cracksTex = textureLoader.load('/img/texture_cracks.png');
+        cracksTex.wrapS = cracksTex.wrapT = THREE.RepeatWrapping;
+        // Randomize texture transform for variety
+        cracksTex.offset.set(Math.random(), Math.random());
+        cracksTex.rotation = Math.random() * Math.PI * 2;
+        cracksTex.center.set(0.5, 0.5);
+
+        // We use a canvas to create a custom alpha mask that fades the edges of the cracks
         const canvas = document.createElement('canvas');
-        canvas.width = 128;
-        canvas.height = 256;
+        canvas.width = 256;
+        canvas.height = 512;
         const ctx = canvas.getContext('2d');
         
-        // Draw slash gradient
-        const gradient = ctx.createLinearGradient(0, 0, 0, 256);
-        gradient.addColorStop(0, 'rgba(255, 102, 0, 0)');
-        gradient.addColorStop(0.2, 'rgba(255, 102, 0, 0.8)');
-        gradient.addColorStop(0.5, 'rgba(255, 255, 255, 1)');
-        gradient.addColorStop(0.8, 'rgba(255, 102, 0, 0.8)');
-        gradient.addColorStop(1, 'rgba(255, 102, 0, 0)');
-        ctx.fillStyle = gradient;
-        ctx.fillRect(0, 0, 128, 256);
+        // Create radial-ish gradient to fade edges
+        const gradient = ctx.createRadialGradient(128, 256, 0, 128, 256, 250);
+        gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
+        gradient.addColorStop(0.7, 'rgba(255, 255, 255, 0.8)');
+        gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
         
-        const texture = new THREE.CanvasTexture(canvas);
-        const visualMat = new THREE.MeshBasicMaterial({ 
-            map: texture,
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, 256, 512);
+        const alphaMap = new THREE.CanvasTexture(canvas);
+
+        const visualMat = new THREE.MeshStandardMaterial({ 
+            color: stats.color,
+            map: cracksTex,
+            alphaMap: alphaMap,
+            emissive: stats.color,
+            emissiveIntensity: 2.0,
             transparent: true, 
             opacity: 0.9,
             depthWrite: false,

@@ -64,66 +64,95 @@ export class Whirlwind extends Weapon {
     }
 
     fire(attackManager, target, stats) {
-        // Create a flat ring sprite for whirlwind
-        const shape = new THREE.Shape();
-        shape.absarc(0, 0, stats.radius, 0, Math.PI * 2, false);
-        const holePath = new THREE.Path();
-        holePath.absarc(0, 0, stats.radius * 0.7, 0, Math.PI * 2, true);
-        shape.holes.push(holePath);
+        // Create a more complex visual using multiple stacked planes for a "vortex" look
+        const group = new THREE.Group();
+        const textureLoader = new THREE.TextureLoader();
+        const smokeTex = textureLoader.load('/img/texture_smoke.png');
+        smokeTex.wrapS = smokeTex.wrapT = THREE.RepeatWrapping;
+
+        const colors = ['#6600FF', '#0099FF', '#AA00FF'];
         
-        const geo = new THREE.ShapeGeometry(shape, 32);
-        geo.rotateX(-Math.PI / 2);
-        
-        const canvas = document.createElement('canvas');
-        canvas.width = 256;
-        canvas.height = 256;
-        const ctx = canvas.getContext('2d');
-        
-        // Draw spinning whirlwind pattern
-        const gradient = ctx.createRadialGradient(128, 128, 64, 128, 128, 128);
-        gradient.addColorStop(0, 'rgba(102, 0, 255, 0)');
-        gradient.addColorStop(0.3, 'rgba(102, 0, 255, 0.9)');
-        gradient.addColorStop(0.7, 'rgba(0, 102, 255, 0.9)');
-        gradient.addColorStop(1, 'rgba(0, 102, 255, 0)');
-        ctx.fillStyle = gradient;
-        ctx.fillRect(0, 0, 256, 256);
-        
-        // Add spiral lines
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
-        ctx.lineWidth = 3;
         for (let i = 0; i < 4; i++) {
-            ctx.beginPath();
-            for (let a = 0; a < Math.PI * 2; a += 0.1) {
-                const r = 64 + (a / (Math.PI * 2)) * 64;
-                const x = 128 + Math.cos(a + i * Math.PI / 2) * r;
-                const y = 128 + Math.sin(a + i * Math.PI / 2) * r;
-                if (a === 0) ctx.moveTo(x, y);
-                else ctx.lineTo(x, y);
-            }
-            ctx.stroke();
+            const geo = new THREE.PlaneGeometry(stats.radius * 2, stats.radius * 2);
+            geo.rotateX(-Math.PI / 2);
+            
+            const mat = new THREE.MeshStandardMaterial({
+                color: colors[i % colors.length],
+                map: smokeTex,
+                transparent: true,
+                opacity: 0.4,
+                blending: THREE.AdditiveBlending,
+                side: THREE.DoubleSide,
+                depthWrite: false,
+                emissive: colors[i % colors.length],
+                emissiveIntensity: 3.0
+            });
+            
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.y = i * 0.15;
+            mesh.userData.rotationSpeed = (i + 1) * 2 * (i % 2 === 0 ? 1 : -1);
+            group.add(mesh);
+        }
+
+        // Add a "blade" layer with sharp lines drawn on a canvas
+        const bladeCanvas = document.createElement('canvas');
+        bladeCanvas.width = 256;
+        bladeCanvas.height = 256;
+        const bCtx = bladeCanvas.getContext('2d');
+        
+        bCtx.strokeStyle = '#FFFFFF';
+        bCtx.lineWidth = 4;
+        for (let i = 0; i < 8; i++) {
+            const angle = (i / 8) * Math.PI * 2;
+            bCtx.beginPath();
+            bCtx.moveTo(128 + Math.cos(angle) * 40, 128 + Math.sin(angle) * 40);
+            bCtx.lineTo(128 + Math.cos(angle + 0.5) * 110, 128 + Math.sin(angle + 0.5) * 110);
+            bCtx.stroke();
         }
         
-        const texture = new THREE.CanvasTexture(canvas);
-        const mat = new THREE.MeshBasicMaterial({ 
-            map: texture,
+        const bladeTex = new THREE.CanvasTexture(bladeCanvas);
+        const bladeGeo = new THREE.PlaneGeometry(stats.radius * 2.2, stats.radius * 2.2);
+        bladeGeo.rotateX(-Math.PI / 2);
+        const bladeMat = new THREE.MeshBasicMaterial({
+            map: bladeTex,
             transparent: true,
             opacity: 0.8,
-            depthWrite: false,
+            blending: THREE.AdditiveBlending,
             side: THREE.DoubleSide,
-            blending: THREE.AdditiveBlending
+            depthWrite: false
         });
-        const mesh = new THREE.Mesh(geo, mat);
+        const bladeMesh = new THREE.Mesh(bladeGeo, bladeMat);
+        bladeMesh.position.y = 0.4;
+        group.add(bladeMesh);
 
         this.activeAttack = attackManager.addAttack({
-            mesh: mesh,
-            position: this.owner.root.position.clone().add(new THREE.Vector3(0, 0.5, 0)),
+            mesh: group,
+            position: this.owner.root.position.clone().add(new THREE.Vector3(0, 0.2, 0)),
             life: stats.duration,
             damage: stats.damage,
             owner: this.owner,
             piercing: true,
             isPersistent: true,
             hitInterval: 0.2,
-            radius: stats.radius
+            radius: stats.radius,
+            onUpdate: (att, dt) => {
+                // Animate individual layers
+                group.children.forEach((child, index) => {
+                    const speed = child.userData.rotationSpeed || 5;
+                    child.rotation.y += dt * speed;
+                    if (child.material.map) {
+                        child.material.map.offset.x += dt * 0.5;
+                        child.material.map.offset.y += dt * 0.2;
+                    }
+                });
+                
+                // Pulse the whole thing
+                const s = 1.0 + Math.sin(att.age * 10) * 0.05;
+                group.scale.set(s, 1, s);
+                
+                // Position follows owner
+                att.position.copy(this.owner.root.position).add(new THREE.Vector3(0, 0.2, 0));
+            }
         });
     }
 }
