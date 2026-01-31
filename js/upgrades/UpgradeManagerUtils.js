@@ -12,11 +12,24 @@ export function initializeUpgradePool(applyWeaponFn) {
         RARITIES.forEach(rarity => {
             const id = `${def.key}_${rarity.name}`;
             const isFlat = def.type === 'flat' || !PERCENTAGE_STATS.includes(def.key);
-            const increase = isFlat ? Math.round(def.baseIncr * rarity.multiplier) : (def.baseIncr * rarity.multiplier);
-            
+
+            // Preserve fractional increases for small "flat" stats (e.g., moveSpeed 0.05),
+            // but still round integer-like flats for clarity. We store a numeric increase
+            // and a user-friendly display string.
+            let increase;
+            if (isFlat) {
+                const raw = def.baseIncr * rarity.multiplier;
+                // If the raw increase is >= 1 treat as integer-like and round,
+                // otherwise keep a small fractional with 2 decimal precision.
+                increase = (Math.abs(raw) >= 1) ? Math.round(raw) : parseFloat(raw.toFixed(2));
+            } else {
+                increase = def.baseIncr * rarity.multiplier;
+            }
+
             let displayIncr;
             if (isFlat) {
-                displayIncr = `+${increase}`;
+                // Show fractional or integer as appropriate
+                displayIncr = `${increase >= 0 ? '+' : ''}${(Number.isInteger(increase) ? increase : increase.toFixed(2))}`;
             } else {
                 const pct = increase * 100;
                 displayIncr = `+${pct % 1 === 0 ? pct.toFixed(0) : pct.toFixed(1)}%`;
