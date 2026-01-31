@@ -77,10 +77,14 @@ export class PoisonCloud extends Weapon {
         // GROUND MAPPING: Radius is pre-calculated in getMappedStats
         const effectiveRadius = stats.radius;
 
+        // Ensure we have a valid duration (mapped stats may not include duration); fall back to base stats
+        const baseStats = this.getStats();
+        const effectiveDuration = (typeof stats.duration === 'number' && !isNaN(stats.duration)) ? stats.duration : baseStats.duration;
+
         attackManager.addAttack({
             mesh: mesh,
             position: targetPos.add(new THREE.Vector3(0, 0.25, 0)),
-            life: stats.duration,
+            life: effectiveDuration,
             damage: stats.damage,
             owner: this.owner,
             piercing: true,
