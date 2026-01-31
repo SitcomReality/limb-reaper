@@ -54,8 +54,8 @@ export class AttackManager {
                 }
             }
 
-            // Update mesh position
-            if (attack.mesh) {
+            // Update mesh position and rotation (unless manual positioning is requested)
+            if (attack.mesh && !attack.manualMeshPositioning) {
                 attack.mesh.position.copy(attack.position);
                 
                 // Billboard sprites always face camera
