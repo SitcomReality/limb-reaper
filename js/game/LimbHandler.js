@@ -70,38 +70,30 @@ export class LimbHandler {
     collectLimb(limb) {
         const pickPos = limb.mesh ? limb.mesh.position.clone().add(new THREE.Vector3(0, 0.8, 0)) : new THREE.Vector3(0, 1, 0);
 
+        // Determine amount based on limb type
+        let amount = 0;
+        if (limb.type === 'boss_head') amount = 50;
+        else if (limb.isHead) amount = 5;
+        else amount = 1;
+
+        // Add meat and play pickup sound
+        this.gm.meat += amount;
+        const pitch = limb.type === 'boss_head' ? 0.1 : (limb.isHead ? 2.0 : 2.5);
+        this.gm.audioManager.playSound('hit', pitch);
+
+        // Trigger HUD meat fly animation if UI available, otherwise fallback to floating text
+        if (this.gm.ui && typeof this.gm.ui.animateMeatPickup === 'function') {
+            this.gm.ui.animateMeatPickup(pickPos, amount);
+        } else if (this.gm.ui && this.gm.ui.floatingText) {
+            // Fallback (legacy): small floating text
+            const text = (amount >= 50) ? `+${amount} MEAT` : `+${amount} MEAT`;
+            const cls = (limb.type === 'boss_head') ? 'pickup-boss' : (limb.isHead ? 'pickup-head' : 'pickup-limb');
+            this.gm.ui.floatingText.spawn(text, pickPos, { className: cls, duration: 0.9, size: '1.0em' });
+        }
+
         if (limb.type === 'boss_head') {
-            this.gm.meat += 50;
-            this.gm.audioManager.playSound('hit', 0.1);
-            if (this.gm.ui && this.gm.ui.floatingText) {
-                this.gm.ui.floatingText.spawn('+50 MEAT', pickPos, {
-                    className: 'pickup-boss',
-                    duration: 1.2,
-                    size: '1.4em'
-                });
-            }
             this.gm.waitingForNextWave = true;
             this.gm.upgradeHandler.triggerShop();
-        } else if (limb.isHead) {
-            this.gm.meat += 5;
-            this.gm.audioManager.playSound('hit', 2.0);
-            if (this.gm.ui && this.gm.ui.floatingText) {
-                this.gm.ui.floatingText.spawn('+5 MEAT', pickPos, {
-                    className: 'pickup-head',
-                    duration: 0.9,
-                    size: '1.0em'
-                });
-            }
-        } else {
-            this.gm.meat += 1;
-            this.gm.audioManager.playSound('hit', 2.5);
-            if (this.gm.ui && this.gm.ui.floatingText) {
-                this.gm.ui.floatingText.spawn('+1 MEAT', pickPos, {
-                    className: 'pickup-limb',
-                    duration: 0.9,
-                    size: '0.9em'
-                });
-            }
         }
     }
 

@@ -128,6 +128,79 @@ export class UI {
         });
     }
 
+    /**
+     * Animate a meat icon flying from a world position to the HUD meat counter.
+     * startWorldPos: THREE.Vector3
+     * amount: integer (used to update HUD and determine animation styling)
+     */
+    animateMeatPickup(startWorldPos, amount = 1) {
+        // Defensive guards
+        try {
+            const camera = this.gameManager && this.gameManager.camera;
+            const hudTarget = this.hud && this.hud.topBar && this.hud.topBar.meatDisplay;
+            if (!camera || !hudTarget) {
+                // Ensure HUD numeric updates still happen
+                this.updateMeat(this.gameManager.meat);
+                return;
+            }
+
+            // Project world pos to screen coords
+            const pos = startWorldPos.clone();
+            const ndc = pos.project(camera);
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            const startX = (ndc.x * 0.5 + 0.5) * vw;
+            const startY = (-ndc.y * 0.5 + 0.5) * vh;
+
+            // Target position: center of meatDisplay element
+            const targetRect = hudTarget.getBoundingClientRect();
+            const endX = targetRect.left + targetRect.width * 0.5;
+            const endY = targetRect.top + targetRect.height * 0.5;
+
+            // Create sprite element
+            const img = document.createElement('img');
+            img.src = '/img/icons/ui/meatchunk.png';
+            img.style.position = 'fixed';
+            img.style.left = '0px';
+            img.style.top = '0px';
+            img.style.width = '28px';
+            img.style.height = '28px';
+            img.style.pointerEvents = 'none';
+            img.style.transform = `translate(${startX - 14}px, ${startY - 14}px) scale(1)`;
+            img.style.transition = 'transform 0.9s cubic-bezier(0.2,0.9,0.2,1), opacity 0.9s';
+            img.style.zIndex = '10001';
+            document.body.appendChild(img);
+
+            // Slight delay so CSS transition applies
+            requestAnimationFrame(() => {
+                // Move to HUD target and shrink/fade as it arrives
+                img.style.transform = `translate(${endX - 12}px, ${endY - 12}px) scale(0.4)`;
+                img.style.opacity = '0.9';
+            });
+
+            // After reaching HUD, continue a short pop & fade out upward to give "added to count" feeling
+            setTimeout(() => {
+                // Update HUD count now that meat has been added
+                this.updateMeat(this.gameManager.meat);
+
+                // small pop and fly upward
+                img.style.transition = 'transform 0.6s cubic-bezier(0.2,0.9,0.2,1), opacity 0.6s';
+                img.style.transform = `translate(${endX - 32}px, ${endY - 80}px) scale(0.2) rotate(-10deg)`;
+                img.style.opacity = '0';
+            }, 900);
+
+            // Cleanup after animation
+            setTimeout(() => {
+                if (img && img.parentNode) img.parentNode.removeChild(img);
+                // Ensure HUD text is synchronized
+                this.updateMeat(this.gameManager.meat);
+            }, 1600);
+        } catch (e) {
+            console.warn('animateMeatPickup failed', e);
+            this.updateMeat(this.gameManager.meat);
+        }
+    }
+
     updateFloatingText(delta, camera) {
         this.floatingText.update(delta, camera);
     }
