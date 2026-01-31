@@ -30,6 +30,9 @@ export class SpinningBlades extends Weapon {
     }
 
     update(delta, attackManager, enemies) {
+        // Purge any attacks that were cleared from the scene (e.g. by AttackManager.clear at wave start)
+        this.activeAttacks = this.activeAttacks.filter(a => a.life > 0 && a.mesh.parent);
+
         const stats = this.getMappedStats();
         const time = performance.now() / 1000;
 

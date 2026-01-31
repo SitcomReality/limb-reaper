@@ -270,7 +270,12 @@ export class HUDBottomBar {
         // Common
         rows.push(`<div class="weapon-stat-row"><span>Type:</span><span>${weapon.type}</span></div>`);
         addRow("Damage", "damage", (v) => v.toFixed(1), ['damageMult', 'dotDuration']);
-        addRow("Cooldown", "cooldown", (v) => v.toFixed(2) + 's', ['attackSpeed']);
+        
+        // Cooldown is irrelevant for persistent orbiting weapons
+        if (weapon.type !== 'orbiting') {
+            addRow("Cooldown", "cooldown", (v) => v.toFixed(2) + 's', ['attackSpeed']);
+        }
+
         addRow("Crit Chance", "critChance", (v) => (v * 100).toFixed(1) + '%', ['critChance', 'aoeDamage']);
         addRow("Crit Damage", "critDamage", (v) => (v * 100).toFixed(0) + '%', ['critDamage', 'piercing']);
 
@@ -282,7 +287,8 @@ export class HUDBottomBar {
         } else if (weapon.type === 'orbiting') {
             addRow("Orbit Radius", "range", (v) => v.toFixed(1), ['range']);
             addRow("Blade Size", "aoeRadius", (v) => v.toFixed(1), ['aoeRadius']);
-            addRow("Spin Speed", "speed", (v) => v.toFixed(1), ['dotDamage']);
+            addRow("Spin Speed", "speed", (v) => v.toFixed(1), ['attackSpeed']);
+            addRow("Tick Rate", "hitInterval", (v) => (1 / v).toFixed(2) + '/s', ['dotDamage']);
         } else if (weapon.type === 'aura') {
             addRow("Radius", "range", (v) => v.toFixed(1), ['range', 'aoeRadius']);
             addRow("Tick Rate", "hitInterval", (v) => (1 / v).toFixed(2) + '/s', ['dotDamage']);

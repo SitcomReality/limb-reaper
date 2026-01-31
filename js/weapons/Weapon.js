@@ -81,7 +81,8 @@ export class Weapon {
             mapped.range = (s.radius || 2.5) * (p.range || 1.0);
             mapped.radius = (s.radius || 2.5) * (p.range || 1.0);
             mapped.aoeRadius = (p.aoeRadius || 1.0); // Size multiplier
-            mapped.speed = (s.speed || 2.0) * (p.dotDamage || 1.0);
+            mapped.speed = (s.speed || 2.0) * (p.attackSpeed || 1.0);
+            mapped.hitInterval = (s.hitInterval || 0.5) / (p.dotDamage || 1.0);
         } else if (this.type === 'aura') {
             mapped.critDamage += (p.piercing || 0) * 0.1;
             mapped.critChance += Math.max(0, (p.aoeDamage || 1.0) - 1.0) * 0.2;
