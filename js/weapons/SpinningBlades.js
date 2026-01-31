@@ -115,10 +115,11 @@ export class SpinningBlades extends Weapon {
             const bladeLength = stats.radius;
             const bladeWidth = 0.5; // Fixed width, no longer mapped to stats
             
-            // Scale the geometry strip
-            attack.mesh.scale.set(bladeLength, 1, bladeWidth);
+            // Visual length should match hitbox — reduce the visible strip to half the previous visual length
+            const visualLength = bladeLength * 0.5;
+            attack.mesh.scale.set(visualLength, 1, bladeWidth);
             
-            // Set OBB hit box info
+            // Set OBB hit box info (kept as the logical blade length)
             attack.length = bladeLength;
             attack.width = bladeWidth;
             attack.rotationY = -angle; // Map orbit angle to OBB rotation
@@ -126,12 +127,13 @@ export class SpinningBlades extends Weapon {
             // Visual rotation matches OBB
             attack.rotation = { x: 0, y: -angle, z: 0 };
             
-            // The OBB center is at playerPos + half-length in the current direction
+            // The OBB center is at playerPos + half-length in the current direction,
+            // but the visual pivot is at the inner edge therefore visual center sits at quarter-length.
             const dirX = Math.cos(angle);
             const dirZ = Math.sin(angle);
             attack.position.set(
                 playerPos.x + dirX * (bladeLength / 2),
-                1, 
+                1,
                 playerPos.z + dirZ * (bladeLength / 2)
             );
         });
