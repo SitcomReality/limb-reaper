@@ -42,29 +42,63 @@ export class Weapon {
 
     getLevelDescription(level) { return `Level ${level}`; }
 
+    /**
+     * Helper to calculate shared crit/base stats mapped from player stats
+     * @returns {Object} mapped stat multipliers
+     */
+    getMappedStats() {
+        const p = this.owner.stats;
+        const s = this.getStats();
+        
+        // Standard shared derivations
+        const mapped = {
+            damage: (s.damage || 0) * (p.damageMult || 1.0),
+            critChance: (p.critChance || 0),
+            critDamage: (p.critDamage || 2.0),
+            cooldown: (s.cooldown || 1.0) / (p.attackSpeed || 1.0),
+            range: (s.range || 5) * (p.range || 1.0),
+            aoeRadius: (s.aoeRadius || 1.0) * (p.aoeRadius || 1.0),
+            dotDamage: (s.dotDamage || 0) * (p.dotDamage || 1.0),
+            dotDuration: (s.dotDuration || 0) * (p.dotDuration || 1.0),
+            hitInterval: (s.hitInterval || 0.5)
+        };
+
+        // Standard Weapon Types: projectile, ground, orbiting, aura, nova
+        if (this.type === 'ground') {
+            mapped.critDamage += (p.piercing || 0);
+            mapped.critChance += Math.max(0, (p.aoeDamage || 1.0) - 1.0);
+            mapped.hitInterval /= (p.dotDamage || 1.0);
+            mapped.damage *= (p.dotDuration || 1.0);
+            // Range affects length, AoE Radius affects width (handled in subclass fire)
+        } else if (this.type === 'orbiting') {
+            mapped.critDamage += (p.piercing || 0);
+            mapped.critChance += Math.max(0, (p.aoeDamage || 1.0) - 1.0);
+            mapped.damage *= (p.dotDuration || 1.0);
+            // Range affects orbit radius, AoE Radius affects size, DoT Potency affects speed (handled in subclass update)
+            mapped.speed = (s.speed || 1.0) * (p.dotDamage || 1.0);
+        } else if (this.type === 'aura') {
+            mapped.critDamage += (p.piercing || 0);
+            mapped.critChance += Math.max(0, (p.aoeDamage || 1.0) - 1.0);
+            mapped.hitInterval /= (p.dotDamage || 1.0);
+            mapped.duration = (s.duration || 1.0) * (p.dotDuration || 1.0);
+            // Range/AoE Radius affect radius (handled in subclass fire)
+        } else if (this.type === 'nova') {
+            mapped.critDamage += (p.piercing || 0);
+            mapped.critChance += Math.max(0, (p.aoeDamage || 1.0) - 1.0);
+            mapped.damage *= (p.dotDamage || 1.0) * (p.dotDuration || 1.0);
+            // Range/AoE Radius affect radius (handled in subclass fire)
+        } else {
+            // Projectile / Base: standard stats
+            mapped.piercing = (s.pierce || false) || (p.piercing > 0);
+            mapped.count = (s.count || 1);
+        }
+
+        return mapped;
+    }
+
     update(delta, attackManager, enemies) {
         this.cooldownTimer -= delta;
-        
-        // Calculate effective stats based on player system
-        const baseStats = this.getStats();
-        const pStats = this.owner.stats;
-        
-        // Apply global modifiers
-        baseStats.damage *= (pStats.damageMult || 1.0);
-        baseStats.range = (baseStats.range || 5) * (pStats.range || 1.0);
-        baseStats.radius = (baseStats.radius || 1) * (pStats.aoeRadius || 1.0);
-
-        // AoE & DoT derivations
-        baseStats.aoeRadius = (baseStats.aoeRadius || 0) * (pStats.aoeRadius || 1.0);
-        baseStats.aoeDamage = (baseStats.aoeDamage || 0) * (pStats.damageMult || 1.0) * (pStats.aoeDamage || 1.0);
-        baseStats.dotDamage = (baseStats.dotDamage || 0) * (pStats.damageMult || 1.0) * (pStats.dotDamage || 1.0);
-        baseStats.dotDuration = (baseStats.dotDuration || 0) * (pStats.dotDuration || 1.0);
-
-        baseStats.count = baseStats.count || 1;
-        baseStats.piercing = (baseStats.pierce || false) || (pStats.piercing > 0);
-        
-        // Attack speed multiplier
-        const effectiveCooldown = baseStats.cooldown / (pStats.attackSpeed || 1);
+        const mapped = this.getMappedStats();
         
         if (this.cooldownTimer <= 0) {
             // Find target if needed
@@ -89,8 +123,8 @@ export class Weapon {
                 }
             }
 
-            this.fire(attackManager, target, baseStats);
-            this.cooldownTimer = effectiveCooldown;
+            this.fire(attackManager, target, mapped);
+            this.cooldownTimer = mapped.cooldown;
         }
     }
 

@@ -23,8 +23,12 @@ export class CombatHandler {
             let isCrit = false;
             const pStats = player.stats;
 
-            if (pStats.critChance && Math.random() < pStats.critChance) {
-                damage *= (pStats.critDamage || 2.0);
+            // Use mapped crit stats from attack object if provided, otherwise fallback to player globals
+            const critChance = attack.critChance !== undefined ? attack.critChance : (pStats.critChance || 0);
+            const critDamage = attack.critDamage !== undefined ? attack.critDamage : (pStats.critDamage || 2.0);
+
+            if (critChance > 0 && Math.random() < critChance) {
+                damage *= critDamage;
                 isCrit = true;
             }
             

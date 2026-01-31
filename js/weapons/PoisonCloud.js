@@ -6,15 +6,16 @@ export class PoisonCloud extends Weapon {
         super(owner, scene);
         this.id = 'poison_cloud';
         this.name = 'Poison Cloud';
-        this.type = 'area';
+        this.type = 'ground';
     }
 
     getStats() {
         return {
-            damage: 5 + (this.level * 2),
-            cooldown: Math.max(1.0, 3.0 - (this.level * 0.3)),
-            radius: 3.5 + (this.level * 0.4),
+            damage: 4 + (this.level * 1.5),
+            cooldown: Math.max(1.5, 3.5 - (this.level * 0.4)),
+            radius: 3.0 + (this.level * 0.3),
             duration: 4.0 + (this.level * 0.5),
+            hitInterval: 0.5,
             color: '#AAFF00'
         };
     }
@@ -69,6 +70,9 @@ export class PoisonCloud extends Weapon {
         const mesh = new THREE.Mesh(geo, mat);
 
         const targetPos = target.root.position.clone();
+        
+        // GROUND MAPPING: Range/Splash Radius both affect radius for circular ground clouds
+        const effectiveRadius = stats.radius * (this.owner.stats.range || 1.0) * (this.owner.stats.aoeRadius || 1.0);
 
         attackManager.addAttack({
             mesh: mesh,
@@ -78,8 +82,10 @@ export class PoisonCloud extends Weapon {
             owner: this.owner,
             piercing: true,
             isPersistent: true,
-            hitInterval: 0.5,
-            radius: stats.radius,
+            hitInterval: stats.hitInterval,
+            radius: effectiveRadius,
+            critChance: stats.critChance,
+            critDamage: stats.critDamage,
             hitColor: '#00FFBB',
             onUpdate: (att, dt) => {
                 att.mesh.rotation.y += dt * 2;

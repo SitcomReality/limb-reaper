@@ -6,17 +6,18 @@ export class Whirlwind extends Weapon {
         super(owner, scene);
         this.id = 'whirlwind';
         this.name = 'Whirlwind';
-        this.type = 'area';
+        this.type = 'aura';
         this.activeAttack = null;
         this.rotationSpeed = 0;
     }
 
     getStats() {
         return {
-            damage: 8 + (this.level * 3),
+            damage: 6 + (this.level * 2),
             cooldown: 0.1,
             radius: 2.5 + (this.level * 0.3),
             duration: 3.0,
+            hitInterval: 0.2,
             color: '#6600FF'
         };
     }
@@ -45,21 +46,29 @@ export class Whirlwind extends Weapon {
     }
 
     update(delta, attackManager, enemies) {
-        const stats = this.getStats();
-        const pStats = this.owner.stats;
-        const effectiveCooldown = 4.2 / (pStats.attackSpeed || 1);
+        const mapped = this.getMappedStats();
+        // Aura specific cooldown logic (using fixed base for cycle feel)
+        const effectiveCooldown = (4.2 / (this.owner.stats.attackSpeed || 1.0));
         
         if (!this.activeAttack || this.activeAttack.life <= 0) {
             this.cooldownTimer -= delta;
             
             if (this.cooldownTimer <= 0) {
-                this.fire(attackManager, null, stats);
+                this.fire(attackManager, null, mapped);
                 this.cooldownTimer = effectiveCooldown;
             }
         } else {
             this.rotationSpeed += delta * 10;
             this.activeAttack.rotation = { x: 0, y: this.rotationSpeed, z: 0 };
             this.activeAttack.position.copy(this.owner.root.position).add(new THREE.Vector3(0, 0.5, 0));
+            
+            // Sync dynamic hitbox radius for Aura (Range and Splash Radius affect radius)
+            const currentRadius = mapped.range * (this.owner.stats.aoeRadius || 1.0);
+            this.activeAttack.radius = currentRadius;
+            this.activeAttack.mesh.scale.set(currentRadius / this.getStats().radius, 1, currentRadius / this.getStats().radius);
+            this.activeAttack.hitInterval = mapped.hitInterval;
+            this.activeAttack.critChance = mapped.critChance;
+            this.activeAttack.critDamage = mapped.critDamage;
         }
     }
 

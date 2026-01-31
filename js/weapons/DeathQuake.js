@@ -10,24 +10,24 @@ export class MeleePummel extends Weapon {
         super(owner, scene);
         this.id = 'death_quake';
         this.name = 'Death Quake';
-        this.type = 'melee';
+        this.type = 'ground';
     }
 
     getStats() {
-        // Reduce raw damage roughly to ~25% of previous values
-        let dmg = (25 + (this.level - 1) * 10) * 0.25;
-        if (this.level >= 5) dmg *= 0.25; // keep the level 5 extra-scaling but reduced proportionally
+        // Recalibrated for new scaling system
+        let dmg = 12 + (this.level - 1) * 6;
+        if (this.level >= 5) dmg *= 2.0;
         
         const baseRange = 6.0 + (this.level >= 4 ? 3.0 : 0);
 
         return {
             damage: dmg,
-            // Increase time between attacks by ~4x
-            cooldown: Math.max(0.8, (1.0 - (this.level * 0.1)) * 4.0),
+            cooldown: Math.max(1.2, (4.5 - (this.level * 0.4))),
             range: baseRange,
             aimRange: baseRange * 1.5,
             radius: (1.5 + (this.level >= 4 ? 0.5 : 0)) * 0.5,
-            duration: 1.8,
+            duration: 2.0,
+            hitInterval: 0.5,
             color: '#FF6600'
         };
     }
@@ -70,8 +70,6 @@ export class MeleePummel extends Weapon {
     }
 
     fire(attackManager, target, stats) {
-        const pStats = this.owner.stats;
-        
         // Direction towards target (or random if none), forced to be strictly horizontal
         let dir;
         if (target && target.root) {
@@ -87,9 +85,11 @@ export class MeleePummel extends Weapon {
         }
         dir.normalize();
 
-        const finalRadius = stats.radius * (pStats.aoeRadius || 1.0);
+        // MAPPED GROUND STATS: 
+        // Range -> Length, Splash Radius -> Width
+        const finalRadius = stats.radius * (this.owner.stats.aoeRadius || 1.0); 
         const step = finalRadius * 1.5;
-        const capsuleLen = 3 * step;
+        const capsuleLen = (3 * step) * (this.owner.stats.range || 1.0); 
         const rotationY = Math.atan2(dir.x, dir.z);
 
         // Visual Center is 1.5 steps in front of the player
@@ -240,7 +240,9 @@ export class MeleePummel extends Weapon {
             owner: this.owner,
             piercing: true,
             isPersistent: true,
-            hitInterval: 0.5,
+            hitInterval: stats.hitInterval,
+            critChance: stats.critChance,
+            critDamage: stats.critDamage,
             hitColor: '#ffffff',
             hitSound: 'impact_heavy',
             onUpdate: (att, dt) => {

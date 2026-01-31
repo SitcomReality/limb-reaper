@@ -6,13 +6,13 @@ export class LightningNova extends Weapon {
         super(owner, scene);
         this.id = 'lightning_nova';
         this.name = 'Lightning Nova';
-        this.type = 'area';
+        this.type = 'nova';
     }
 
     getStats() {
         return {
-            damage: 20 + (this.level * 5),
-            cooldown: Math.max(0.5, 3.0 - (this.level * 0.4)),
+            damage: 15 + (this.level * 4),
+            cooldown: Math.max(1.0, 3.5 - (this.level * 0.4)),
             radius: 3.0 + (this.level * 0.5),
             color: '#00E6FF'
         };
@@ -27,8 +27,11 @@ export class LightningNova extends Weapon {
     }
 
     fire(attackManager, target, stats) {
+        // NOVA MAPPING: Range/Splash Radius both affect radius
+        const effectiveRadius = stats.range * (this.owner.stats.aoeRadius || 1.0);
+
         // Flat circle with lightning texture
-        const geo = new THREE.CircleGeometry(stats.radius, 32);
+        const geo = new THREE.CircleGeometry(effectiveRadius, 32);
         geo.rotateX(-Math.PI / 2);
         
         const canvas = document.createElement('canvas');
@@ -80,7 +83,9 @@ export class LightningNova extends Weapon {
             owner: this.owner,
             piercing: true,
             isPersistent: false,
-            radius: stats.radius,
+            radius: effectiveRadius,
+            critChance: stats.critChance,
+            critDamage: stats.critDamage,
             hitColor: '#FFF200',
             hitSound: 'shoot_lightning',
             onUpdate: (att, dt) => {
