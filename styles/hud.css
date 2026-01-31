@@ -650,35 +650,24 @@
 
 /* Make head and limb pickups feel related: gold → amber family */
 .floating-text.pickup-head {
-  /* Bright teal — stands apart from damage and ties into the neon graffiti vibe */
-  color: #00FFD5;
-  font-size: 1.05em;
+  color: #00FF88; /* vibrant mint for +5 MEAT */
+  font-size: 1.0em;
   text-shadow:
-    -2px -2px 0 #0A0A0A,
-     2px -2px 0 #0A0A0A,
-    -2px  2px 0 #0A0A0A,
-     2px  2px 0 #0A0A0A,
-    0 0 14px rgba(0, 255, 213, 0.95);
-  animation: pickupPulse 0.9s ease-out;
+    -2px -2px 0 #000,
+     2px -2px 0 #000,
+    -2px  2px 0 #000,
+     2px  2px 0 #000,
+    0 0 12px rgba(0, 255, 136, 0.95);
 }
 
 .floating-text.pickup-limb {
-  /* Vivid magenta — playful and clearly distinct from both head pickups and damage text */
-  color: #FF33CC;
-  font-size: 1.0em;
-  opacity: 0.98;
+  color: #66CC99; /* slightly muted green for +1 MEAT */
+  font-size: 0.95em;
+  opacity: 0.95;
   text-shadow:
-    -2px -2px 0 #0A0A0A,
-     2px -2px 0 #0A0A0A,
-    -2px  2px 0 #0A0A0A,
-     2px  2px 0 #0A0A0A,
-    0 0 12px rgba(255, 51, 204, 0.95);
-  animation: pickupPulse 1.0s ease-out;
-}
-
-/* Small pulse shared by pickup texts for tactile, cartoony feedback */
-@keyframes pickupPulse {
-  0% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.0; }
-  30% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
-  100% { transform: translate(-50%, -50%) scale(1.0); opacity: 0.0; }
+    -2px -2px 0 #000,
+     2px -2px 0 #000,
+    -2px  2px 0 #000,
+     2px  2px 0 #000,
+    0 0 8px rgba(102, 204, 153, 0.85);
 }
