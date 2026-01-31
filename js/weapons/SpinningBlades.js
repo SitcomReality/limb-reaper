@@ -63,10 +63,9 @@ export class SpinningBlades extends Weapon {
             attack.critChance = stats.critChance;
             attack.critDamage = stats.critDamage;
 
-            // MAPPED ORBITING STATS: 
-            // Range -> orbit radius, AoE Radius -> size, DoT Potency -> speed
-            const currentOrbitRadius = stats.range;
-            const currentMeshScale = (this.owner.stats.aoeRadius || 1.0);
+            // MAPPED ORBITING STATS (Already pre-calculated in Weapon.js)
+            const currentOrbitRadius = stats.radius;
+            const currentMeshScale = stats.aoeRadius;
             attack.mesh.scale.setScalar(currentMeshScale);
             attack.radius = 0.8 * currentMeshScale;
             

@@ -72,12 +72,14 @@ export class Weapon {
             // Range affects length
             mapped.range = (s.range || 5) * (p.range || 1.0);
             // AoE Radius affects width
-            mapped.aoeRadius = (s.radius || 1.0) * (p.aoeRadius || 1.0);
+            mapped.radius = (s.radius || 1.0) * (p.aoeRadius || 1.0);
+            mapped.aoeRadius = mapped.radius;
         } else if (this.type === 'orbiting') {
             mapped.critDamage += (p.piercing || 0) * 0.1;
             mapped.critChance += Math.max(0, (p.aoeDamage || 1.0) - 1.0) * 0.2;
             mapped.damage *= (p.dotDuration || 1.0);
             mapped.range = (s.radius || 2.5) * (p.range || 1.0);
+            mapped.radius = (s.radius || 2.5) * (p.range || 1.0);
             mapped.aoeRadius = (p.aoeRadius || 1.0); // Size multiplier
             mapped.speed = (s.speed || 2.0) * (p.dotDamage || 1.0);
         } else if (this.type === 'aura') {
@@ -85,12 +87,14 @@ export class Weapon {
             mapped.critChance += Math.max(0, (p.aoeDamage || 1.0) - 1.0) * 0.2;
             mapped.hitInterval /= (p.dotDamage || 1.0);
             mapped.duration = (s.duration || 3.0) * (p.dotDuration || 1.0);
-            mapped.range = (s.radius || 2.5) * (p.range || 1.0) * (p.aoeRadius || 1.0);
+            mapped.radius = (s.radius || 2.5) * (p.range || 1.0) * (p.aoeRadius || 1.0);
+            mapped.range = mapped.radius;
         } else if (this.type === 'nova') {
             mapped.critDamage += (p.piercing || 0) * 0.1;
             mapped.critChance += Math.max(0, (p.aoeDamage || 1.0) - 1.0) * 0.2;
             mapped.damage *= (p.dotDamage || 1.0) * (p.dotDuration || 1.0);
-            mapped.range = (s.radius || 3.0) * (p.range || 1.0) * (p.aoeRadius || 1.0);
+            mapped.radius = (s.radius || 3.0) * (p.range || 1.0) * (p.aoeRadius || 1.0);
+            mapped.range = mapped.radius;
         } else {
             // Projectile / Base: standard stats
             mapped.piercing = (s.pierce || false) || (p.piercing > 0);
@@ -113,7 +117,8 @@ export class Weapon {
                 // If no valid target, synthesize a temporary target in a random direction
                 // so targeted weapons still fire at their cadence.
                 if (!target) {
-                    const range = baseStats.range || 5;
+                    const s = this.getStats();
+                    const range = s.range || 5;
                     // pick a random horizontal direction
                     const angle = Math.random() * Math.PI * 2;
                     const dir = {

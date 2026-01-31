@@ -36,12 +36,11 @@ export class Whirlwind extends Weapon {
     }
 
     getCycleProgress() {
-        const stats = this.getStats();
+        const mapped = this.getMappedStats();
         if (this.activeAttack && this.activeAttack.life > 0) {
-            return Math.max(0, Math.min(1, this.activeAttack.life / stats.duration));
+            return Math.max(0, Math.min(1, this.activeAttack.life / mapped.duration));
         }
-        const pStats = this.owner.stats;
-        const effectiveCooldown = 5.0 / (pStats.attackSpeed || 1); // Using hardcoded 5.0 as per update loop
+        const effectiveCooldown = (4.2 / (this.owner.stats.attackSpeed || 1.0));
         return Math.max(0, Math.min(1, this.cooldownTimer / effectiveCooldown));
     }
 
@@ -62,8 +61,8 @@ export class Whirlwind extends Weapon {
             this.activeAttack.rotation = { x: 0, y: this.rotationSpeed, z: 0 };
             this.activeAttack.position.copy(this.owner.root.position).add(new THREE.Vector3(0, 0.5, 0));
             
-            // Sync dynamic hitbox radius for Aura (Range and Splash Radius affect radius)
-            const currentRadius = mapped.range * (this.owner.stats.aoeRadius || 1.0);
+            // Sync dynamic hitbox radius for Aura (Already mapped in Weapon.js)
+            const currentRadius = mapped.radius;
             this.activeAttack.radius = currentRadius;
             this.activeAttack.mesh.scale.set(currentRadius / this.getStats().radius, 1, currentRadius / this.getStats().radius);
             this.activeAttack.hitInterval = mapped.hitInterval;

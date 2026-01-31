@@ -27,8 +27,8 @@ export class LightningNova extends Weapon {
     }
 
     fire(attackManager, target, stats) {
-        // NOVA MAPPING: Range/Splash Radius both affect radius
-        const effectiveRadius = stats.range * (this.owner.stats.aoeRadius || 1.0);
+        // NOVA MAPPING: Radius is pre-calculated in getMappedStats
+        const effectiveRadius = stats.radius;
 
         // Flat circle with lightning texture
         const geo = new THREE.CircleGeometry(effectiveRadius, 32);

@@ -71,8 +71,8 @@ export class PoisonCloud extends Weapon {
 
         const targetPos = target.root.position.clone();
         
-        // GROUND MAPPING: Range/Splash Radius both affect radius for circular ground clouds
-        const effectiveRadius = stats.radius * (this.owner.stats.range || 1.0) * (this.owner.stats.aoeRadius || 1.0);
+        // GROUND MAPPING: Radius is pre-calculated in getMappedStats
+        const effectiveRadius = stats.radius;
 
         attackManager.addAttack({
             mesh: mesh,
