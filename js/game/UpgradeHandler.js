@@ -116,16 +116,19 @@ export class UpgradeHandler {
                 this.gm.upgradeManager.applyUpgrade(player, upgradeId, upgrade);
             }
         } else {
-            // Standard stat upgrade (including health restore)
+            // Standard stat upgrade
             this.gm.upgradeManager.applyUpgrade(player, upgradeId, upgrade);
-            // If this was a health restore offer, cancel the HUD health preview so the yellow preview marker is removed
-            if (upgrade && upgrade.type === 'health' && this.gm.ui && typeof this.gm.ui.hideHealthPreview === 'function') {
-                this.gm.ui.hideHealthPreview();
-            }
         }
         
         this.gm.meat -= cost;
         this.gm.audioManager.playSound('level_up');
+
+        // Ensure any HUD previews (like health preview) are cleared immediately after purchase
+        try {
+            this.gm.ui?.hideHealthPreview?.();
+        } catch (e) {
+            // defensive: ignore if UI not present
+        }
         
         if (this.gm.state === 'SHOPPING') {
             // Mark item as sold in current offers
