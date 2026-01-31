@@ -179,7 +179,7 @@ export class HUDBottomBar {
         }
     }
 
-    updateWeapons(weapons, player) {
+    updateWeapons(weapons, player, previewChanges = null) {
         const activeWeaponIdx = this.currentTab.startsWith('weapon-') ? parseInt(this.currentTab.split('-')[1]) : -1;
         
         this.attackTabs.forEach((tab, i) => {
@@ -203,10 +203,10 @@ export class HUDBottomBar {
                 }
 
                 if (i === activeWeaponIdx) {
-                    const signature = `${weapon.id}-${weapon.level}-${this.currentTab}`;
+                    const signature = `${weapon.id}-${weapon.level}-${this.currentTab}-${previewChanges ? JSON.stringify(previewChanges) : ''}`;
                     if (this._lastWeaponContentSignature !== signature) {
                         this._lastWeaponContentSignature = signature;
-                        this.renderWeaponDetails(weapon, player);
+                        this.renderWeaponDetails(weapon, player, previewChanges);
                     }
                 }
             } else {
@@ -222,13 +222,79 @@ export class HUDBottomBar {
         });
     }
 
-    renderWeaponDetails(weapon, player) {
-        const stats = weapon.getStats();
+    renderWeaponDetails(weapon, player, previewChanges = null) {
         const pStats = player ? player.stats : {};
+
+        // Helper to get mapped stats for a given player stats object
+        const getWeaponMapped = (ps) => {
+            const originalOwnerStats = weapon.owner.stats;
+            weapon.owner.stats = ps; // temporarily swap to compute
+            const m = weapon.getMappedStats();
+            weapon.owner.stats = originalOwnerStats; // restore
+            return m;
+        };
+
+        const currentMapped = getWeaponMapped(pStats);
         
-        const effectiveDamage = (stats.damage || 0) * (pStats.damageMult || 1);
-        const effectiveCooldown = (stats.cooldown || 1) / (pStats.attackSpeed || 1);
-        const effectiveRange = (stats.range || 5) * (pStats.range || 1);
+        let previewMapped = null;
+        let affectedStatKeys = new Set();
+        if (previewChanges) {
+            const simulatedStats = { ...pStats };
+            for (const key in previewChanges) {
+                simulatedStats[key] += previewChanges[key];
+                affectedStatKeys.add(key);
+            }
+            previewMapped = getWeaponMapped(simulatedStats);
+        }
+
+        const rows = [];
+        const addRow = (label, key, formatter = (v) => v.toFixed(1), playerStatTriggers = []) => {
+            const currentVal = currentMapped[key];
+            const isAffected = playerStatTriggers.some(trigger => affectedStatKeys.has(trigger)) || affectedStatKeys.has('damageMult') || (key === 'damage' && affectedStatKeys.has('dotDuration'));
+            
+            let valueHtml = `<span>${formatter(currentVal)}</span>`;
+            let rowClass = "weapon-stat-row";
+
+            if (isAffected && previewMapped) {
+                const newVal = previewMapped[key];
+                if (Math.abs(newVal - currentVal) > 0.0001) {
+                    const diff = newVal - currentVal;
+                    const diffStr = (diff > 0 ? '+' : '') + (Number.isInteger(diff) ? diff : diff.toFixed(2));
+                    valueHtml = `<span class="stat-preview">${formatter(newVal)} <span class="stat-delta">(${diffStr})</span></span>`;
+                    rowClass += " highlighted";
+                }
+            }
+            rows.push(`<div class="${rowClass}"><span>${label}:</span>${valueHtml}</div>`);
+        };
+
+        // Common
+        rows.push(`<div class="weapon-stat-row"><span>Type:</span><span>${weapon.type}</span></div>`);
+        addRow("Damage", "damage", (v) => v.toFixed(1), ['damageMult', 'dotDuration']);
+        addRow("Cooldown", "cooldown", (v) => v.toFixed(2) + 's', ['attackSpeed']);
+        addRow("Crit Chance", "critChance", (v) => (v * 100).toFixed(1) + '%', ['critChance', 'aoeDamage']);
+        addRow("Crit Damage", "critDamage", (v) => (v * 100).toFixed(0) + '%', ['critDamage', 'piercing']);
+
+        // Type Specific Display
+        if (weapon.type === 'ground') {
+            addRow("Area Length", "range", (v) => v.toFixed(1), ['range']);
+            addRow("Area Width", "aoeRadius", (v) => v.toFixed(1), ['aoeRadius']);
+            addRow("Tick Rate", "hitInterval", (v) => (1 / v).toFixed(2) + '/s', ['dotDamage']);
+        } else if (weapon.type === 'orbiting') {
+            addRow("Orbit Radius", "range", (v) => v.toFixed(1), ['range']);
+            addRow("Blade Size", "aoeRadius", (v) => v.toFixed(1), ['aoeRadius']);
+            addRow("Spin Speed", "speed", (v) => v.toFixed(1), ['dotDamage']);
+        } else if (weapon.type === 'aura') {
+            addRow("Radius", "range", (v) => v.toFixed(1), ['range', 'aoeRadius']);
+            addRow("Tick Rate", "hitInterval", (v) => (1 / v).toFixed(2) + '/s', ['dotDamage']);
+            addRow("Duration", "duration", (v) => v.toFixed(1) + 's', ['dotDuration']);
+        } else if (weapon.type === 'nova') {
+            addRow("Radius", "range", (v) => v.toFixed(1), ['range', 'aoeRadius']);
+        } else {
+            // Projectile
+            if (currentMapped.range) addRow("Range", "range", (v) => v.toFixed(1), ['range']);
+            if (currentMapped.count) rows.push(`<div class="weapon-stat-row"><span>Projectiles:</span><span>${currentMapped.count}</span></div>`);
+            if (currentMapped.piercing) rows.push(`<div class="weapon-stat-row"><span>Piercing:</span><span>Yes</span></div>`);
+        }
 
         this.weaponSlots.innerHTML = `
             <div class="weapon-slot" style="border:none; background:transparent; width: 100%;">
@@ -236,14 +302,7 @@ export class HUDBottomBar {
                     ${weapon.name} (Lvl ${weapon.level})
                 </div>
                 <div class="weapon-details" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; background: transparent; border: none; padding: 0;">
-                    <div class="weapon-stat-row"><span>Type:</span><span>${weapon.type}</span></div>
-                    <div class="weapon-stat-row"><span>Base Dmg:</span><span>${(stats.damage || 0).toFixed(1)}</span></div>
-                    <div class="weapon-stat-row"><span>Effective Dmg:</span><span>${effectiveDamage.toFixed(1)}</span></div>
-                    <div class="weapon-stat-row"><span>Cooldown:</span><span>${effectiveCooldown.toFixed(2)}s</span></div>
-                    ${stats.range ? `<div class="weapon-stat-row"><span>Range:</span><span>${effectiveRange.toFixed(1)}</span></div>` : ''}
-                    ${stats.count ? `<div class="weapon-stat-row"><span>Projectiles:</span><span>${stats.count}</span></div>` : ''}
-                    ${stats.piercing ? `<div class="weapon-stat-row"><span>Piercing:</span><span>Yes</span></div>` : ''}
-                    ${stats.aoeRadius ? `<div class="weapon-stat-row"><span>AoE Radius:</span><span>${stats.aoeRadius.toFixed(1)}</span></div>` : ''}
+                    ${rows.join('')}
                 </div>
             </div>
         `;

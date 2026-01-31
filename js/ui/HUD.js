@@ -33,11 +33,14 @@ export class HUD {
     previewStats(player, changes) {
         this._activeStatPreview = changes;
         this.bottomBar.renderStats(player, changes);
+        if (window.playerRef) {
+            this.bottomBar.updateWeapons(window.playerRef.weapons, window.playerRef, changes);
+        }
     }
     updateStats(player) {
         this.bottomBar.renderStats(player, this._activeStatPreview);
     }
-    updateWeapons(weapons) { this.bottomBar.updateWeapons(weapons, window.playerRef); }
+    updateWeapons(weapons) { this.bottomBar.updateWeapons(weapons, window.playerRef, this._activeStatPreview); }
     toggleCollapse(forceValue) { this.bottomBar.toggleCollapse(forceValue); }
     
     // Legacy counters (no-op)

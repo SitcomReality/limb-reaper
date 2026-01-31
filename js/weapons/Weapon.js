@@ -65,28 +65,32 @@ export class Weapon {
 
         // Standard Weapon Types: projectile, ground, orbiting, aura, nova
         if (this.type === 'ground') {
-            mapped.critDamage += (p.piercing || 0);
-            mapped.critChance += Math.max(0, (p.aoeDamage || 1.0) - 1.0);
+            mapped.critDamage += (p.piercing || 0) * 0.1; // Scale piercing benefit
+            mapped.critChance += Math.max(0, (p.aoeDamage || 1.0) - 1.0) * 0.2;
             mapped.hitInterval /= (p.dotDamage || 1.0);
             mapped.damage *= (p.dotDuration || 1.0);
-            // Range affects length, AoE Radius affects width (handled in subclass fire)
+            // Range affects length
+            mapped.range = (s.range || 5) * (p.range || 1.0);
+            // AoE Radius affects width
+            mapped.aoeRadius = (s.radius || 1.0) * (p.aoeRadius || 1.0);
         } else if (this.type === 'orbiting') {
-            mapped.critDamage += (p.piercing || 0);
-            mapped.critChance += Math.max(0, (p.aoeDamage || 1.0) - 1.0);
+            mapped.critDamage += (p.piercing || 0) * 0.1;
+            mapped.critChance += Math.max(0, (p.aoeDamage || 1.0) - 1.0) * 0.2;
             mapped.damage *= (p.dotDuration || 1.0);
-            // Range affects orbit radius, AoE Radius affects size, DoT Potency affects speed (handled in subclass update)
-            mapped.speed = (s.speed || 1.0) * (p.dotDamage || 1.0);
+            mapped.range = (s.radius || 2.5) * (p.range || 1.0);
+            mapped.aoeRadius = (p.aoeRadius || 1.0); // Size multiplier
+            mapped.speed = (s.speed || 2.0) * (p.dotDamage || 1.0);
         } else if (this.type === 'aura') {
-            mapped.critDamage += (p.piercing || 0);
-            mapped.critChance += Math.max(0, (p.aoeDamage || 1.0) - 1.0);
+            mapped.critDamage += (p.piercing || 0) * 0.1;
+            mapped.critChance += Math.max(0, (p.aoeDamage || 1.0) - 1.0) * 0.2;
             mapped.hitInterval /= (p.dotDamage || 1.0);
-            mapped.duration = (s.duration || 1.0) * (p.dotDuration || 1.0);
-            // Range/AoE Radius affect radius (handled in subclass fire)
+            mapped.duration = (s.duration || 3.0) * (p.dotDuration || 1.0);
+            mapped.range = (s.radius || 2.5) * (p.range || 1.0) * (p.aoeRadius || 1.0);
         } else if (this.type === 'nova') {
-            mapped.critDamage += (p.piercing || 0);
-            mapped.critChance += Math.max(0, (p.aoeDamage || 1.0) - 1.0);
+            mapped.critDamage += (p.piercing || 0) * 0.1;
+            mapped.critChance += Math.max(0, (p.aoeDamage || 1.0) - 1.0) * 0.2;
             mapped.damage *= (p.dotDamage || 1.0) * (p.dotDuration || 1.0);
-            // Range/AoE Radius affect radius (handled in subclass fire)
+            mapped.range = (s.radius || 3.0) * (p.range || 1.0) * (p.aoeRadius || 1.0);
         } else {
             // Projectile / Base: standard stats
             mapped.piercing = (s.pierce || false) || (p.piercing > 0);
