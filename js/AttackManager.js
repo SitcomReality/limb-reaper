@@ -88,8 +88,11 @@ export class AttackManager {
                 }
             }
 
-            // Collision check
-            if (attack.owner === player) { // Assuming player is the only one attacking for now
+            // Collision check - robust owner comparison so projectiles created by the player are detected
+            // Accept either direct object equality or matching root objects (some systems reference different player object refs)
+            const attackOwner = attack.owner;
+            const ownerIsPlayer = (attackOwner === player) || (attackOwner && player && attackOwner.root && player.root && attackOwner.root === player.root);
+            if (ownerIsPlayer) {
                 for (const enemy of enemies) {
                     if (enemy.state !== 'ACTIVE') continue;
                     
