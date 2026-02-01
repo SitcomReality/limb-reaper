@@ -117,7 +117,7 @@ export class MeleePummel extends Weapon {
         const cracksTex = cracksBaseTexture.clone();
         
         // Fix Stretching: Ensure the texture tiles at a 1:1 texel ratio in world space.
-        // We define a world unit size for one texture tile so the image is only ever repeated, never stretched.
+        // We define a world unit size for one texture tile so the image is only ever repeated, never squashed.
         const worldUnitsPerTile = 2.0; // one cracks tile spans 2 world units in both axes
         const tileCountX = hitboxWidth / worldUnitsPerTile;
         const tileCountY = hitboxLength / worldUnitsPerTile;
@@ -169,7 +169,7 @@ export class MeleePummel extends Weapon {
                 uHeat: { value: 1.0 },
                 // Flip the reveal origin to the far end of the rectangle (opposite the player)
                 uPlayerUV: { value: new THREE.Vector2(0.5, 1.0 - (backOffset / hitboxLength)) },
-                // Time-driven shockwave / color pulse along the length (reversed direction)
+                // Time-driven shockwave / color pulse along the length
                 uTime: { value: 0.0 },
                 uWaveStrength: { value: 1.0 }
             },
@@ -296,7 +296,7 @@ export class MeleePummel extends Weapon {
                         : baseHeat * Math.min(1.0, lifeFrac * 1.5);
                     uniforms.uHeat.value = currentHeat;
 
-                    // Time for shockwave animation (reversed direction)
+                    // Time for shockwave animation
                     uniforms.uTime.value = att.age;
 
                     // Strongest shockwave just after reveal completes, then it tapers off
