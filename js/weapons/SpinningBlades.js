@@ -38,10 +38,10 @@ export class SpinningBlades extends Weapon {
         // Ensure we have correct number of blades
         if (this.activeAttacks.length < stats.count) {
             // Blade Geometry: A long strip extending from center
-            // We use a plane, pivot it so one end is at 0,0
+            // Pivot is at (0,0,0), geometry extends along +Z
             const bladeGeo = new THREE.PlaneGeometry(1, 1);
-            bladeGeo.translate(0.5, 0, 0); // Shift so the origin is at the 'left' edge of the strip
-            bladeGeo.rotateX(-Math.PI / 2); // Lay flat on ground
+            bladeGeo.translate(0, 0, 0.5); // Move center forward so back edge is at origin
+            bladeGeo.rotateX(-Math.PI / 2); // Lay flat on XZ plane
 
             // Create a custom texture for the blade with trail/blur
             const canvas = document.createElement('canvas');
@@ -101,7 +101,7 @@ export class SpinningBlades extends Weapon {
                 owner: this.owner,
                 piercing: true,
                 isPersistent: true,
-                hitInterval: 0.01, // Instant direct damage: hit as fast as possible
+                hitInterval: 0.4, // Increased from 0.01 to feel more like distinct 'hits' rather than constant tick
                 shape: 'obb', // Use OBB for long strip collision
                 width: 0.6,   // Base width (thickness)
                 length: 1.0,  // Base length (will be scaled)
@@ -131,31 +131,32 @@ export class SpinningBlades extends Weapon {
             
             // Orbiting blades extend from player out to radius
             const bladeLength = stats.radius;
-            const bladeWidth = 0.5; // Fixed width, no longer mapped to stats
+            const bladeWidth = 0.6; // Matches OBB width
             
-            // Visual length is significantly reduced relative to mechanical length to ensure hits feel generous.
-            // The mechanical blade (hitbox) reaches the full radius, but visual stops much earlier.
-            const visualLength = bladeLength * 0.35;
-            attack.mesh.scale.set(visualLength, 1, bladeWidth);
+            // Synchronize visual with mechanical reach.
+            // The mesh extends along +Z in its local space.
+            attack.mesh.scale.set(bladeWidth, 1, bladeLength);
             
-            // Set OBB hit box info (the actual mechanical reach)
+            // Set OBB hit box info (mechanical reach)
             attack.length = bladeLength;
             attack.width = bladeWidth;
-            // FIXED: rotationY should match the orbital angle exactly for the OBB logic.
-            attack.rotationY = angle; 
             
-            // Visual rotation matches the orbital angle.
-            attack.rotation = { x: 0, y: angle, z: 0 };
+            // Standard coordinate system alignment: X = sin(angle), Z = cos(angle)
+            // for clockwise rotation where 0 is north (+Z).
+            const dirX = Math.sin(angle);
+            const dirZ = Math.cos(angle);
             
-            // The OBB center is at playerPos + half-length in the current direction,
-            // but the visual pivot is at the inner edge therefore visual center sits at quarter-length.
-            const dirX = Math.cos(angle);
-            const dirZ = Math.sin(angle);
+            // The OBB logic in AttackManager expects the position to be the center of the rectangle.
+            // Our rectangle extends from player (0) to bladeLength. Its center is at half-length.
             attack.position.set(
-                playerPos.x + dirX * (bladeLength / 2),
-                1,
-                playerPos.z + dirZ * (bladeLength / 2)
+                playerPos.x + dirX * (bladeLength * 0.5),
+                1.0,
+                playerPos.z + dirZ * (bladeLength * 0.5)
             );
+
+            // Set rotation for both visual and collision (OBB)
+            attack.rotationY = angle; 
+            attack.rotation = { x: 0, y: angle, z: 0 };
         });
     }
 }

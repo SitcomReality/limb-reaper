@@ -130,7 +130,7 @@ export class EnemyCharacter extends Character {
                 damage: 8,
                 moveSpeed: 4.5,
                 attackSpeed: 1.5,
-                attackRange: 1.5,
+                attackRange: 1.8, // Increased range to ensure fast enemies hit more reliably
                 worth: 15
             },
             spawnDuration: 0.3
@@ -267,9 +267,9 @@ export class EnemyCharacter extends Character {
         // Use the enemy's configured attackRange to choose how close it should try to get,
         // but clamp to a sensible minimum so smaller-range enemies still reach properly.
         const configuredRange = (this.stats && this.stats.attackRange) ? this.stats.attackRange : 1.5;
-        // We intentionally bias to a tighter follow distance (50% of attackRange) so enemies
-        // get noticeably closer before stopping; enforce a safe lower bound.
-        const stopRadius = Math.max(0.5, configuredRange * 0.5);
+        // Reduce stopRadius slightly (from 50% to 40% of range) to ensure enemies move 
+        // deep enough into the player's collision circle to trigger damage consistently.
+        const stopRadius = Math.max(0.4, configuredRange * 0.4);
 
         if (dist <= stopRadius) {
             // Close enough — don't apply movement, but keep a gentle facing lerp to avoid snapping
