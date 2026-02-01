@@ -237,8 +237,8 @@ export class MeleePummel extends Weapon {
                     // Final alpha driven purely by the crack mask + spatial masks
                     float alpha = crackMask * visibleMask * uOpacity * softRect;
 
-                    // Reduced overall multiplier (1.5 instead of 3.0) to prevent blowout
-                    gl_FragColor = vec4(color * uHeat * 1.5, alpha);
+                    // Multiplier tuned to prevent white-out while maintaining vibrant saturation in AdditiveBlending
+                    gl_FragColor = vec4(color * uHeat * 1.8, alpha);
                 }
             `,
             transparent: true,

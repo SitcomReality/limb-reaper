@@ -61,7 +61,8 @@ export class Weapon {
             duration: (s.duration || 1.0),
             dotDamage: (s.dotDamage || 0) * (p.dotDamage || 1.0),
             dotDuration: (s.dotDuration || 0) * (p.dotDuration || 1.0),
-            hitInterval: (s.hitInterval || 0.5)
+            hitInterval: (s.hitInterval || 0.5),
+            color: s.color || '#ffffff'
         };
 
         // Standard Weapon Types: projectile, ground, orbiting, aura, nova
