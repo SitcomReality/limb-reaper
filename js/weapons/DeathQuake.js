@@ -117,36 +117,48 @@ export class MeleePummel extends Weapon {
         const cracksTex = cracksBaseTexture.clone();
         
         // Fix Stretching: Ensure the texture tiles at a 1:1 texel ratio in world space.
-        const worldUnitsPerTile = 2.0; 
+        // We define a world unit size for one texture tile so the image is only ever repeated, never stretched.
+        const worldUnitsPerTile = 2.0; // one cracks tile spans 2 world units in both axes
         const tileCountX = hitboxWidth / worldUnitsPerTile;
         const tileCountY = hitboxLength / worldUnitsPerTile;
 
-        // Randomize texture rotation in 90° steps
+        // Randomize texture rotation in 90° steps for variety without distorting aspect ratio
         const rotIndex = Math.floor(Math.random() * 4);
         cracksTex.rotation = (rotIndex * Math.PI) / 2;
 
-        let baseRepeatX, baseRepeatY;
-        if (rotIndex % 2 === 0) {
-            baseRepeatX = tileCountX;
-            baseRepeatY = tileCountY;
-        } else {
-            baseRepeatX = tileCountY;
-            baseRepeatY = tileCountX;
-        }
+        // Compute repeat so tiles are square in world space
+        // Note: We handle tiling in the shader to ensure 1:1 ratio
+        const texScale = new THREE.Vector2(tileCountX, tileCountY);
+        const texOffset = new THREE.Vector2(Math.random() * 20, Math.random() * 20);
+
+        // Custom alpha mask that fades the edges smoothly to 0
+        const canvas = document.createElement('canvas');
+        canvas.width = 128;
+        canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+        
+        // Create a rectangular box gradient to fade all four edges
+        const grad = ctx.createRadialGradient(64, 128, 0, 64, 128, 140);
+        grad.addColorStop(0, 'white');
+        grad.addColorStop(0.6, 'white');
+        grad.addColorStop(1, 'transparent');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 128, 256);
+        
+        const alphaMap = new THREE.CanvasTexture(canvas);
 
         const visualMat = new THREE.ShaderMaterial({
             uniforms: {
                 tDiffuse: { value: cracksTex },
-                uRepeat: { value: new THREE.Vector2(baseRepeatX, baseRepeatY) },
-                uOffset: { value: new THREE.Vector2(Math.random() * 20, Math.random() * 20) },
                 uColor: { value: new THREE.Color(stats.color) },
                 uProgress: { value: 0.0 },
                 uOpacity: { value: 1.0 },
                 uHeat: { value: 1.0 },
-                // Origin of reveal at the player's end (bottom of plane)
-                uPlayerUV: { value: new THREE.Vector2(0.5, backOffset / hitboxLength) },
+                uPlayerUV: { value: new THREE.Vector2(0.5, backOffset / hitboxLength) }, // Start near player
                 uTime: { value: 0.0 },
-                uWaveStrength: { value: 1.0 }
+                uWaveStrength: { value: 1.0 },
+                uTexScale: { value: texScale },
+                uTexOffset: { value: texOffset }
             },
             vertexShader: `
                 varying vec2 vUv;
@@ -157,8 +169,6 @@ export class MeleePummel extends Weapon {
             `,
             fragmentShader: `
                 uniform sampler2D tDiffuse;
-                uniform vec2 uRepeat;
-                uniform vec2 uOffset;
                 uniform vec3 uColor;
                 uniform float uProgress;
                 uniform float uOpacity;
@@ -166,62 +176,63 @@ export class MeleePummel extends Weapon {
                 uniform vec2 uPlayerUV;
                 uniform float uTime;
                 uniform float uWaveStrength;
+                uniform vec2 uTexScale;
+                uniform vec2 uTexOffset;
                 varying vec2 vUv;
                 void main() {
-                    // Correct tiling: sample with repeat and offset
-                    vec4 tex = texture2D(tDiffuse, vUv * uRepeat + uOffset);
+                    // Tiled texture sample
+                    vec4 tex = texture2D(tDiffuse, vUv * uTexScale + uTexOffset);
 
-                    // Radial reveal from the player impact point
+                    // Radial reveal from the player impact point (near V=0)
                     vec2 centered = vUv - uPlayerUV;
                     centered.x *= 0.5; 
                     float dist = length(centered);
 
-                    // Reveal grows outward over time
+                    // Reveal grows outward
                     float reveal = smoothstep(uProgress - 0.25, uProgress, dist);
                     float visibleMask = 1.0 - reveal;
 
-                    // Leading edge glow
+                    // Edge of reveal
                     float edgeWidth = 0.04;
                     float edge = smoothstep(uProgress - edgeWidth, uProgress, dist) *
                                  (1.0 - smoothstep(uProgress, uProgress + edgeWidth, dist));
 
                     // Soft rectangle mask
-                    float margin = 0.14;
-                    float softX = smoothstep(0.0, margin, vUv.x) *
-                                  (1.0 - smoothstep(1.0 - margin, 1.0, vUv.x));
-                    float softY = smoothstep(0.0, margin, vUv.y) *
-                                  (1.0 - smoothstep(1.0 - margin, 1.0, vUv.y));
+                    float margin = 0.1;
+                    float softX = smoothstep(0.0, margin, vUv.x) * (1.0 - smoothstep(1.0 - margin, 1.0, vUv.x));
+                    float softY = smoothstep(0.0, margin, vUv.y) * (1.0 - smoothstep(1.0 - margin, 1.0, vUv.y));
                     float softRect = softX * softY;
 
-                    // Crack intensity from texture
+                    // Crack intensity
                     float crackIntensity = (tex.r + tex.g + tex.b) / 3.0;
 
-                    // Direction of travel: vUv.y increasing is AWAY from player
                     float along = vUv.y;
-                    vec3 baseTint = mix(uColor * 0.8, uColor * 1.5, along);
+                    vec3 baseTint = mix(uColor * 0.8, uColor * 1.2, along);
                     
-                    // Hot version of the theme color instead of blue-white to preserve hue
-                    vec3 hotColor = mix(uColor, vec3(1.0), 0.7);
+                    // Reduced hot brightness to allow color to show
+                    vec3 hotColor = vec3(1.2, 1.4, 2.0);
 
-                    // Final base color with heat intensity
-                    vec3 color = mix(baseTint, hotColor, edge * uHeat);
+                    // Mix base color with hot edge
+                    vec3 color = mix(baseTint, hotColor, edge * uHeat * 0.5);
 
-                    // Time-driven shockwave travels from player (y=near-0) to end (y=1)
+                    // Shockwave: Travels 0->1 (Near->Far)
                     float wave = 0.0;
                     if (uTime > 0.0) {
-                        float wavePos = fract(uTime * 0.8);
+                        float wavePos = fract(uTime * 1.5); // Speed up slightly
                         float bandWidth = 0.15;
                         float band = smoothstep(wavePos - bandWidth, wavePos, along) *
                                      (1.0 - smoothstep(wavePos, wavePos + bandWidth, along));
                         wave = band * uWaveStrength * visibleMask;
                     }
 
-                    vec3 waveTint = mix(uColor * 1.8, hotColor, 0.5);
+                    vec3 waveTint = mix(uColor * 2.0, hotColor, 0.3);
                     color += waveTint * wave;
-                    crackIntensity += wave * 0.4;
+                    crackIntensity += wave * 0.3;
 
-                    // Adjusted final multiplier to prevent total blow-out to pure white
+                    // Final alpha
                     float alpha = crackIntensity * visibleMask * uOpacity * softRect;
+
+                    // Reduced overall multiplier (1.5 instead of 3.0) to prevent blowout
                     gl_FragColor = vec4(color * uHeat * 1.5, alpha);
                 }
             `,
