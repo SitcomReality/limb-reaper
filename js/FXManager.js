@@ -88,11 +88,11 @@ export class FXManager {
             const col = i % 4;
             const row = Math.floor(i / 4);
             sprite.draw(ctx, col * spriteSize, row * spriteSize);
-            sprite.uvOffset = new THREE.Vector2(col * 0.25, row * 0.25);
+            // With flipY=true (default), V=0 is bottom. Row 0 (top) is at V=0.75.
+            sprite.uvOffset = new THREE.Vector2(col * 0.25, (3 - row) * 0.25);
         });
         
         const texture = new THREE.CanvasTexture(canvas);
-        texture.flipY = false;
         texture.needsUpdate = true;
         
         const material = new THREE.ShaderMaterial({
@@ -103,11 +103,7 @@ export class FXManager {
                 attribute vec2 uvOffset;
                 attribute vec4 customColor;
                 attribute float opacity;
-                // instanceMatrix is provided automatically for InstancedMesh with ShaderMaterial 
-                // but we declare it to be safe in all Three.js configurations.
-                #ifndef INSTANCE_MATRIX
                 attribute mat4 instanceMatrix;
-                #endif
 
                 varying vec2 vUv;
                 varying vec4 vColor;
@@ -118,16 +114,16 @@ export class FXManager {
                     vColor = customColor;
                     vOpacity = opacity;
                     
-                    // Standard instance transform to view space origin
+                    // Transformation to View Space center
                     vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
                     
-                    // Extract scale from the instance matrix to apply to the plane geometry
+                    // Extract local scale from the instance matrix columns
                     vec3 scale;
-                    scale.x = length(vec3(instanceMatrix[0].x, instanceMatrix[0].y, instanceMatrix[0].z));
-                    scale.y = length(vec3(instanceMatrix[1].x, instanceMatrix[1].y, instanceMatrix[1].z));
-                    scale.z = length(vec3(instanceMatrix[2].x, instanceMatrix[2].y, instanceMatrix[2].z));
+                    scale.x = length(vec3(instanceMatrix[0].xyz));
+                    scale.y = length(vec3(instanceMatrix[1].xyz));
+                    scale.z = length(vec3(instanceMatrix[2].xyz));
                     
-                    // Billboard expansion: add position in view space
+                    // Apply billboard expansion in view space
                     mvPosition.xyz += position * scale;
                     gl_Position = projectionMatrix * mvPosition;
                 }
