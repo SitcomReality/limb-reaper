@@ -204,18 +204,18 @@ export class MeleePummel extends Weapon {
                     float softY = smoothstep(0.0, margin, vUv.y) * (1.0 - smoothstep(1.0 - margin, 1.0, vUv.y));
                     float softRect = softX * softY;
 
-                    // Crack intensity from texture luminance
-                    float crackIntensity = (tex.r + tex.g + tex.b) / 3.0;
+                    // Use the cracks texture as a mask (grayscale → mask), color comes from uColor
+                    float crackMask = tex.r;
 
                     // Invert 'along' so the shockwave travels from the far end toward the player
                     float along = 1.0 - vUv.y;
 
-                    // Base tint modulated by crack pattern so dark gaps stay dark
+                    // Base tint fully driven by the weapon color, modulated only by the crack mask
                     vec3 baseTint = mix(uColor * 0.8, uColor * 1.2, 1.0 - along);
-                    baseTint *= (0.3 + 0.7 * crackIntensity);
+                    baseTint *= (0.3 + 0.7 * crackMask);
 
-                    // Reduced hot brightness to allow color to show
-                    vec3 hotColor = vec3(1.2, 1.4, 2.0);
+                    // Keep a subtle hot highlight but let the tint dominate
+                    vec3 hotColor = uColor * 1.5;
 
                     // Mix base color with hot edge
                     vec3 color = mix(baseTint, hotColor, edge * uHeat * 0.5);
@@ -230,12 +230,12 @@ export class MeleePummel extends Weapon {
                         wave = band * uWaveStrength * visibleMask;
                     }
 
+                    // Wave adds a brighter tint of the same base color
                     vec3 waveTint = mix(uColor * 2.0, hotColor, 0.3);
                     color += waveTint * wave;
-                    crackIntensity += wave * 0.3;
 
-                    // Final alpha driven by crack pattern + masks
-                    float alpha = crackIntensity * visibleMask * uOpacity * softRect;
+                    // Final alpha driven purely by the crack mask + spatial masks
+                    float alpha = crackMask * visibleMask * uOpacity * softRect;
 
                     // Reduced overall multiplier (1.5 instead of 3.0) to prevent blowout
                     gl_FragColor = vec4(color * uHeat * 1.5, alpha);
