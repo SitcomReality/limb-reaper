@@ -21,6 +21,12 @@ export class FXManager {
         this.activeBillboards = [];
         this.activeDecals = [];
         this.activeParticles = [];
+
+        // Reusable objects to minimize GC
+        this._matrix = new THREE.Matrix4();
+        this._quaternion = new THREE.Quaternion();
+        this._position = new THREE.Vector3();
+        this._scale = new THREE.Vector3();
     }
 
     createBillboardPool(maxCount) {
@@ -270,10 +276,10 @@ export class FXManager {
 
     updateBillboardInstance(fx) {
         const pool = this.billboards;
-        const matrix = new THREE.Matrix4();
-        const position = new THREE.Vector3().copy(fx.position);
-        const quaternion = new THREE.Quaternion();
-        const scale = new THREE.Vector3(fx.scale, fx.scale, fx.scale);
+        const matrix = this._matrix;
+        const position = this._position.copy(fx.position);
+        const quaternion = this._quaternion.set(0, 0, 0, 1);
+        const scale = this._scale.set(fx.scale, fx.scale, fx.scale);
         
         matrix.compose(position, quaternion, scale);
         pool.mesh.setMatrixAt(fx.index, matrix);
@@ -291,9 +297,9 @@ export class FXManager {
 
     updateParticleInstance(fx) {
         const pool = this.particles;
-        const matrix = new THREE.Matrix4();
-        const quaternion = new THREE.Quaternion().setFromEuler(fx.rotation);
-        const scale = new THREE.Vector3(fx.scale, fx.scale, fx.scale);
+        const matrix = this._matrix;
+        const quaternion = this._quaternion.setFromEuler(fx.rotation);
+        const scale = this._scale.set(fx.scale, fx.scale, fx.scale);
         
         matrix.compose(fx.position, quaternion, scale);
         pool.mesh.setMatrixAt(fx.index, matrix);
@@ -325,6 +331,11 @@ export class FXManager {
             
             if (fx.life <= 0) {
                 this.billboards.free.push(fx.index);
+                // Kill visibility for pooled instance
+                const opacityAttr = pool.mesh.geometry.attributes.opacity;
+                opacityAttr.setX(fx.index, 0);
+                opacityAttr.needsUpdate = true;
+                
                 this.activeBillboards.splice(i, 1);
             } else {
                 this.updateBillboardInstance(fx);
@@ -352,6 +363,11 @@ export class FXManager {
             
             if (fx.life <= 0) {
                 this.particles.free.push(fx.index);
+                // Kill visibility for pooled instance
+                const opacityAttr = pool.mesh.geometry.attributes.opacity;
+                opacityAttr.setX(fx.index, 0);
+                opacityAttr.needsUpdate = true;
+
                 this.activeParticles.splice(i, 1);
             } else {
                 this.updateParticleInstance(fx);

@@ -57,7 +57,11 @@ export class Weapon {
             critDamage: (p.critDamage || 2.0),
             cooldown: (s.cooldown || 1.0) / (p.attackSpeed || 1.0),
             range: (s.range || 5) * (p.range || 1.0),
+            speed: (s.speed || 10),
+            count: (s.count || 1),
+            radius: (s.radius || 1.0) * (p.aoeRadius || 1.0),
             aoeRadius: (s.aoeRadius || 1.0) * (p.aoeRadius || 1.0),
+            aoeDamage: (s.aoeDamage || (s.damage || 0)) * (p.aoeDamage || 1.0),
             duration: (s.duration || 1.0),
             dotDamage: (s.dotDamage || 0) * (p.dotDamage || 1.0),
             dotDuration: (s.dotDuration || 0) * (p.dotDuration || 1.0),
@@ -101,7 +105,6 @@ export class Weapon {
         } else {
             // Projectile / Base: standard stats
             mapped.piercing = (s.pierce || false) || (p.piercing > 0);
-            mapped.count = (s.count || 1);
         }
 
         return mapped;
