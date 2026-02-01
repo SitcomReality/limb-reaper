@@ -45,9 +45,8 @@ export class IceShard extends Weapon {
             const velocity = dir.multiplyScalar(stats.speed);
 
             // Use FXManager for visual if available
-            let fxRef = null;
             if (window.gameManagerRef && window.gameManagerRef.fxManager) {
-                fxRef = window.gameManagerRef.fxManager.spawnBillboard({
+                window.gameManagerRef.fxManager.spawnBillboard({
                     sprite: 'ice',
                     position: this.owner.root.position.clone().add(new THREE.Vector3(0, 1, 0)),
                     velocity: velocity,

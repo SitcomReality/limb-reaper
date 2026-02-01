@@ -71,73 +71,26 @@ export class ParticleManager {
     }
 
     spawnAoE(position, radius, color) {
-        // Create an explosive "splat" effect matching the graffiti aesthetic
+        // Create an explosive "shockwave" effect
         const geo = new THREE.CircleGeometry(1, 32);
         geo.rotateX(-Math.PI / 2);
         
         const canvas = document.createElement('canvas');
-        canvas.width = 256; canvas.height = 256; 
+        canvas.width = 128; canvas.height = 128;
         const ctx = canvas.getContext('2d');
         const colorObj = new THREE.Color(color);
         const r = Math.floor(colorObj.r * 255);
         const g = Math.floor(colorObj.g * 255);
         const b = Math.floor(colorObj.b * 255);
         
-        ctx.clearRect(0, 0, 256, 256);
-        
-        // 1. Draw jagged irregular "splat" background
-        ctx.beginPath();
-        const centerX = 128;
-        const centerY = 128;
-        const baseRadius = 100;
-        const points = 12;
-        
-        for (let i = 0; i < points; i++) {
-            const angle = (i / points) * Math.PI * 2;
-            const dist = baseRadius * (0.5 + Math.random() * 0.5);
-            const x = centerX + Math.cos(angle) * dist;
-            const y = centerY + Math.sin(angle) * dist;
-            if (i === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-        }
-        ctx.closePath();
-        
-        // Gradient for the splatter
-        const splatGrad = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, 128);
-        splatGrad.addColorStop(0, `rgba(255, 255, 255, 1.0)`);
-        splatGrad.addColorStop(0.3, `rgba(${r}, ${g}, ${b}, 0.9)`);
-        splatGrad.addColorStop(0.8, `rgba(${r}, ${g}, ${b}, 0.6)`);
-        splatGrad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
-        
-        ctx.fillStyle = splatGrad;
-        ctx.fill();
-
-        // 2. Add graffiti-style "drip" spikes
-        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.7)`;
-        for (let i = 0; i < 6; i++) {
-            const angle = Math.random() * Math.PI * 2;
-            const length = 110 + Math.random() * 40;
-            const width = 12 + Math.random() * 18;
-            
-            ctx.save();
-            ctx.translate(centerX, centerY);
-            ctx.rotate(angle);
-            ctx.beginPath();
-            // Tapered spike
-            ctx.moveTo(0, -width / 2);
-            ctx.lineTo(length, 0);
-            ctx.lineTo(0, width / 2);
-            ctx.fill();
-            ctx.restore();
-        }
-
-        // 3. Inner high-contrast ring for impact definition
-        ctx.strokeStyle = `rgba(255, 255, 255, 0.8)`;
-        ctx.lineWidth = 6;
-        ctx.setLineDash([15, 10]); // Dashed graffiti line
-        ctx.beginPath();
-        ctx.arc(centerX, centerY, baseRadius * 0.45, 0, Math.PI * 2);
-        ctx.stroke();
+        // Hot core gradient
+        const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+        grad.addColorStop(0, 'rgba(255,255,255,0.9)');
+        grad.addColorStop(0.2, `rgba(${r},${g},${b},0.8)`);
+        grad.addColorStop(0.6, `rgba(${r},${g},${b},0.4)`);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0,0,128,128);
         
         const texture = new THREE.CanvasTexture(canvas);
         const mat = new THREE.MeshBasicMaterial({
@@ -145,17 +98,17 @@ export class ParticleManager {
             depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
         });
         const mesh = new THREE.Mesh(geo, mat);
-        mesh.position.copy(position).add(new THREE.Vector3(0, 0.08, 0)); // Slightly higher than decals
+        mesh.position.copy(position).add(new THREE.Vector3(0, 0.05, 0));
         mesh.scale.setScalar(0.1);
         this.scene.add(mesh);
         
         this.particles.push({
-            mesh: mesh, type: 'aoe', maxRadius: radius * 1.6, // Visual needs to slightly exceed hit radius
-            life: 0.4, maxLife: 0.4
+            mesh: mesh, type: 'aoe', maxRadius: radius * 1.2,
+            life: 0.25, maxLife: 0.25
         });
 
-        // Increase generic debris for more weight
-        this.spawnGeneric(position, 15, color, 0.1, 0.8, true);
+        // Add some flying debris
+        this.spawnGeneric(position, 8, color, 0.1, 0.6, true);
     }
 
     spawnGeneric(position, count, color, size, lifeTime, emissive = false) {
@@ -240,17 +193,12 @@ export class ParticleManager {
 
             // From here, p.mesh and its material are expected to exist, but guard before use
             if (p.type === 'aoe') {
-                // Expanding "splat" for AoE
+                // Expanding sphere for AoE
                 const progress = 1.0 - (p.life / p.maxLife);
-                // Fast expansion at start, then slow down
-                const easedProgress = 1.0 - Math.pow(1.0 - progress, 3);
-                const scale = Math.max(0.01, (p.maxRadius || 0) * easedProgress);
-                
+                const scale = Math.max(0.1, (p.maxRadius || 0) * progress);
                 if (p.mesh.scale) p.mesh.scale.setScalar(scale);
                 if (p.mesh.material) {
-                    // Start opaque and fade out towards the end
-                    const fade = progress < 0.2 ? (progress / 0.2) : (1.0 - (progress - 0.2) / 0.8);
-                    p.mesh.material.opacity = Math.max(0, fade * 1.1); // Buffed intensity
+                    p.mesh.material.opacity = (typeof p.mesh.material.opacity === 'number') ? (0.4 * (1.0 - progress)) : p.mesh.material.opacity;
                 }
             } else {
                 // Standard particle physics
