@@ -56,7 +56,7 @@ export class IceShard extends Weapon {
                 });
             }
 
-            // Hitbox remains in AttackManager
+            // Hitbox remains in AttackManager. Attach fxRef so visuals are tied to the attack lifecycle.
             attackManager.addAttack({
                 mesh: null,
                 position: this.owner.root.position.clone().add(new THREE.Vector3(0, 1, 0)),
@@ -71,7 +71,8 @@ export class IceShard extends Weapon {
                 piercing: stats.piercing,
                 radius: 0.3,
                 hitColor: '#FFF9E6',
-                hitSound: 'shoot_ice'
+                hitSound: 'shoot_ice',
+                fxRef: fxRef
             });
         }
     }

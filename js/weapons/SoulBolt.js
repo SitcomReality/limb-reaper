@@ -63,7 +63,7 @@ export class SoulBolt extends Weapon {
                 });
             }
 
-            // Hitbox with synchronized homing
+            // Hitbox with synchronized homing. Attach fxRef so visuals are destroyed with the attack.
             attackManager.addAttack({
                 mesh: null,
                 position: this.owner.root.position.clone().add(new THREE.Vector3(0, 1, 0)),
@@ -78,6 +78,7 @@ export class SoulBolt extends Weapon {
                 piercing: stats.piercing,
                 radius: 0.4,
                 hitColor: '#CC99FF',
+                fxRef: fxRef,
                 onUpdate: stats.homing ? (att, dt) => {
                     if (target && target.state === 'ACTIVE') {
                         const toTarget = new THREE.Vector3().subVectors(target.root.position, att.position).normalize();

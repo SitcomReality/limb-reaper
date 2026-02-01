@@ -65,7 +65,7 @@ export class Fireball extends Weapon {
                 });
             }
 
-            // Hitbox remains in AttackManager (invisible)
+            // Hitbox remains in AttackManager (invisible). Attach fxRef so visuals are tied to the attack lifecycle.
             attackManager.addAttack({
                 mesh: null, // No visual mesh, handled by FXManager
                 position: this.owner.root.position.clone().add(new THREE.Vector3(0, 1, 0)),
@@ -80,7 +80,8 @@ export class Fireball extends Weapon {
                 piercing: stats.piercing,
                 radius: 0.5,
                 hitColor: '#ffaa00',
-                hitSound: 'explode'
+                hitSound: 'explode',
+                fxRef: fxRef
             });
         }
     }

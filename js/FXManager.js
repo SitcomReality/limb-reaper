@@ -252,6 +252,44 @@ export class FXManager {
         return fx;
     }
 
+    /**
+     * Release a billboard instance by index immediately (used when an associated attack is destroyed).
+     * Safely guards attribute updates and removes any active reference.
+     */
+    releaseBillboard(index) {
+        const pool = this.billboards;
+        if (!pool || !pool.mesh) return;
+
+        // Guard index bounds
+        if (index < 0 || index >= pool.maxCount) return;
+
+        // Mark as free if not already
+        if (!pool.free.includes(index)) pool.free.push(index);
+
+        // Zero out opacity and mark attributes for update so it disappears instantly
+        const opacityAttr = pool.mesh.geometry.attributes.opacity;
+        if (opacityAttr) {
+            opacityAttr.setX(index, 0);
+            opacityAttr.needsUpdate = true;
+        }
+
+        // Clear matrix to avoid stray visible transforms
+        try {
+            const m = new THREE.Matrix4();
+            pool.mesh.setMatrixAt(index, m);
+            pool.mesh.instanceMatrix.needsUpdate = true;
+        } catch (e) {
+            // ignore if setMatrixAt isn't applicable
+        }
+
+        // Also remove from activeBillboards list if present
+        for (let i = this.activeBillboards.length - 1; i >= 0; i--) {
+            if (this.activeBillboards[i].index === index) {
+                this.activeBillboards.splice(i, 1);
+            }
+        }
+    }
+
     spawnParticle(config) {
         const pool = this.particles;
         
