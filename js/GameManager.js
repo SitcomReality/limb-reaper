@@ -193,6 +193,9 @@ export class GameManager {
         if (this.attackManager) {
             this.attackManager.setCamera(camera);
         }
+        if (this.fxManager) {
+            this.fxManager.camera = camera;
+        }
     }
     
     update(delta, player, time) {

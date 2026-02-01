@@ -31,8 +31,6 @@ export class FXManager {
 
     createBillboardPool(maxCount) {
         const geometry = new THREE.PlaneGeometry(1, 1);
-        
-        // Create texture atlas
         const canvas = document.createElement('canvas');
         canvas.width = 512;
         canvas.height = 512;
@@ -94,17 +92,23 @@ export class FXManager {
         });
         
         const texture = new THREE.CanvasTexture(canvas);
+        texture.flipY = false;
         texture.needsUpdate = true;
         
         const material = new THREE.ShaderMaterial({
             uniforms: {
-                map: { value: texture },
-                cameraBillboard: { value: 1 }
+                map: { value: texture }
             },
             vertexShader: `
                 attribute vec2 uvOffset;
                 attribute vec4 customColor;
                 attribute float opacity;
+                // instanceMatrix is provided automatically for InstancedMesh with ShaderMaterial 
+                // but we declare it to be safe in all Three.js configurations.
+                #ifndef INSTANCE_MATRIX
+                attribute mat4 instanceMatrix;
+                #endif
+
                 varying vec2 vUv;
                 varying vec4 vColor;
                 varying float vOpacity;
@@ -114,12 +118,16 @@ export class FXManager {
                     vColor = customColor;
                     vOpacity = opacity;
                     
+                    // Standard instance transform to view space origin
                     vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+                    
+                    // Extract scale from the instance matrix to apply to the plane geometry
                     vec3 scale;
                     scale.x = length(vec3(instanceMatrix[0].x, instanceMatrix[0].y, instanceMatrix[0].z));
                     scale.y = length(vec3(instanceMatrix[1].x, instanceMatrix[1].y, instanceMatrix[1].z));
                     scale.z = length(vec3(instanceMatrix[2].x, instanceMatrix[2].y, instanceMatrix[2].z));
                     
+                    // Billboard expansion: add position in view space
                     mvPosition.xyz += position * scale;
                     gl_Position = projectionMatrix * mvPosition;
                 }
@@ -132,6 +140,7 @@ export class FXManager {
                 
                 void main() {
                     vec4 texColor = texture2D(map, vUv);
+                    if (texColor.a < 0.01) discard;
                     gl_FragColor = texColor * vColor * vOpacity;
                 }
             `,
@@ -380,21 +389,18 @@ export class FXManager {
             }
         }
         
-        // Mark attributes as needing update
-        if (this.activeBillboards.length > 0) {
-            const pool = this.billboards;
-            pool.mesh.instanceMatrix.needsUpdate = true;
-            if (pool.mesh.geometry.attributes.uvOffset) pool.mesh.geometry.attributes.uvOffset.needsUpdate = true;
-            if (pool.mesh.geometry.attributes.customColor) pool.mesh.geometry.attributes.customColor.needsUpdate = true;
-            if (pool.mesh.geometry.attributes.opacity) pool.mesh.geometry.attributes.opacity.needsUpdate = true;
-        }
+        // Always flag attributes for update to ensure death/spawn states are committed correctly.
+        // Three.js will skip the heavy lifting if the data hasn't actually changed.
+        const bbPool = this.billboards;
+        bbPool.mesh.instanceMatrix.needsUpdate = true;
+        if (bbPool.mesh.geometry.attributes.uvOffset) bbPool.mesh.geometry.attributes.uvOffset.needsUpdate = true;
+        if (bbPool.mesh.geometry.attributes.customColor) bbPool.mesh.geometry.attributes.customColor.needsUpdate = true;
+        if (bbPool.mesh.geometry.attributes.opacity) bbPool.mesh.geometry.attributes.opacity.needsUpdate = true;
         
-        if (this.activeParticles.length > 0) {
-            const pool = this.particles;
-            pool.mesh.instanceMatrix.needsUpdate = true;
-            if (pool.mesh.geometry.attributes.color) pool.mesh.geometry.attributes.color.needsUpdate = true;
-            if (pool.mesh.geometry.attributes.opacity) pool.mesh.geometry.attributes.opacity.needsUpdate = true;
-        }
+        const pPool = this.particles;
+        pPool.mesh.instanceMatrix.needsUpdate = true;
+        if (pPool.mesh.geometry.attributes.color) pPool.mesh.geometry.attributes.color.needsUpdate = true;
+        if (pPool.mesh.geometry.attributes.opacity) pPool.mesh.geometry.attributes.opacity.needsUpdate = true;
     }
 
     clear() {
