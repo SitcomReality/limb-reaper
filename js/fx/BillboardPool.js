@@ -11,6 +11,7 @@ export class BillboardPool {
         this.maxCount = maxCount;
         this.active = [];
         this.free = [];
+        this._uid = 0;
         
         const { texture, spriteMap } = generateAtlas();
         this.spriteMap = spriteMap;
@@ -81,6 +82,7 @@ export class BillboardPool {
 
         const sprite = this.spriteMap.get(config.sprite) || Array.from(this.spriteMap.values())[0];
         const fx = {
+            uid: ++this._uid,
             index,
             position: config.position.clone(),
             velocity: config.velocity ? config.velocity.clone() : new THREE.Vector3(),
@@ -97,8 +99,17 @@ export class BillboardPool {
         return fx;
     }
 
-    release(index, skipActiveSearch = false) {
-        if (index < 0 || index >= this.maxCount) return;
+    release(fx, skipActiveSearch = false) {
+        if (!fx || fx.index === undefined) return;
+        const index = fx.index;
+
+        // Verify this index is still assigned to this specific fx object
+        // and hasn't been recycled for a new billboard in the meantime.
+        if (!skipActiveSearch) {
+            const activeIdx = this.active.findIndex(a => a.uid === fx.uid);
+            if (activeIdx === -1) return; // Already released or recycled
+            this.active.splice(activeIdx, 1);
+        }
         
         const opacityAttr = this.mesh.geometry.attributes.opacity;
         opacityAttr.setX(index, 0);
@@ -107,17 +118,7 @@ export class BillboardPool {
         this.mesh.setMatrixAt(index, new THREE.Matrix4());
         this.mesh.instanceMatrix.needsUpdate = true;
 
-        if (!this.free.includes(index)) this.free.push(index);
-
-        // Optimization: skip search if we're already iterating the active array and slicing manually
-        if (!skipActiveSearch) {
-            for (let i = this.active.length - 1; i >= 0; i--) {
-                if (this.active[i].index === index) {
-                    this.active.splice(i, 1);
-                    break;
-                }
-            }
-        }
+        this.free.push(index);
     }
 
     updateInstance(fx) {
@@ -135,6 +136,8 @@ export class BillboardPool {
     }
 
     update(delta) {
+        if (this.active.length === 0) return;
+        
         for (let i = this.active.length - 1; i >= 0; i--) {
             const fx = this.active[i];
             fx.life -= delta;
@@ -143,7 +146,7 @@ export class BillboardPool {
             else fx.position.add(fx.velocity.clone().multiplyScalar(delta));
             
             if (fx.life <= 0) {
-                this.release(fx.index, true); 
+                this.release(fx, true); 
                 this.active.splice(i, 1);
             } else {
                 this.updateInstance(fx);

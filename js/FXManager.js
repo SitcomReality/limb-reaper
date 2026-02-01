@@ -20,8 +20,8 @@ export class FXManager {
         return this.billboards.spawn(config);
     }
 
-    releaseBillboard(index) {
-        this.billboards.release(index);
+    releaseBillboard(fx) {
+        this.billboards.release(fx);
     }
 
     spawnParticle(config) {

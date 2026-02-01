@@ -152,8 +152,8 @@ export class AttackManager {
                 // If there is an associated FX billboard, release it from FXManager so visuals disappear
                 try {
                     const fxRef = attack.fxRef;
-                    if (fxRef && fxRef.index !== undefined && window.gameManagerRef && window.gameManagerRef.fxManager) {
-                        window.gameManagerRef.fxManager.releaseBillboard(fxRef.index);
+                    if (fxRef && window.gameManagerRef && window.gameManagerRef.fxManager) {
+                        window.gameManagerRef.fxManager.releaseBillboard(fxRef);
                     }
                 } catch (e) {
                     // defensive: ignore any errors releasing FX

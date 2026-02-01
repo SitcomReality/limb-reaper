@@ -77,6 +77,7 @@ export class ParticlePool {
     }
 
     update(delta) {
+        if (this.active.length === 0) return;
         for (let i = this.active.length - 1; i >= 0; i--) {
             const fx = this.active[i];
             fx.life -= delta;
