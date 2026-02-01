@@ -3,9 +3,6 @@ import * as THREE from 'three';
 /**
  * FXManager - High-performance instanced rendering for projectiles and particles
  * Uses a single draw call per FX type instead of one per effect.
- *
- * NOTE: Added debug hooks and safer attribute updates so we can trace why billboards/particles
- * might not be visible. Call .debug.enable() in the console to show the overlay.
  */
 export class FXManager {
     constructor(scene, camera) {
@@ -30,52 +27,6 @@ export class FXManager {
         this._quaternion = new THREE.Quaternion();
         this._position = new THREE.Vector3();
         this._scale = new THREE.Vector3();
-
-        // Basic debugging utilities
-        this.debug = {
-            enabled: false,
-            overlay: null,
-            enable: () => { this.debug.enabled = true; this._ensureDebugOverlay(); },
-            disable: () => { this.debug.enabled = false; this._removeDebugOverlay(); }
-        };
-
-        // Log creation to help trace initialization issues
-        console.log('[FXManager] initialized', {
-            billboards: this.billboards.maxCount,
-            decals: this.decals.maxCount,
-            particles: this.particles.maxCount
-        });
-    }
-
-    _ensureDebugOverlay() {
-        if (!this.debug.overlay) {
-            const o = document.createElement('div');
-            o.style.cssText = 'position:fixed; right:10px; top:10px; z-index:10000; background:rgba(0,0,0,0.6); color:#fff; padding:8px 10px; font-family:monospace; font-size:12px; border-radius:6px;';
-            document.body.appendChild(o);
-            this.debug.overlay = o;
-        }
-    }
-
-    _removeDebugOverlay() {
-        if (this.debug.overlay && this.debug.overlay.parentNode) {
-            this.debug.overlay.parentNode.removeChild(this.debug.overlay);
-            this.debug.overlay = null;
-        }
-    }
-
-    _updateDebugOverlay() {
-        if (!this.debug.enabled || !this.debug.overlay) return;
-        const usedBB = this.activeBillboards.length;
-        const freeBB = this.billboards.maxCount - (this.billboards.mesh.count || 0) + this.billboards.free.length;
-        const usedP = this.activeParticles.length;
-        const freeP = this.particles.maxCount - (this.particles.mesh.count || 0) + this.particles.free.length;
-
-        this.debug.overlay.innerHTML = `
-            <div><strong>FXManager</strong></div>
-            <div>Billboards: active=${usedBB} poolCount=${this.billboards.mesh.count}/${this.billboards.maxCount} free=${this.billboards.free.length}</div>
-            <div>Particles: active=${usedP} poolCount=${this.particles.mesh.count}/${this.particles.maxCount} free=${this.particles.free.length}</div>
-            <div>Decals: poolCount=${this.decals.mesh.count}/${this.decals.maxCount} free=${this.decals.free.length}</div>
-        `;
     }
 
     createBillboardPool(maxCount) {
@@ -137,8 +88,7 @@ export class FXManager {
             const col = i % 4;
             const row = Math.floor(i / 4);
             sprite.draw(ctx, col * spriteSize, row * spriteSize);
-            // compute UV offset consistent with CanvasTexture orientation
-            // canvas origin is top-left; three expects v=0 bottom, so invert row
+            // With flipY=true (default), V=0 is bottom. Row 0 (top) is at V=0.75.
             sprite.uvOffset = new THREE.Vector2(col * 0.25, (3 - row) * 0.25);
         });
         
@@ -150,7 +100,11 @@ export class FXManager {
                 map: { value: texture }
             },
             vertexShader: `
+                #include <common>
+                
+                // Manual instancing attributes as some environments fail to resolve standard chunks in ShaderMaterial
                 attribute mat4 instanceMatrix;
+
                 attribute vec2 uvOffset;
                 attribute vec4 customColor;
                 attribute float opacity;
@@ -187,7 +141,7 @@ export class FXManager {
                 
                 void main() {
                     vec4 texColor = texture2D(map, vUv);
-                    if (texColor.a < 0.02) discard;
+                    if (texColor.a < 0.05) discard;
                     gl_FragColor = texColor * vColor * vOpacity;
                 }
             `,
@@ -199,19 +153,10 @@ export class FXManager {
         const mesh = new THREE.InstancedMesh(geometry, material, maxCount);
         mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         
-        // Custom attributes: ensure they exist and initialized to sensible defaults
+        // Custom attributes
         const uvOffsets = new Float32Array(maxCount * 2);
         const colors = new Float32Array(maxCount * 4);
         const opacities = new Float32Array(maxCount);
-        for (let i = 0; i < maxCount; i++) {
-            uvOffsets[i * 2 + 0] = 0;
-            uvOffsets[i * 2 + 1] = 0;
-            colors[i * 4 + 0] = 1;
-            colors[i * 4 + 1] = 1;
-            colors[i * 4 + 2] = 1;
-            colors[i * 4 + 3] = 1;
-            opacities[i] = 0;
-        }
         
         mesh.geometry.setAttribute('uvOffset', new THREE.InstancedBufferAttribute(uvOffsets, 2));
         mesh.geometry.setAttribute('customColor', new THREE.InstancedBufferAttribute(colors, 4));
@@ -239,10 +184,6 @@ export class FXManager {
         
         const colors = new Float32Array(maxCount * 4);
         const opacities = new Float32Array(maxCount);
-        for (let i = 0; i < maxCount; i++) {
-            colors[i*4+0]=1; colors[i*4+1]=1; colors[i*4+2]=1; colors[i*4+3]=1;
-            opacities[i]=0;
-        }
         
         mesh.geometry.setAttribute('customColor', new THREE.InstancedBufferAttribute(colors, 4));
         mesh.geometry.setAttribute('opacity', new THREE.InstancedBufferAttribute(opacities, 1));
@@ -268,11 +209,6 @@ export class FXManager {
         const colors = new Float32Array(maxCount * 3);
         const emissives = new Float32Array(maxCount * 3);
         const opacities = new Float32Array(maxCount);
-        for (let i = 0; i < maxCount; i++) {
-            colors[i*3+0]=1; colors[i*3+1]=1; colors[i*3+2]=1;
-            emissives[i*3+0]=0; emissives[i*3+1]=0; emissives[i*3+2]=0;
-            opacities[i]=0;
-        }
         
         mesh.geometry.setAttribute('color', new THREE.InstancedBufferAttribute(colors, 3));
         mesh.geometry.setAttribute('emissive', new THREE.InstancedBufferAttribute(emissives, 3));
@@ -293,7 +229,6 @@ export class FXManager {
         } else if (pool.mesh.count < pool.maxCount) {
             index = pool.mesh.count++;
         } else {
-            console.warn('[FXManager] Billboard pool exhausted');
             return null; // Pool exhausted
         }
         
@@ -327,7 +262,6 @@ export class FXManager {
         } else if (pool.mesh.count < pool.maxCount) {
             index = pool.mesh.count++;
         } else {
-            console.warn('[FXManager] Particle pool exhausted');
             return null;
         }
         
@@ -358,30 +292,17 @@ export class FXManager {
         const scale = this._scale.set(fx.scale, fx.scale, fx.scale);
         
         matrix.compose(position, quaternion, scale);
-        try {
-            pool.mesh.setMatrixAt(fx.index, matrix);
-        } catch (e) {
-            console.warn('[FXManager] setMatrixAt failed for billboard', e);
-        }
+        pool.mesh.setMatrixAt(fx.index, matrix);
         
         const uvAttr = pool.mesh.geometry.attributes.uvOffset;
-        if (uvAttr) {
-            uvAttr.setXY(fx.index, fx.uvOffset.x, fx.uvOffset.y);
-            uvAttr.needsUpdate = true;
-        }
+        uvAttr.setXY(fx.index, fx.uvOffset.x, fx.uvOffset.y);
         
         const colorAttr = pool.mesh.geometry.attributes.customColor;
-        if (colorAttr) {
-            colorAttr.setXYZW(fx.index, fx.color.r, fx.color.g, fx.color.b, 1);
-            colorAttr.needsUpdate = true;
-        }
+        colorAttr.setXYZW(fx.index, fx.color.r, fx.color.g, fx.color.b, 1);
         
         const opacityAttr = pool.mesh.geometry.attributes.opacity;
-        if (opacityAttr) {
-            const opacity = Math.max(0, Math.min(1, fx.life / fx.maxLife));
-            opacityAttr.setX(fx.index, opacity);
-            opacityAttr.needsUpdate = true;
-        }
+        const opacity = Math.max(0, Math.min(1, fx.life / fx.maxLife));
+        opacityAttr.setX(fx.index, opacity);
     }
 
     updateParticleInstance(fx) {
@@ -391,32 +312,19 @@ export class FXManager {
         const scale = this._scale.set(fx.scale, fx.scale, fx.scale);
         
         matrix.compose(fx.position, quaternion, scale);
-        try {
-            pool.mesh.setMatrixAt(fx.index, matrix);
-        } catch (e) {
-            console.warn('[FXManager] setMatrixAt failed for particle', e);
-        }
+        pool.mesh.setMatrixAt(fx.index, matrix);
         
         const colorAttr = pool.mesh.geometry.attributes.color;
-        if (colorAttr) {
-            colorAttr.setXYZ(fx.index, fx.color.r, fx.color.g, fx.color.b);
-            colorAttr.needsUpdate = true;
-        }
+        colorAttr.setXYZ(fx.index, fx.color.r, fx.color.g, fx.color.b);
         
         if (fx.emissive) {
             const emissiveAttr = pool.mesh.geometry.attributes.emissive;
-            if (emissiveAttr) {
-                emissiveAttr.setXYZ(fx.index, fx.color.r, fx.color.g, fx.color.b);
-                emissiveAttr.needsUpdate = true;
-            }
+            emissiveAttr.setXYZ(fx.index, fx.color.r, fx.color.g, fx.color.b);
         }
         
         const opacityAttr = pool.mesh.geometry.attributes.opacity;
-        if (opacityAttr) {
-            const opacity = Math.max(0, fx.life / fx.maxLife);
-            opacityAttr.setX(fx.index, opacity);
-            opacityAttr.needsUpdate = true;
-        }
+        const opacity = Math.max(0, fx.life / fx.maxLife);
+        opacityAttr.setX(fx.index, opacity);
     }
 
     update(delta) {
@@ -426,14 +334,10 @@ export class FXManager {
             const fx = this.activeBillboards[i];
             fx.life -= delta;
             
-            try {
-                if (fx.onUpdate) {
-                    fx.onUpdate(fx, delta);
-                } else {
-                    fx.position.add(fx.velocity.clone().multiplyScalar(delta));
-                }
-            } catch (e) {
-                console.warn('[FXManager] billboard onUpdate error', e);
+            if (fx.onUpdate) {
+                fx.onUpdate(fx, delta);
+            } else {
+                fx.position.add(fx.velocity.clone().multiplyScalar(delta));
             }
             
             if (fx.life <= 0) {
@@ -486,26 +390,17 @@ export class FXManager {
             }
         }
         
-        // Flag attributes for update safely and log counts if debugging enabled
-        try {
-            if (bbPool.mesh) bbPool.mesh.instanceMatrix.needsUpdate = true;
-            if (bbPool.mesh && bbPool.mesh.geometry.attributes.uvOffset) bbPool.mesh.geometry.attributes.uvOffset.needsUpdate = true;
-            if (bbPool.mesh && bbPool.mesh.geometry.attributes.customColor) bbPool.mesh.geometry.attributes.customColor.needsUpdate = true;
-            if (bbPool.mesh && bbPool.mesh.geometry.attributes.opacity) bbPool.mesh.geometry.attributes.opacity.needsUpdate = true;
-        } catch (e) {
-            console.warn('[FXManager] failed flagging billboard attributes', e);
-        }
+        // Always flag attributes for update to ensure death/spawn states are committed correctly.
+        // Three.js will skip the heavy lifting if the data hasn't actually changed.
+        // Reuse bbPool and pPool declared earlier in this function to avoid redeclaration errors.
+        bbPool.mesh.instanceMatrix.needsUpdate = true;
+        if (bbPool.mesh.geometry.attributes.uvOffset) bbPool.mesh.geometry.attributes.uvOffset.needsUpdate = true;
+        if (bbPool.mesh.geometry.attributes.customColor) bbPool.mesh.geometry.attributes.customColor.needsUpdate = true;
+        if (bbPool.mesh.geometry.attributes.opacity) bbPool.mesh.geometry.attributes.opacity.needsUpdate = true;
         
-        try {
-            if (pPool.mesh) pPool.mesh.instanceMatrix.needsUpdate = true;
-            if (pPool.mesh && pPool.mesh.geometry.attributes.color) pPool.mesh.geometry.attributes.color.needsUpdate = true;
-            if (pPool.mesh && pPool.mesh.geometry.attributes.opacity) pPool.mesh.geometry.attributes.opacity.needsUpdate = true;
-        } catch (e) {
-            console.warn('[FXManager] failed flagging particle attributes', e);
-        }
-
-        // Update debug overlay if enabled
-        if (this.debug.enabled) this._updateDebugOverlay();
+        pPool.mesh.instanceMatrix.needsUpdate = true;
+        if (pPool.mesh.geometry.attributes.color) pPool.mesh.geometry.attributes.color.needsUpdate = true;
+        if (pPool.mesh.geometry.attributes.opacity) pPool.mesh.geometry.attributes.opacity.needsUpdate = true;
     }
 
     clear() {
@@ -521,8 +416,5 @@ export class FXManager {
         
         this.decals.mesh.count = 0;
         this.decals.free = [];
-
-        // Remove debug overlay when clearing
-        if (this.debug.enabled) this._updateDebugOverlay();
     }
 }
