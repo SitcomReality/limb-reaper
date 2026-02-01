@@ -50,6 +50,34 @@ export const SPRITE_DEFS = [
         gradient.addColorStop(1, 'rgba(255, 242, 0, 0)');
         ctx.fillStyle = gradient;
         ctx.fillRect(x, y, SPRITE_SIZE, SPRITE_SIZE);
+    }},
+    { name: 'boom', draw: (ctx, x, y) => {
+        ctx.save();
+        ctx.translate(x + 64, y + 64);
+        // Draw a jagged comic-style burst
+        ctx.fillStyle = 'white';
+        ctx.beginPath();
+        const spikes = 12;
+        for (let i = 0; i < spikes * 2; i++) {
+            const angle = (i / (spikes * 2)) * Math.PI * 2;
+            const radius = i % 2 === 0 ? 60 : 30;
+            ctx.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius);
+        }
+        ctx.closePath();
+        ctx.fill();
+        
+        // Internal jagged line
+        ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        for (let i = 0; i < spikes * 2; i++) {
+            const angle = (i / (spikes * 2)) * Math.PI * 2;
+            const radius = i % 2 === 0 ? 40 : 20;
+            ctx.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius);
+        }
+        ctx.closePath();
+        ctx.stroke();
+        ctx.restore();
     }}
 ];
 

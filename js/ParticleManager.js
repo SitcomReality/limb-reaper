@@ -76,16 +76,49 @@ export class ParticleManager {
     spawnAoE(position, radius, color) {
         // Delegate to FXManager to avoid heavy Mesh/Material creation spikes during combat
         if (window.gameManagerRef && window.gameManagerRef.fxManager) {
-            window.gameManagerRef.fxManager.decals.spawn({
+            const fx = window.gameManagerRef.fxManager;
+            
+            // 1. Ground Splat Decal
+            fx.decals.spawn({
                 position: position.clone().add(new THREE.Vector3(0, 0.08, 0)),
-                scale: radius * 2.0,
+                scale: radius * 2.2,
                 color: color,
-                life: 0.5
+                life: 0.6
             });
+
+            // 2. Cartoon Vertical Pop (Billboard)
+            fx.spawnBillboard({
+                sprite: 'boom',
+                position: position.clone().add(new THREE.Vector3(0, 1.2, 0)),
+                scale: radius * 0.8,
+                color: color,
+                life: 0.3,
+                onUpdate: (fxObj, dt) => {
+                    // Quick "Pop" and Fade
+                    fxObj.scale *= (1.0 + dt * 4.0);
+                    fxObj.life -= dt;
+                }
+            });
+
+            // 3. Ink/Liquid Particles
+            for (let i = 0; i < 12; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const force = Math.random() * 8 + 4;
+                fx.spawnParticle({
+                    position: position.clone().add(new THREE.Vector3(0, 0.5, 0)),
+                    velocity: new THREE.Vector3(
+                        Math.cos(angle) * force,
+                        Math.random() * 5 + 3,
+                        Math.sin(angle) * force
+                    ),
+                    color: color,
+                    emissive: true,
+                    life: 0.4 + Math.random() * 0.4,
+                    scale: 1.5,
+                    rotationVel: new THREE.Vector3(Math.random() * 5, Math.random() * 5, Math.random() * 5)
+                });
+            }
         }
-        
-        // Impact particles via pooled manager
-        this.spawnGeneric(position, 15, color, 0.1, 0.8, true);
     }
 
     spawnGeneric(position, count, color, size, lifeTime, emissive = false) {

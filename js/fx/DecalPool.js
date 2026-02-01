@@ -32,26 +32,52 @@ export class DecalPool {
                 varying vec2 vUv;
                 varying vec3 vColor;
                 varying float vOpacity;
+                
+                float halftone(vec2 uv, float scale) {
+                    vec2 grid = fract(uv * scale);
+                    float d = length(grid - 0.5);
+                    return smoothstep(0.3, 0.4, d);
+                }
+                
                 float splat(vec2 uv) {
                     vec2 p = uv * 2.0 - 1.0;
                     float d = length(p);
                     float angle = atan(p.y, p.x);
-                    float noise = sin(angle * 8.0) * 0.1 + sin(angle * 3.0) * 0.05;
-                    float shape = 1.0 - smoothstep(0.7 + noise, 0.9 + noise, d);
-                    float core = 1.0 - smoothstep(0.0, 0.4, d);
-                    return clamp(shape + core * 0.5, 0.0, 1.0);
+                    // Graffiti style lobes
+                    float noise = sin(angle * 6.0) * 0.15 + sin(angle * 13.0) * 0.08 + sin(angle * 3.0) * 0.12;
+                    float shape = 1.0 - smoothstep(0.55 + noise, 0.65 + noise, d);
+                    return shape;
                 }
+                
                 void main() {
                     float s = splat(vUv);
                     if (s < 0.01) discard;
-                    float dist = length(vUv * 2.0 - 1.0);
-                    float ring = smoothstep(0.85, 0.87, dist) * (1.0 - smoothstep(0.91, 0.93, dist));
-                    gl_FragColor = vec4(vColor + ring * 0.5, s * vOpacity);
+                    
+                    vec2 p = vUv * 2.0 - 1.0;
+                    float d = length(p);
+                    float angle = atan(p.y, p.x);
+                    float noise = sin(angle * 6.0) * 0.15 + sin(angle * 13.0) * 0.08 + sin(angle * 3.0) * 0.12;
+                    
+                    // Comic style thick outline
+                    float outline = smoothstep(0.53 + noise, 0.55 + noise, d) * (1.0 - smoothstep(0.63 + noise, 0.65 + noise, d));
+                    
+                    // Ink patterning
+                    float h = halftone(vUv, 22.0);
+                    vec3 col = vColor;
+                    
+                    // Style it: darken based on halftone, add highlight outline
+                    col = mix(col * 0.5, col, h);
+                    col = mix(col, vec3(1.0), outline * 0.6);
+                    
+                    // Simple radial drop shadow/inner glow
+                    float edgeFade = smoothstep(0.0, 0.2, s);
+                    
+                    gl_FragColor = vec4(col, s * vOpacity * 0.9);
                 }
             `,
             transparent: true,
             depthWrite: false,
-            blending: THREE.AdditiveBlending
+            blending: THREE.AdditiveBlending // Keep additive for that "glowy spray paint" look
         });
         
         this.mesh = new THREE.InstancedMesh(geometry, material, maxCount);
