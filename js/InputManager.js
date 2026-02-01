@@ -134,8 +134,53 @@ export class InputManager {
                 height: 120px;
                 z-index: 1000;
                 touch-action: none;
+                transition: bottom 220ms cubic-bezier(0.2,0.9,0.2,1);
             `;
             document.body.appendChild(joystickContainer);
+
+            // Helper to adjust joystick vertical position based on bottom HUD bar
+            const adjustJoystickForHud = () => {
+                try {
+                    const bottomBar = document.querySelector('.hud-bottom-bar');
+                    if (!bottomBar) {
+                        joystickContainer.style.bottom = '40px';
+                        return;
+                    }
+                    const isCollapsed = bottomBar.classList.contains('collapsed');
+                    if (isCollapsed) {
+                        joystickContainer.style.bottom = '40px';
+                    } else {
+                        // Move joystick above the expanded bottom bar, with a small margin
+                        const rect = bottomBar.getBoundingClientRect();
+                        const margin = 18;
+                        const newBottom = Math.max(40, rect.height + margin);
+                        joystickContainer.style.bottom = `${newBottom}px`;
+                    }
+                } catch (e) {
+                    joystickContainer.style.bottom = '40px';
+                }
+            };
+
+            // Initial adjustment and on window resize
+            adjustJoystickForHud();
+            window.addEventListener('resize', adjustJoystickForHud);
+
+            // Observe class changes on HUD bottom bar so joystick can slide out of the way
+            const observeHud = () => {
+                const bottomBar = document.querySelector('.hud-bottom-bar');
+                if (!bottomBar) return null;
+                const mo = new MutationObserver(mutations => {
+                    for (const m of mutations) {
+                        if (m.type === 'attributes' && m.attributeName === 'class') {
+                            adjustJoystickForHud();
+                        }
+                    }
+                });
+                mo.observe(bottomBar, { attributes: true, attributeFilter: ['class'] });
+                return mo;
+            };
+
+            const hudObserver = observeHud();
 
             const manager = nipplejs.default.create({
                 zone: joystickContainer,
@@ -149,14 +194,22 @@ export class InputManager {
                 if (data.angle) {
                     const angle = data.angle.radian;
                     const force = Math.min(data.force, 2) / 2;
+                    // Invert vertical axis so pushing joystick up produces positive forward (y > 0)
                     this.joyMoveX = Math.cos(angle) * force;
-                    this.joyMoveY = -Math.sin(angle) * force;
+                    this.joyMoveY = Math.sin(angle) * force;
                 }
             });
 
             manager.on('end', () => {
                 this.joyMoveX = 0;
                 this.joyMoveY = 0;
+            });
+
+            // Clean-up if needed when page unloads
+            window.addEventListener('beforeunload', () => {
+                try {
+                    if (hudObserver) hudObserver.disconnect();
+                } catch (e) {}
             });
         } catch (err) {
             console.error("Failed to load nipplejs", err);
