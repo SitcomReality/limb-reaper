@@ -39,8 +39,11 @@ export class SpinningBlades extends Weapon {
         if (this.activeAttacks.length < stats.count) {
             // Blade Geometry: A long strip extending from center
             // Pivot is at (0,0,0), geometry extends along +Z
+            // Create blade geometry whose back edge sits at the origin and extends only in +Z,
+            // so scaling in Z projects the visual forward from the player's pivot.
             const bladeGeo = new THREE.PlaneGeometry(1, 1);
-            bladeGeo.translate(0, 0, 0.5); // Move center forward so back edge is at origin
+            // Shift geometry so its local origin is at the back edge (z = 0 -> z = 1)
+            bladeGeo.translate(0, 0, 0.5);
             bladeGeo.rotateX(-Math.PI / 2); // Lay flat on XZ plane
 
             // Create a custom texture for the blade with trail/blur
@@ -56,7 +59,6 @@ export class SpinningBlades extends Weapon {
             gradient.addColorStop(0.9, 'rgba(255, 255, 255, 1)'); // Sharp tip
             gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');   // Very tip fade
 
-            // Draw a stylish energy blade with a trailing edge
             // We'll use multiple draw operations for better reliability across browsers
             ctx.clearRect(0, 0, 256, 128);
             
@@ -80,11 +82,14 @@ export class SpinningBlades extends Weapon {
 
             const texture = new THREE.CanvasTexture(canvas);
             texture.needsUpdate = true;
+
+            // Use single-sided material so the blade is visually present only on the forward face,
+            // preventing the appearance of a symmetric "both-sides" blade.
             const mat = new THREE.MeshBasicMaterial({ 
                 map: texture, 
                 transparent: true, 
                 blending: THREE.AdditiveBlending,
-                side: THREE.DoubleSide,
+                side: THREE.FrontSide,
                 depthWrite: false
             });
             
