@@ -117,59 +117,34 @@ export class MeleePummel extends Weapon {
         const cracksTex = cracksBaseTexture.clone();
         
         // Fix Stretching: Ensure the texture tiles at a 1:1 texel ratio in world space.
-        // We define a world unit size for one texture tile so the image is only ever repeated, never squashed.
-        const worldUnitsPerTile = 2.0; // one cracks tile spans 2 world units in both axes
+        const worldUnitsPerTile = 2.0; 
         const tileCountX = hitboxWidth / worldUnitsPerTile;
         const tileCountY = hitboxLength / worldUnitsPerTile;
 
-        // Randomize texture rotation in 90° steps for variety without distorting aspect ratio
+        // Randomize texture rotation in 90° steps
         const rotIndex = Math.floor(Math.random() * 4);
         cracksTex.rotation = (rotIndex * Math.PI) / 2;
 
-        // Compute repeat so tiles are square in world space regardless of rotation
         let baseRepeatX, baseRepeatY;
         if (rotIndex % 2 === 0) {
             baseRepeatX = tileCountX;
             baseRepeatY = tileCountY;
         } else {
-            // Swap when rotated 90/270° so texels remain square on the rotated geometry
             baseRepeatX = tileCountY;
             baseRepeatY = tileCountX;
         }
-        cracksTex.repeat.set(baseRepeatX, baseRepeatY);
-        cracksTex.userData = cracksTex.userData || {};
-        cracksTex.userData.baseRepeat = new THREE.Vector2(baseRepeatX, baseRepeatY);
-
-        // Use a larger range for offset to provide more variety from the tiling texture
-        cracksTex.offset.set(Math.random() * 20, Math.random() * 20);
-        cracksTex.center.set(0.5, 0.5);
-
-        // Custom alpha mask that fades the edges smoothly to 0
-        const canvas = document.createElement('canvas');
-        canvas.width = 128;
-        canvas.height = 256;
-        const ctx = canvas.getContext('2d');
-        
-        // Create a rectangular box gradient to fade all four edges
-        const grad = ctx.createRadialGradient(64, 128, 0, 64, 128, 140);
-        grad.addColorStop(0, 'white');
-        grad.addColorStop(0.6, 'white');
-        grad.addColorStop(1, 'transparent');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, 128, 256);
-        
-        const alphaMap = new THREE.CanvasTexture(canvas);
 
         const visualMat = new THREE.ShaderMaterial({
             uniforms: {
                 tDiffuse: { value: cracksTex },
+                uRepeat: { value: new THREE.Vector2(baseRepeatX, baseRepeatY) },
+                uOffset: { value: new THREE.Vector2(Math.random() * 20, Math.random() * 20) },
                 uColor: { value: new THREE.Color(stats.color) },
                 uProgress: { value: 0.0 },
                 uOpacity: { value: 1.0 },
                 uHeat: { value: 1.0 },
-                // Flip the reveal origin to the far end of the rectangle (opposite the player)
-                uPlayerUV: { value: new THREE.Vector2(0.5, 1.0 - (backOffset / hitboxLength)) },
-                // Time-driven shockwave / color pulse along the length
+                // Origin of reveal at the player's end (bottom of plane)
+                uPlayerUV: { value: new THREE.Vector2(0.5, backOffset / hitboxLength) },
                 uTime: { value: 0.0 },
                 uWaveStrength: { value: 1.0 }
             },
@@ -182,6 +157,8 @@ export class MeleePummel extends Weapon {
             `,
             fragmentShader: `
                 uniform sampler2D tDiffuse;
+                uniform vec2 uRepeat;
+                uniform vec2 uOffset;
                 uniform vec3 uColor;
                 uniform float uProgress;
                 uniform float uOpacity;
@@ -191,24 +168,24 @@ export class MeleePummel extends Weapon {
                 uniform float uWaveStrength;
                 varying vec2 vUv;
                 void main() {
-                    // Base texture sample (kept at native aspect; we only ever tile it, never stretch)
-                    vec4 tex = texture2D(tDiffuse, vUv);
+                    // Correct tiling: sample with repeat and offset
+                    vec4 tex = texture2D(tDiffuse, vUv * uRepeat + uOffset);
 
                     // Radial reveal from the player impact point
                     vec2 centered = vUv - uPlayerUV;
-                    centered.x *= 0.5; // compensate for the rectangle aspect so reveal feels circular in world space
+                    centered.x *= 0.5; 
                     float dist = length(centered);
 
-                    // Reveal grows outward over time (0 -> 1)
+                    // Reveal grows outward over time
                     float reveal = smoothstep(uProgress - 0.25, uProgress, dist);
                     float visibleMask = 1.0 - reveal;
 
-                    // Hot leading edge at the reveal front
+                    // Leading edge glow
                     float edgeWidth = 0.04;
                     float edge = smoothstep(uProgress - edgeWidth, uProgress, dist) *
                                  (1.0 - smoothstep(uProgress, uProgress + edgeWidth, dist));
 
-                    // Soft rectangle mask so texture fades on ALL four sides
+                    // Soft rectangle mask
                     float margin = 0.14;
                     float softX = smoothstep(0.0, margin, vUv.x) *
                                   (1.0 - smoothstep(1.0 - margin, 1.0, vUv.x));
@@ -219,34 +196,33 @@ export class MeleePummel extends Weapon {
                     // Crack intensity from texture
                     float crackIntensity = (tex.r + tex.g + tex.b) / 3.0;
 
-                    // Base tint colour for the cracks, with a slight gradient along the length
+                    // Direction of travel: vUv.y increasing is AWAY from player
                     float along = vUv.y;
-                    vec3 baseTint = mix(uColor * 0.7, uColor * 1.4, along);
-                    vec3 hotColor = vec3(1.6, 1.8, 2.5);
+                    vec3 baseTint = mix(uColor * 0.8, uColor * 1.5, along);
+                    
+                    // Hot version of the theme color instead of blue-white to preserve hue
+                    vec3 hotColor = mix(uColor, vec3(1.0), 0.7);
 
-                    // White-hot impact edge mixed into the tinted cracks
+                    // Final base color with heat intensity
                     vec3 color = mix(baseTint, hotColor, edge * uHeat);
 
-                    // Time-driven shockwave band that runs along the length of the quake
+                    // Time-driven shockwave travels from player (y=near-0) to end (y=1)
                     float wave = 0.0;
                     if (uTime > 0.0) {
-                        // Wave travels from the player impact outward in +V direction
-                        float wavePos = fract(uTime * 0.7);
-                        float bandWidth = 0.12;
+                        float wavePos = fract(uTime * 0.8);
+                        float bandWidth = 0.15;
                         float band = smoothstep(wavePos - bandWidth, wavePos, along) *
                                      (1.0 - smoothstep(wavePos, wavePos + bandWidth, along));
                         wave = band * uWaveStrength * visibleMask;
                     }
 
-                    // Apply wave as an extra colorful shock running down the cracks
-                    vec3 waveTint = mix(uColor * 1.6, hotColor, 0.5);
-                    color += waveTint * wave * 1.2;
+                    vec3 waveTint = mix(uColor * 1.8, hotColor, 0.5);
+                    color += waveTint * wave;
                     crackIntensity += wave * 0.4;
 
-                    // Final alpha: cracks intensity, reveal mask, overall opacity and soft edge fade
+                    // Adjusted final multiplier to prevent total blow-out to pure white
                     float alpha = crackIntensity * visibleMask * uOpacity * softRect;
-
-                    gl_FragColor = vec4(color * uHeat * 3.0, alpha);
+                    gl_FragColor = vec4(color * uHeat * 1.5, alpha);
                 }
             `,
             transparent: true,
@@ -296,7 +272,7 @@ export class MeleePummel extends Weapon {
                         : baseHeat * Math.min(1.0, lifeFrac * 1.5);
                     uniforms.uHeat.value = currentHeat;
 
-                    // Time for shockwave animation
+                    // Time for shockwave animation (reversed direction)
                     uniforms.uTime.value = att.age;
 
                     // Strongest shockwave just after reveal completes, then it tapers off
