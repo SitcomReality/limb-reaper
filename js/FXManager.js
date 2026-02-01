@@ -101,7 +101,9 @@ export class FXManager {
             },
             vertexShader: `
                 #include <common>
-                #include <instancing_pars_vertex>
+                
+                // Manual instancing attributes as some environments fail to resolve standard chunks in ShaderMaterial
+                attribute mat4 instanceMatrix;
 
                 attribute vec2 uvOffset;
                 attribute vec4 customColor;
@@ -112,8 +114,6 @@ export class FXManager {
                 varying float vOpacity;
                 
                 void main() {
-                    #include <instancing_vertex>
-
                     vUv = uv * 0.25 + uvOffset;
                     vColor = customColor;
                     vOpacity = opacity;
