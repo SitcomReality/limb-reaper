@@ -85,11 +85,12 @@ export class MeleePummel extends Weapon {
         }
         dir.normalize();
 
-        // MAPPED GROUND STATS: 
-        // Range -> Length, Splash Radius -> Width
-        const finalRadius = stats.radius * (this.owner.stats.aoeRadius || 1.0); 
+        // MAPPED GROUND STATS:
+        // Weapon.getMappedStats already maps ground 'radius' with player aoe multipliers,
+        // so don't multiply again here (double-scaling broke visual sizes).
+        const finalRadius = stats.radius;
         const step = finalRadius * 1.5;
-        const capsuleLen = (3 * step) * (this.owner.stats.range || 1.0); 
+        const capsuleLen = (3 * step) * (this.owner.stats.range || 1.0);
         const rotationY = Math.atan2(dir.x, dir.z);
 
         // Visual Center is 1.5 steps in front of the player
