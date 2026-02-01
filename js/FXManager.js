@@ -391,13 +391,12 @@ export class FXManager {
         
         // Always flag attributes for update to ensure death/spawn states are committed correctly.
         // Three.js will skip the heavy lifting if the data hasn't actually changed.
-        const bbPool = this.billboards;
+        // Reuse bbPool and pPool declared earlier in this function to avoid redeclaration errors.
         bbPool.mesh.instanceMatrix.needsUpdate = true;
         if (bbPool.mesh.geometry.attributes.uvOffset) bbPool.mesh.geometry.attributes.uvOffset.needsUpdate = true;
         if (bbPool.mesh.geometry.attributes.customColor) bbPool.mesh.geometry.attributes.customColor.needsUpdate = true;
         if (bbPool.mesh.geometry.attributes.opacity) bbPool.mesh.geometry.attributes.opacity.needsUpdate = true;
         
-        const pPool = this.particles;
         pPool.mesh.instanceMatrix.needsUpdate = true;
         if (pPool.mesh.geometry.attributes.color) pPool.mesh.geometry.attributes.color.needsUpdate = true;
         if (pPool.mesh.geometry.attributes.opacity) pPool.mesh.geometry.attributes.opacity.needsUpdate = true;
