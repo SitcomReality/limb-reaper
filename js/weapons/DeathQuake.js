@@ -116,26 +116,24 @@ export class MeleePummel extends Weapon {
         // Clone the base texture to allow unique transforms per attack instance
         const cracksTex = cracksBaseTexture.clone();
         
-        // Fix Stretching: Ensure texture tiles based on aspect ratio of the rectangle
-        // We pick a base "pixel size" for the texture (e.g. 1.5 units per tile)
-        // To make the cracks appear larger by default, we halve the UV repeat (texture appears 2x bigger)
-        const tileDensity = 1.5;
-        const baseScaleFactor = 0.5; // 2x visual scale (fewer tiles)
+        // Fix Stretching: Ensure texture tiles based on aspect ratio of the rectangle (1:1 Ratio)
+        // We pick a fixed world-unit per tile to ensure zero distortion
+        const unitsPerTile = 3.0; 
 
         // Randomize texture transform for variety per attack.
-        // To avoid skewing/distortion on non-square meshes in UV space, we use 90-degree rotation increments.
+        // We use 90-degree rotation increments.
         const rotIndex = Math.floor(Math.random() * 4);
         cracksTex.rotation = (rotIndex * Math.PI) / 2;
 
-        // Compute and store a stable base repeat for this attack so we can pulse it later
+        // Compute and store a stable base repeat for this attack
         let baseRepeatX, baseRepeatY;
         if (rotIndex % 2 === 0) {
-            baseRepeatX = (hitboxWidth / tileDensity) * baseScaleFactor;
-            baseRepeatY = (hitboxLength / tileDensity) * baseScaleFactor;
+            baseRepeatX = hitboxWidth / unitsPerTile;
+            baseRepeatY = hitboxLength / unitsPerTile;
         } else {
             // Swap repeats when rotated 90/270 to maintain texel aspect ratio
-            baseRepeatX = (hitboxLength / tileDensity) * baseScaleFactor;
-            baseRepeatY = (hitboxWidth / tileDensity) * baseScaleFactor;
+            baseRepeatX = hitboxLength / unitsPerTile;
+            baseRepeatY = hitboxWidth / unitsPerTile;
         }
         cracksTex.repeat.set(baseRepeatX, baseRepeatY);
         // store base repeat on texture for use in update pulse
@@ -167,10 +165,10 @@ export class MeleePummel extends Weapon {
                 tDiffuse: { value: cracksTex },
                 uColor: { value: new THREE.Color(stats.color) },
                 uProgress: { value: 0.0 },
+                uWave: { value: 0.0 },
                 uOpacity: { value: 1.0 },
                 uHeat: { value: 1.0 },
-                // Flip the reveal origin to the far end of the rectangle (opposite the player)
-                uPlayerUV: { value: new THREE.Vector2(0.5, 1.0 - (backOffset / hitboxLength)) }
+                uPlayerUV: { value: new THREE.Vector2(0.5, backOffset / hitboxLength) } // Start reveal at player position
             },
             vertexShader: `
                 varying vec2 vUv;
@@ -183,6 +181,7 @@ export class MeleePummel extends Weapon {
                 uniform sampler2D tDiffuse;
                 uniform vec3 uColor;
                 uniform float uProgress;
+                uniform float uWave;
                 uniform float uOpacity;
                 uniform float uHeat;
                 uniform vec2 uPlayerUV;
@@ -190,43 +189,45 @@ export class MeleePummel extends Weapon {
                 void main() {
                     vec4 tex = texture2D(tDiffuse, vUv);
                     
-                    // Radial reveal: compute distance from the player's relative position on the quad
-                    // so the cracks are exposed starting at the player and expanding outward.
+                    // Radial reveal from playerUV
                     vec2 centered = vUv - uPlayerUV;
-                    // Adjust for aspect ratio so reveal is circular in world space
-                    centered.x *= 0.5; 
+                    // Bias reveal to be more longitudinal (oval reveal)
+                    centered.x *= 0.7; 
                     float dist = length(centered);
                     
-                    // uProgress ranges 0..1; reveal radius maps to normalized distance.
-                    // We bias the comparison so reveal feels slightly faster near the center.
-                    float reveal = smoothstep(uProgress - 0.25, uProgress, dist);
+                    // Primary reveal progress
+                    float reveal = 1.0 - smoothstep(uProgress - 0.15, uProgress, dist);
                     
-                    // Leading edge highlight (white-hot) uses a narrow band around the reveal radius.
-                    float edgeWidth = 0.04;
+                    // Leading edge flash
+                    float edgeWidth = 0.05;
                     float edge = smoothstep(uProgress - edgeWidth, uProgress, dist) * (1.0 - smoothstep(uProgress, uProgress + edgeWidth, dist));
                     
-                    // Blend hot white at the leading edge into the cooled crack color behind it.
-                    vec3 hotColor = vec3(1.6, 1.8, 2.5);
+                    // Secondary Color Shockwave following the reveal
+                    // uWave moves from 0 to 1.5 to sweep the whole area
+                    float waveDist = dist;
+                    float waveWidth = 0.3;
+                    float shockwave = smoothstep(uWave - waveWidth, uWave, waveDist) * (1.0 - smoothstep(uWave, uWave + waveWidth, waveDist));
+                    
+                    // Color Tinting
                     vec3 baseColor = uColor;
-                    vec3 color = mix(baseColor, hotColor, edge * uHeat);
+                    vec3 highlightColor = mix(baseColor, vec3(1.0, 1.0, 1.0), edge * 1.5);
+                    // Add shockwave tint
+                    vec3 waveTint = mix(highlightColor, baseColor * 2.5, shockwave);
                     
-                    // Soft rectangle mask so texture fades gently to 0 at the plane bounds.
-                    float margin = 0.12;
-                    float softRect = smoothstep(0.0, margin, vUv.x) * (1.0 - smoothstep(1.0 - margin, 1.0, vUv.x)) *
-                                     smoothstep(0.0, margin, vUv.y) * (1.0 - smoothstep(1.0 - margin, 1.0, vUv.y));
+                    // Edge Fading on ALL sides
+                    float marginX = 0.15;
+                    float marginY = 0.08;
+                    float softRect = smoothstep(0.0, marginX, vUv.x) * (1.0 - smoothstep(1.0 - marginX, 1.0, vUv.x)) *
+                                     smoothstep(0.0, marginY, vUv.y) * (1.0 - smoothstep(1.0 - marginY, 1.0, vUv.y));
 
-                    // Use texture brightness as crack intensity, modulated by the radial reveal and global opacity.
+                    // Final opacity composition
                     float crackIntensity = (tex.r + tex.g + tex.b) / 3.0;
-                    float alpha = crackIntensity * (1.0 - reveal) ; // invisible until reveal expands (reveal==0 -> invisible)
+                    float alpha = crackIntensity * reveal * uOpacity * softRect;
                     
-                    // Invert reveal to make cracks appear as the reveal grows outward:
-                    // when dist <= uProgress the reveal value becomes 1 via smoothstep, so we want visible where reveal >= 1.
-                    // Because smoothstep returns 0->1 across the edge, use (1.0 - smoothstep(...)) to get proper visibility,
-                    // but above we computed 'reveal' as smoothstep(uProgress - .., uProgress, dist) where small dist => 0 when uProgress small.
-                    // To make it intuitive: compute visible mask as 1.0 - reveal so that as uProgress increases more of the texture becomes visible.
-                    float visibleMask = 1.0 - reveal;
+                    // Boost color based on shockwave and heat
+                    vec3 finalColor = waveTint * (1.0 + shockwave * 2.0) * uHeat;
                     
-                    gl_FragColor = vec4(color * uHeat * 4.0, crackIntensity * visibleMask * uOpacity * softRect);
+                    gl_FragColor = vec4(finalColor, alpha);
                 }
             `,
             transparent: true,
@@ -261,31 +262,30 @@ export class MeleePummel extends Weapon {
             onUpdate: (att, dt) => {
                 if (att.mesh && att.mesh.material.uniforms) {
                     const lifeFrac = Math.max(0, Math.min(1, att.life / stats.duration));
+                    const totalDuration = stats.duration;
                     
-                    // Phase 1: Rapid Impact Reveal (first 10% of duration)
-                    const revealDuration = stats.duration * 0.12;
-                    const revealProgress = Math.min(1.0, att.age / revealDuration);
-                    att.mesh.material.uniforms.uProgress.value = revealProgress;
+                    // Phase 1: Reveal (0% to 15% of duration)
+                    const revealLimit = 0.15;
+                    const revealProgress = Math.min(1.0, (1.0 - lifeFrac) / revealLimit);
+                    att.mesh.material.uniforms.uProgress.value = revealProgress * 1.2; // Over-extend for safety
 
-                    // Phase 2: Lingering Lull (mostly static)
-                    // High heat during reveal, then settle to a glowing simmer
-                    const baseHeat = 1.2;
-                    const impactHeat = 2.0;
-                    const currentHeat = revealProgress < 1.0 
-                        ? THREE.MathUtils.lerp(impactHeat, baseHeat, revealProgress)
-                        : baseHeat * Math.min(1.0, lifeFrac * 1.5); // Start fading heat near end
-                    
-                    att.mesh.material.uniforms.uHeat.value = currentHeat;
-
-                    // Phase 3: Rapid Dissipate (last 8% of duration)
-                    const fadeThreshold = 0.08;
-                    if (lifeFrac < fadeThreshold) {
-                        att.mesh.material.uniforms.uOpacity.value = lifeFrac / fadeThreshold;
-                    } else {
-                        att.mesh.material.uniforms.uOpacity.value = 1.0;
+                    // Phase 2: Shockwave Sweep (10% to 50% of duration)
+                    const waveStart = 0.1;
+                    const waveEnd = 0.5;
+                    const currentAgeFrac = 1.0 - lifeFrac;
+                    let waveProgress = 0;
+                    if (currentAgeFrac > waveStart) {
+                        waveProgress = (currentAgeFrac - waveStart) / (waveEnd - waveStart);
                     }
+                    att.mesh.material.uniforms.uWave.value = Math.min(1.5, waveProgress * 1.5);
 
-                    // No mesh scaling or UV shifting; the ground is broken and static
+                    // Heat dissipation
+                    const heat = lifeFrac > 0.5 ? 2.5 : (lifeFrac * 5.0);
+                    att.mesh.material.uniforms.uHeat.value = Math.max(1.0, heat);
+
+                    // Fade out (last 15% of life)
+                    const fadeStart = 0.15;
+                    att.mesh.material.uniforms.uOpacity.value = Math.min(1.0, lifeFrac / fadeStart);
                 }
             }
         });
