@@ -154,7 +154,8 @@ export class MeleePummel extends Weapon {
                 uProgress: { value: 0.0 },
                 uOpacity: { value: 1.0 },
                 uHeat: { value: 1.0 },
-                uPlayerUV: { value: new THREE.Vector2(0.5, backOffset / hitboxLength) }, // Start near player
+                // Flip the UV origin so reveal starts from the opposite (far) end of the rectangle
+                uPlayerUV: { value: new THREE.Vector2(0.5, 1.0 - (backOffset / hitboxLength)) },
                 uTime: { value: 0.0 },
                 uWaveStrength: { value: 1.0 },
                 uTexScale: { value: texScale },
@@ -183,7 +184,7 @@ export class MeleePummel extends Weapon {
                     // Tiled texture sample
                     vec4 tex = texture2D(tDiffuse, vUv * uTexScale + uTexOffset);
 
-                    // Radial reveal from the player impact point (near V=0)
+                    // Radial reveal from the impact point (now starting from the far end)
                     vec2 centered = vUv - uPlayerUV;
                     centered.x *= 0.5; 
                     float dist = length(centered);
@@ -206,8 +207,9 @@ export class MeleePummel extends Weapon {
                     // Crack intensity
                     float crackIntensity = (tex.r + tex.g + tex.b) / 3.0;
 
-                    float along = vUv.y;
-                    vec3 baseTint = mix(uColor * 0.8, uColor * 1.2, along);
+                    // Invert 'along' so the shockwave travels from the far end toward the player
+                    float along = 1.0 - vUv.y;
+                    vec3 baseTint = mix(uColor * 0.8, uColor * 1.2, 1.0 - along);
                     
                     // Reduced hot brightness to allow color to show
                     vec3 hotColor = vec3(1.2, 1.4, 2.0);
@@ -215,7 +217,7 @@ export class MeleePummel extends Weapon {
                     // Mix base color with hot edge
                     vec3 color = mix(baseTint, hotColor, edge * uHeat * 0.5);
 
-                    // Shockwave: Travels 0->1 (Near->Far)
+                    // Shockwave: now travels opposite direction because 'along' is inverted
                     float wave = 0.0;
                     if (uTime > 0.0) {
                         float wavePos = fract(uTime * 1.5); // Speed up slightly
