@@ -85,22 +85,21 @@ export class MeleePummel extends Weapon {
         }
         dir.normalize();
 
-        // MAPPED GROUND STATS:
-        // Weapon.getMappedStats already maps ground 'radius' with player aoe multipliers,
-        // so don't multiply again here (double-scaling broke visual sizes).
-        const finalRadius = stats.radius;
-        const step = finalRadius * 1.5;
-        const capsuleLen = (3 * step) * (this.owner.stats.range || 1.0);
+        // MAPPED GROUND STATS: 
+        // Range -> Length, Radius -> Width
+        // stats.radius and stats.range are already scaled by player stats in Weapon.js
+        const finalRadius = stats.radius; 
+        const finalLength = stats.range;
         const rotationY = Math.atan2(dir.x, dir.z);
 
-        // Visual Center is 1.5 steps in front of the player
+        // Visual Center is half the length in front of the player
         const visualPos = this.owner.root.position.clone()
             .add(new THREE.Vector3(0, 0.1, 0))
-            .add(dir.clone().multiplyScalar(1.5 * step));
+            .add(dir.clone().multiplyScalar(finalLength * 0.5));
 
         // Unified Dimensions for Hitbox and Visuals
-        const hitboxWidth = finalRadius * 2;
-        const hitboxLength = capsuleLen + (finalRadius * 2);
+        const hitboxWidth = finalRadius * 2.5;
+        const hitboxLength = finalLength;
 
         // Visual: Create a flat projected slash effect
         const visualGeo = new THREE.PlaneGeometry(hitboxWidth, hitboxLength);

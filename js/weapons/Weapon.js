@@ -58,6 +58,7 @@ export class Weapon {
             cooldown: (s.cooldown || 1.0) / (p.attackSpeed || 1.0),
             range: (s.range || 5) * (p.range || 1.0),
             aoeRadius: (s.aoeRadius || 1.0) * (p.aoeRadius || 1.0),
+            duration: (s.duration || 1.0),
             dotDamage: (s.dotDamage || 0) * (p.dotDamage || 1.0),
             dotDuration: (s.dotDuration || 0) * (p.dotDuration || 1.0),
             hitInterval: (s.hitInterval || 0.5)
@@ -68,7 +69,7 @@ export class Weapon {
             mapped.critDamage += (p.piercing || 0) * 0.1; // Scale piercing benefit
             mapped.critChance += Math.max(0, (p.aoeDamage || 1.0) - 1.0) * 0.2;
             mapped.hitInterval /= (p.dotDamage || 1.0);
-            mapped.damage *= (p.dotDuration || 1.0);
+            mapped.duration *= (p.dotDuration || 1.0);
             // Range affects length
             mapped.range = (s.range || 5) * (p.range || 1.0);
             // AoE Radius affects width
