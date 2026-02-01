@@ -138,28 +138,80 @@ export class InputManager {
             `;
             document.body.appendChild(joystickContainer);
 
+            // Store manager so we can recreate it whenever the container moves.
+            this._nippleModule = nipplejs.default;
+            this._nippleManager = null;
+
+            const createManager = () => {
+                // If there is an existing manager, destroy it cleanly first.
+                try {
+                    if (this._nippleManager && typeof this._nippleManager.destroy === 'function') {
+                        this._nippleManager.destroy();
+                    }
+                } catch (e) {
+                    console.warn('Failed to destroy existing nipple manager', e);
+                }
+
+                // Create a fresh manager attached to the (possibly moved) container.
+                this._nippleManager = this._nippleModule.create({
+                    zone: joystickContainer,
+                    mode: 'static',
+                    position: { left: '50%', top: '50%' },
+                    color: 'rgba(255, 255, 255, 0.5)',
+                    size: 120
+                });
+
+                // Wire up events (rebind after recreate)
+                this._nippleManager.on('move', (evt, data) => {
+                    if (data.angle) {
+                        const angle = data.angle.radian;
+                        const force = Math.min(data.force, 2) / 2;
+                        // Invert vertical axis so pushing joystick up produces positive forward (y > 0)
+                        this.joyMoveX = Math.cos(angle) * force;
+                        this.joyMoveY = Math.sin(angle) * force;
+                    }
+                });
+
+                this._nippleManager.on('end', () => {
+                    this.joyMoveX = 0;
+                    this.joyMoveY = 0;
+                });
+            };
+
             // Helper to adjust joystick vertical position based on bottom HUD bar
             const adjustJoystickForHud = () => {
                 try {
                     const bottomBar = document.querySelector('.hud-bottom-bar');
                     if (!bottomBar) {
                         joystickContainer.style.bottom = '40px';
-                        return;
-                    }
-                    const isCollapsed = bottomBar.classList.contains('collapsed');
-                    if (isCollapsed) {
-                        joystickContainer.style.bottom = '40px';
                     } else {
-                        // Move joystick above the expanded bottom bar, with a small margin
-                        const rect = bottomBar.getBoundingClientRect();
-                        const margin = 18;
-                        const newBottom = Math.max(40, rect.height + margin);
-                        joystickContainer.style.bottom = `${newBottom}px`;
+                        const isCollapsed = bottomBar.classList.contains('collapsed');
+                        if (isCollapsed) {
+                            joystickContainer.style.bottom = '40px';
+                        } else {
+                            // Move joystick above the expanded bottom bar, with a small margin
+                            const rect = bottomBar.getBoundingClientRect();
+                            const margin = 18;
+                            const newBottom = Math.max(40, rect.height + margin);
+                            joystickContainer.style.bottom = `${newBottom}px`;
+                        }
                     }
+
+                    // IMPORTANT: Recreate the nipple manager after the container has moved so the internal
+                    // touch coordinate mapping (which is computed at creation) matches the new position.
+                    // Small delay ensures CSS transition completes and layout is updated.
+                    requestAnimationFrame(() => {
+                        // give one frame for layout, then recreate
+                        createManager();
+                    });
                 } catch (e) {
                     joystickContainer.style.bottom = '40px';
+                    requestAnimationFrame(createManager);
                 }
             };
+
+            // Initial creation
+            createManager();
 
             // Initial adjustment and on window resize
             adjustJoystickForHud();
@@ -182,33 +234,13 @@ export class InputManager {
 
             const hudObserver = observeHud();
 
-            const manager = nipplejs.default.create({
-                zone: joystickContainer,
-                mode: 'static',
-                position: { left: '50%', top: '50%' },
-                color: 'rgba(255, 255, 255, 0.5)',
-                size: 120
-            });
-
-            manager.on('move', (evt, data) => {
-                if (data.angle) {
-                    const angle = data.angle.radian;
-                    const force = Math.min(data.force, 2) / 2;
-                    // Invert vertical axis so pushing joystick up produces positive forward (y > 0)
-                    this.joyMoveX = Math.cos(angle) * force;
-                    this.joyMoveY = Math.sin(angle) * force;
-                }
-            });
-
-            manager.on('end', () => {
-                this.joyMoveX = 0;
-                this.joyMoveY = 0;
-            });
-
             // Clean-up if needed when page unloads
             window.addEventListener('beforeunload', () => {
                 try {
                     if (hudObserver) hudObserver.disconnect();
+                    if (this._nippleManager && typeof this._nippleManager.destroy === 'function') {
+                        this._nippleManager.destroy();
+                    }
                 } catch (e) {}
             });
         } catch (err) {
