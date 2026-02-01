@@ -45,8 +45,9 @@ export class IceShard extends Weapon {
             const velocity = dir.multiplyScalar(stats.speed);
 
             // Use FXManager for visual if available
+            let fxRef = null;
             if (window.gameManagerRef && window.gameManagerRef.fxManager) {
-                window.gameManagerRef.fxManager.spawnBillboard({
+                fxRef = window.gameManagerRef.fxManager.spawnBillboard({
                     sprite: 'ice',
                     position: this.owner.root.position.clone().add(new THREE.Vector3(0, 1, 0)),
                     velocity: velocity,
@@ -56,7 +57,7 @@ export class IceShard extends Weapon {
                 });
             }
 
-            // Hitbox remains in AttackManager
+            // Hitbox remains in AttackManager. Attach fxRef so visuals are tied to the attack lifecycle.
             attackManager.addAttack({
                 mesh: null,
                 position: this.owner.root.position.clone().add(new THREE.Vector3(0, 1, 0)),
@@ -71,7 +72,8 @@ export class IceShard extends Weapon {
                 piercing: stats.piercing,
                 radius: 0.3,
                 hitColor: '#FFF9E6',
-                hitSound: 'shoot_ice'
+                hitSound: 'shoot_ice',
+                fxRef: fxRef
             });
         }
     }

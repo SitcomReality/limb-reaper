@@ -146,7 +146,20 @@ export class AttackManager {
             }
 
             if (attack.life <= 0) {
+                // Remove any visual mesh
                 if (attack.mesh) this.scene.remove(attack.mesh);
+
+                // If there is an associated FX billboard, release it from FXManager so visuals disappear
+                try {
+                    const fxRef = attack.fxRef;
+                    if (fxRef && fxRef.index !== undefined && window.gameManagerRef && window.gameManagerRef.fxManager) {
+                        window.gameManagerRef.fxManager.releaseBillboard(fxRef.index);
+                    }
+                } catch (e) {
+                    // defensive: ignore any errors releasing FX
+                    console.warn('[AttackManager] Failed to release fxRef', e);
+                }
+
                 this.attacks.splice(i, 1);
             }
         }
