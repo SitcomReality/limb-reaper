@@ -181,7 +181,7 @@ export class MeleePummel extends Weapon {
                 uniform vec2 uTexOffset;
                 varying vec2 vUv;
                 void main() {
-                    // Tiled texture sample (use scale + offset)
+                    // Tiled texture sample
                     vec4 tex = texture2D(tDiffuse, vUv * uTexScale + uTexOffset);
 
                     // Radial reveal from the impact point (now starting from the far end)
@@ -204,14 +204,16 @@ export class MeleePummel extends Weapon {
                     float softY = smoothstep(0.0, margin, vUv.y) * (1.0 - smoothstep(1.0 - margin, 1.0, vUv.y));
                     float softRect = softX * softY;
 
-                    // Crack intensity (luminance) and texture alpha
+                    // Crack intensity from texture luminance
                     float crackIntensity = (tex.r + tex.g + tex.b) / 3.0;
-                    float texAlpha = tex.a;
 
                     // Invert 'along' so the shockwave travels from the far end toward the player
                     float along = 1.0 - vUv.y;
+
+                    // Base tint modulated by crack pattern so dark gaps stay dark
                     vec3 baseTint = mix(uColor * 0.8, uColor * 1.2, 1.0 - along);
-                    
+                    baseTint *= (0.3 + 0.7 * crackIntensity);
+
                     // Reduced hot brightness to allow color to show
                     vec3 hotColor = vec3(1.2, 1.4, 2.0);
 
@@ -232,17 +234,11 @@ export class MeleePummel extends Weapon {
                     color += waveTint * wave;
                     crackIntensity += wave * 0.3;
 
-                    // Apply texture color as a tint multiplier so cracks pick up texture hues.
-                    // Blend between pure tint and texture color based on texture alpha to preserve detail.
-                    vec3 texColor = tex.rgb;
-                    vec3 tintMix = mix(color, color * texColor, texAlpha);
-                    // Boost brightness in crack areas, but still respect texture color and heat
-                    vec3 finalColor = tintMix * (0.8 + 1.2 * crackIntensity) * uHeat;
+                    // Final alpha driven by crack pattern + masks
+                    float alpha = crackIntensity * visibleMask * uOpacity * softRect;
 
-                    // Final alpha uses texture alpha to shape opacity as well as computed intensity
-                    float alpha = crackIntensity * visibleMask * uOpacity * softRect * (0.5 + 0.5 * texAlpha);
-
-                    gl_FragColor = vec4(finalColor, alpha);
+                    // Reduced overall multiplier (1.5 instead of 3.0) to prevent blowout
+                    gl_FragColor = vec4(color * uHeat * 1.5, alpha);
                 }
             `,
             transparent: true,
