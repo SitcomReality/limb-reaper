@@ -42,9 +42,11 @@ export class SpinningBlades extends Weapon {
             // Create blade geometry whose back edge sits at the origin and extends only in +Z,
             // so scaling in Z projects the visual forward from the player's pivot.
             const bladeGeo = new THREE.PlaneGeometry(1, 1);
-            // Shift geometry so its local origin is at the back edge (z = 0 -> z = 1)
-            bladeGeo.translate(0, 0, 0.5);
+            // Rotate the plane into XZ then translate along its local +Z so the local origin becomes the back edge.
+            // Rotating first ensures the subsequent translation moves the geometry along the plane's correct local axis,
+            // preventing the visual from being centered on both sides of the player.
             bladeGeo.rotateX(-Math.PI / 2); // Lay flat on XZ plane
+            bladeGeo.translate(0, 0, 0.5);  // Shift so local origin sits at the back edge (blade extends +Z)
 
             // Create a custom texture for the blade with trail/blur
             const canvas = document.createElement('canvas');
