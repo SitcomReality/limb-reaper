@@ -68,7 +68,16 @@ export class AttackManager {
                 }
             }
             
+            // Determine if this attack can pierce
+            let canPierce = false;
+            if (attack.piercing === true) {
+                canPierce = true;
+            } else if (attack.owner && attack.owner.stats && typeof attack.owner.stats.piercing === 'number') {
+                canPierce = attack.owner.stats.piercing >= 1;
+            }
+
             // Check environment collision for projectiles
+            let destroyedByPillar = false;
             if (environmentManager && attack.velocity && attack.velocity.length() > 0) {
                 const pillarHit = environmentManager.checkProjectileCollision(attack.position, attack.radius || 0.3);
                 if (pillarHit) {
@@ -82,14 +91,17 @@ export class AttackManager {
                         // Call onHit but it should only trigger AoE, not damage
                         onHit(fakeEnemy, attack);
                     }
-                    // Destroy projectile
-                    attack.life = 0;
-                    continue;
+                    
+                    // Destroy projectile unless it can pierce
+                    if (!canPierce && !attack.isPersistent) {
+                        attack.life = 0;
+                        destroyedByPillar = true;
+                    }
                 }
             }
 
-            // Collision check
-            if (attack.owner === player) { // Assuming player is the only one attacking for now
+            // Collision check (only if not already destroyed by a pillar this frame)
+            if (!destroyedByPillar && attack.owner === player) {
                 for (const enemy of enemies) {
                     if (enemy.state !== 'ACTIVE') continue;
                     
@@ -119,25 +131,12 @@ export class AttackManager {
                         const lastHit = attack.hitCooldowns.get(enemy) || 0;
                         const cooldown = attack.hitInterval || 0.5; // Default 0.5s re-hit for persistent
                         
-                        // If it's a one-shot (velocity > 0 usually) with piercing=false, it hits once then dies
-                        // If piercing=true, it hits once per enemy
-                        // If persistent (velocity=0 or orbital), it hits every X seconds
-
                         if (now - lastHit > cooldown * 1000) {
                             onHit(enemy, attack);
                             attack.hitCooldowns.set(enemy, now);
 
-                            // Determine whether this attack should pierce based on explicit attack flag
-                            // or the owner's numeric piercing stat (piercing >= 1 allows piercing).
-                            let ownerPiercing = false;
-                            if (attack.piercing === true) {
-                                ownerPiercing = true;
-                            } else if (attack.owner && attack.owner.stats && typeof attack.owner.stats.piercing === 'number') {
-                                ownerPiercing = attack.owner.stats.piercing >= 1;
-                            }
-
                             // If neither explicit piercing nor owner piercing stat allows it, destroy non-persistent projectiles.
-                            if (!ownerPiercing && !attack.isPersistent) {
+                            if (!canPierce && !attack.isPersistent) {
                                 attack.life = 0;
                                 break; // Stop checking other enemies if bullet destroyed
                             }

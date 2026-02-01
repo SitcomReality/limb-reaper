@@ -77,7 +77,7 @@ export class Fireball extends Weapon {
                 dotDamage: stats.dotDamage,
                 dotDuration: stats.dotDuration,
                 owner: this.owner,
-                piercing: pStats.piercing > 0,
+                piercing: stats.piercing,
                 radius: 0.5,
                 hitColor: '#ffaa00',
                 hitSound: 'explode'
