@@ -103,8 +103,6 @@ export class FXManager {
                 #include <common>
                 
                 // Manual instancing attributes as some environments fail to resolve standard chunks in ShaderMaterial
-                attribute mat4 instanceMatrix;
-
                 attribute vec2 uvOffset;
                 attribute vec4 customColor;
                 attribute float opacity;
@@ -118,6 +116,7 @@ export class FXManager {
                     vColor = customColor;
                     vOpacity = opacity;
                     
+                    // Three.js provides instanceMatrix automatically for instanced meshes
                     // Extract local scale from the instance matrix
                     vec3 scale;
                     scale.x = length(instanceMatrix[0].xyz);
