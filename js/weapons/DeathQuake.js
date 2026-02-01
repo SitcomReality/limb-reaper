@@ -98,8 +98,16 @@ export class MeleePummel extends Weapon {
             .add(dir.clone().multiplyScalar(finalLength * 0.5));
 
         // Unified Dimensions for Hitbox and Visuals
-        const hitboxWidth = finalRadius * 2.5;
-        const hitboxLength = finalLength;
+        // Extend the zone backwards to ensure enemies near/behind the player are hit
+        const backOffset = 2.5;
+        const hitboxWidth = finalRadius * 3.5; // More forgiving width
+        const hitboxLength = finalLength + backOffset;
+
+        // The center of the OBB needs to be shifted so the "back" of the rectangle is behind the player
+        const centerShift = (finalLength - backOffset) * 0.5;
+        visualPos.copy(this.owner.root.position)
+            .add(new THREE.Vector3(0, 0.1, 0))
+            .add(dir.clone().multiplyScalar(centerShift));
 
         // Visual: Create a flat projected slash effect
         const visualGeo = new THREE.PlaneGeometry(hitboxWidth, hitboxLength);
@@ -160,7 +168,8 @@ export class MeleePummel extends Weapon {
                 uColor: { value: new THREE.Color(stats.color) },
                 uProgress: { value: 0.0 },
                 uOpacity: { value: 1.0 },
-                uHeat: { value: 1.0 }
+                uHeat: { value: 1.0 },
+                uPlayerUV: { value: new THREE.Vector2(0.5, backOffset / hitboxLength) }
             },
             vertexShader: `
                 varying vec2 vUv;
@@ -175,18 +184,21 @@ export class MeleePummel extends Weapon {
                 uniform float uProgress;
                 uniform float uOpacity;
                 uniform float uHeat;
+                uniform vec2 uPlayerUV;
                 varying vec2 vUv;
                 void main() {
                     vec4 tex = texture2D(tDiffuse, vUv);
                     
-                    // Radial reveal: compute distance from texture center so the cracks
-                    // are exposed starting at the center (player) and expanding outward.
-                    vec2 centered = vUv - vec2(0.5, 0.5);
+                    // Radial reveal: compute distance from the player's relative position on the quad
+                    // so the cracks are exposed starting at the player and expanding outward.
+                    vec2 centered = vUv - uPlayerUV;
+                    // Adjust for aspect ratio so reveal is circular in world space
+                    centered.x *= 0.5; 
                     float dist = length(centered);
                     
-                    // uProgress ranges 0..1; reveal radius maps to normalized distance 0..~0.707.
+                    // uProgress ranges 0..1; reveal radius maps to normalized distance.
                     // We bias the comparison so reveal feels slightly faster near the center.
-                    float reveal = smoothstep(uProgress - 0.12, uProgress, dist);
+                    float reveal = smoothstep(uProgress - 0.25, uProgress, dist);
                     
                     // Leading edge highlight (white-hot) uses a narrow band around the reveal radius.
                     float edgeWidth = 0.04;
@@ -276,47 +288,5 @@ export class MeleePummel extends Weapon {
                 }
             }
         });
-
-        // --- NEW: small instant nova to ensure nearby enemies (including those hitting player) take damage ---
-        try {
-            const novaRadius = Math.max(1.2, finalRadius * 0.5);
-            const novaDamage = Math.max(1, stats.damage * 0.6);
-            
-            const novaGeo = new THREE.CircleGeometry(novaRadius, 20);
-            novaGeo.rotateX(-Math.PI / 2);
-            const novaMat = new THREE.MeshBasicMaterial({
-                color: '#FFF200',
-                transparent: true,
-                opacity: 0.9,
-                blending: THREE.AdditiveBlending,
-                depthWrite: false,
-                side: THREE.DoubleSide
-            });
-            const novaMesh = new THREE.Mesh(novaGeo, novaMat);
-            
-            attackManager.addAttack({
-                mesh: novaMesh,
-                position: this.owner.root.position.clone().add(new THREE.Vector3(0, 0.05, 0)),
-                life: 0.18,
-                damage: novaDamage,
-                aoeRadius: novaRadius,
-                aoeDamage: novaDamage,
-                owner: this.owner,
-                piercing: true,
-                isPersistent: false,
-                hitInterval: 0.01,
-                hitColor: '#FFF200',
-                hitSound: 'impact_heavy',
-                onUpdate: (att, dt) => {
-                    if (att.mesh && att.mesh.material) {
-                        att.mesh.material.opacity = Math.max(0, att.mesh.material.opacity - dt * 6);
-                        att.mesh.scale.multiplyScalar(1.0 + dt * 1.2);
-                    }
-                }
-            });
-        } catch (e) {
-            // defensive: if anything fails building the nova, continue without it
-            console.warn('DeathQuake nova spawn failed', e);
-        }
     }
 }
