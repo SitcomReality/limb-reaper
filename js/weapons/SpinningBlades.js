@@ -80,6 +80,7 @@ export class SpinningBlades extends Weapon {
             });
             
             const mesh = new THREE.Mesh(bladeGeo, mat);
+            mesh.userData.isBillboard = true; // Mark as billboard for proper facing
 
             const attack = attackManager.addAttack({
                 mesh: mesh,
