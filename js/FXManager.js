@@ -100,28 +100,33 @@ export class FXManager {
                 map: { value: texture }
             },
             vertexShader: `
+                #include <common>
+                #include <instancing_pars_vertex>
+
                 attribute vec2 uvOffset;
                 attribute vec4 customColor;
                 attribute float opacity;
-                attribute mat4 instanceMatrix;
 
                 varying vec2 vUv;
                 varying vec4 vColor;
                 varying float vOpacity;
                 
                 void main() {
+                    #include <instancing_vertex>
+
                     vUv = uv * 0.25 + uvOffset;
                     vColor = customColor;
                     vOpacity = opacity;
                     
-                    // Transformation to View Space center
-                    vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-                    
-                    // Extract local scale from the instance matrix columns
+                    // Extract local scale from the instance matrix
                     vec3 scale;
-                    scale.x = length(vec3(instanceMatrix[0].xyz));
-                    scale.y = length(vec3(instanceMatrix[1].xyz));
-                    scale.z = length(vec3(instanceMatrix[2].xyz));
+                    scale.x = length(instanceMatrix[0].xyz);
+                    scale.y = length(instanceMatrix[1].xyz);
+                    scale.z = length(instanceMatrix[2].xyz);
+                    
+                    // Compute world position then transform to view space for billboarding
+                    vec4 worldPosition = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+                    vec4 mvPosition = viewMatrix * worldPosition;
                     
                     // Apply billboard expansion in view space
                     mvPosition.xyz += position * scale;
@@ -136,7 +141,7 @@ export class FXManager {
                 
                 void main() {
                     vec4 texColor = texture2D(map, vUv);
-                    if (texColor.a < 0.01) discard;
+                    if (texColor.a < 0.05) discard;
                     gl_FragColor = texColor * vColor * vOpacity;
                 }
             `,
