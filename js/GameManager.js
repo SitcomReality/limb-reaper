@@ -9,6 +9,7 @@ import { ShadowManager } from './ShadowManager.js';
 import { CombatHandler } from './game/CombatHandler.js';
 import { LimbHandler } from './game/LimbHandler.js';
 import { UpgradeHandler } from './game/UpgradeHandler.js';
+import { FXManager } from './FXManager.js';
 
 export class GameManager {
     constructor(scene, audioManager, saveManager, shadowManager = null, environmentManager = null) {
@@ -31,6 +32,7 @@ export class GameManager {
         this.attackManager = new AttackManager(scene);
         this.particleManager = new ParticleManager(scene);
         this.upgradeManager = new UpgradeManager();
+        this.fxManager = new FXManager(scene);
         
         // Camera will be set by main.js after initialization
         this.camera = null;
@@ -240,6 +242,7 @@ export class GameManager {
         });
 
         this.particleManager.update(delta);
+        this.fxManager.update(delta);
         this.limbHandler.update(delta, player);
     }
 

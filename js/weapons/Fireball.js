@@ -48,41 +48,26 @@ export class Fireball extends Weapon {
         // For now, we'll leave cast sounds for a future refactor or adding to Weapon class.
 
         for (let i = 0; i < count; i++) {
-            // Billboard sprite for fireball
-            const geo = new THREE.PlaneGeometry(0.6, 0.6);
-            
-            const canvas = document.createElement('canvas');
-            canvas.width = 64;
-            canvas.height = 64;
-            const ctx = canvas.getContext('2d');
-            
-            // Draw fireball
-            const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-            gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
-            gradient.addColorStop(0.3, 'rgba(255, 200, 0, 1)');
-            gradient.addColorStop(0.7, 'rgba(0, 229, 255, 0.8)');
-            gradient.addColorStop(1, 'rgba(0, 229, 255, 0)');
-            ctx.fillStyle = gradient;
-            ctx.fillRect(0, 0, 64, 64);
-            
-            const texture = new THREE.CanvasTexture(canvas);
-            const mat = new THREE.MeshBasicMaterial({ 
-                map: texture,
-                transparent: true,
-                depthWrite: false,
-                blending: THREE.AdditiveBlending
-            });
-            const mesh = new THREE.Mesh(geo, mat);
-            mesh.userData.isBillboard = true;
-
             // Spread logic
             const angleOffset = count > 1 ? (i - 0.5) * 0.3 : 0;
             const dir = dirToTarget.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), angleOffset);
-
             const velocity = dir.multiplyScalar(stats.speed);
 
+            // Use FXManager for visual if available
+            if (window.gameManagerRef && window.gameManagerRef.fxManager) {
+                window.gameManagerRef.fxManager.spawnBillboard({
+                    sprite: 'fireball',
+                    position: this.owner.root.position.clone().add(new THREE.Vector3(0, 1, 0)),
+                    velocity: velocity,
+                    scale: 0.6,
+                    color: stats.color,
+                    life: 2.0
+                });
+            }
+
+            // Hitbox remains in AttackManager (invisible)
             attackManager.addAttack({
-                mesh: mesh,
+                mesh: null, // No visual mesh, handled by FXManager
                 position: this.owner.root.position.clone().add(new THREE.Vector3(0, 1, 0)),
                 velocity: velocity,
                 life: 2.0,
@@ -95,7 +80,7 @@ export class Fireball extends Weapon {
                 piercing: pStats.piercing > 0,
                 radius: 0.5,
                 hitColor: '#ffaa00',
-                hitSound: 'explode' 
+                hitSound: 'explode'
             });
         }
     }

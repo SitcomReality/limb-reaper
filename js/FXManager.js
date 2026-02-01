@@ -1,0 +1,392 @@
+import * as THREE from 'three';
+
+/**
+ * FXManager - High-performance instanced rendering for projectiles and particles
+ * Uses a single draw call per FX type instead of one per effect.
+ */
+export class FXManager {
+    constructor(scene, camera) {
+        this.scene = scene;
+        this.camera = camera;
+        
+        // Billboard sprites (projectiles, explosions)
+        this.billboards = this.createBillboardPool(300);
+        
+        // Ground decals (impacts, AOE circles)
+        this.decals = this.createDecalPool(200);
+        
+        // Simple particles (blood, debris)
+        this.particles = this.createParticlePool(400);
+        
+        this.activeBillboards = [];
+        this.activeDecals = [];
+        this.activeParticles = [];
+    }
+
+    createBillboardPool(maxCount) {
+        const geometry = new THREE.PlaneGeometry(1, 1);
+        
+        // Create texture atlas
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+        
+        // Draw different sprite types into atlas (4x4 grid = 16 sprite types)
+        const spriteSize = 128;
+        const sprites = [
+            { name: 'fireball', draw: (ctx, x, y) => {
+                const gradient = ctx.createRadialGradient(x + 64, y + 64, 0, x + 64, y + 64, 64);
+                gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
+                gradient.addColorStop(0.3, 'rgba(255, 200, 0, 1)');
+                gradient.addColorStop(0.7, 'rgba(0, 229, 255, 0.8)');
+                gradient.addColorStop(1, 'rgba(0, 229, 255, 0)');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(x, y, spriteSize, spriteSize);
+            }},
+            { name: 'ice', draw: (ctx, x, y) => {
+                ctx.fillStyle = '#FFFFFF';
+                ctx.beginPath();
+                ctx.moveTo(x + 64, y);
+                ctx.lineTo(x + 32, y + 128);
+                ctx.lineTo(x + 96, y + 128);
+                ctx.closePath();
+                ctx.fill();
+                const gradient = ctx.createLinearGradient(x, y, x, y + 128);
+                gradient.addColorStop(0, 'rgba(179, 230, 255, 1)');
+                gradient.addColorStop(0.5, 'rgba(51, 255, 0, 0.8)');
+                gradient.addColorStop(1, 'rgba(51, 255, 0, 0.3)');
+                ctx.fillStyle = gradient;
+                ctx.globalCompositeOperation = 'multiply';
+                ctx.fillRect(x, y, spriteSize, spriteSize);
+                ctx.globalCompositeOperation = 'source-over';
+            }},
+            { name: 'soul', draw: (ctx, x, y) => {
+                const gradient = ctx.createRadialGradient(x + 64, y + 64, 0, x + 64, y + 64, 64);
+                gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
+                gradient.addColorStop(0.4, 'rgba(255, 0, 255, 1)');
+                gradient.addColorStop(0.8, 'rgba(153, 102, 255, 0.6)');
+                gradient.addColorStop(1, 'rgba(153, 102, 255, 0)');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(x, y, spriteSize, spriteSize);
+            }},
+            { name: 'spark', draw: (ctx, x, y) => {
+                const gradient = ctx.createRadialGradient(x + 64, y + 64, 0, x + 64, y + 64, 64);
+                gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
+                gradient.addColorStop(0.5, 'rgba(255, 242, 0, 0.8)');
+                gradient.addColorStop(1, 'rgba(255, 242, 0, 0)');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(x, y, spriteSize, spriteSize);
+            }}
+        ];
+        
+        sprites.forEach((sprite, i) => {
+            const col = i % 4;
+            const row = Math.floor(i / 4);
+            sprite.draw(ctx, col * spriteSize, row * spriteSize);
+            sprite.uvOffset = new THREE.Vector2(col * 0.25, row * 0.25);
+        });
+        
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.needsUpdate = true;
+        
+        const material = new THREE.ShaderMaterial({
+            uniforms: {
+                map: { value: texture },
+                cameraBillboard: { value: 1 }
+            },
+            vertexShader: `
+                attribute vec2 uvOffset;
+                attribute vec4 customColor;
+                attribute float opacity;
+                varying vec2 vUv;
+                varying vec4 vColor;
+                varying float vOpacity;
+                
+                void main() {
+                    vUv = uv * 0.25 + uvOffset;
+                    vColor = customColor;
+                    vOpacity = opacity;
+                    
+                    vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+                    vec3 scale;
+                    scale.x = length(vec3(instanceMatrix[0].x, instanceMatrix[0].y, instanceMatrix[0].z));
+                    scale.y = length(vec3(instanceMatrix[1].x, instanceMatrix[1].y, instanceMatrix[1].z));
+                    scale.z = length(vec3(instanceMatrix[2].x, instanceMatrix[2].y, instanceMatrix[2].z));
+                    
+                    mvPosition.xyz += position * scale;
+                    gl_Position = projectionMatrix * mvPosition;
+                }
+            `,
+            fragmentShader: `
+                uniform sampler2D map;
+                varying vec2 vUv;
+                varying vec4 vColor;
+                varying float vOpacity;
+                
+                void main() {
+                    vec4 texColor = texture2D(map, vUv);
+                    gl_FragColor = texColor * vColor * vOpacity;
+                }
+            `,
+            transparent: true,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+        });
+        
+        const mesh = new THREE.InstancedMesh(geometry, material, maxCount);
+        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        
+        // Custom attributes
+        const uvOffsets = new Float32Array(maxCount * 2);
+        const colors = new Float32Array(maxCount * 4);
+        const opacities = new Float32Array(maxCount);
+        
+        mesh.geometry.setAttribute('uvOffset', new THREE.InstancedBufferAttribute(uvOffsets, 2));
+        mesh.geometry.setAttribute('customColor', new THREE.InstancedBufferAttribute(colors, 4));
+        mesh.geometry.setAttribute('opacity', new THREE.InstancedBufferAttribute(opacities, 1));
+        
+        mesh.count = 0;
+        mesh.frustumCulled = false;
+        this.scene.add(mesh);
+        
+        return { mesh, sprites, maxCount, free: [] };
+    }
+
+    createDecalPool(maxCount) {
+        const geometry = new THREE.CircleGeometry(1, 32);
+        geometry.rotateX(-Math.PI / 2);
+        
+        const material = new THREE.MeshBasicMaterial({
+            transparent: true,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+        });
+        
+        const mesh = new THREE.InstancedMesh(geometry, material, maxCount);
+        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        
+        const colors = new Float32Array(maxCount * 4);
+        const opacities = new Float32Array(maxCount);
+        
+        mesh.geometry.setAttribute('customColor', new THREE.InstancedBufferAttribute(colors, 4));
+        mesh.geometry.setAttribute('opacity', new THREE.InstancedBufferAttribute(opacities, 1));
+        
+        mesh.count = 0;
+        mesh.frustumCulled = false;
+        this.scene.add(mesh);
+        
+        return { mesh, maxCount, free: [] };
+    }
+
+    createParticlePool(maxCount) {
+        const geometry = new THREE.BoxGeometry(0.1, 0.1, 0.1);
+        
+        const material = new THREE.MeshStandardMaterial({
+            transparent: true,
+            depthWrite: false
+        });
+        
+        const mesh = new THREE.InstancedMesh(geometry, material, maxCount);
+        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        
+        const colors = new Float32Array(maxCount * 3);
+        const emissives = new Float32Array(maxCount * 3);
+        const opacities = new Float32Array(maxCount);
+        
+        mesh.geometry.setAttribute('color', new THREE.InstancedBufferAttribute(colors, 3));
+        mesh.geometry.setAttribute('emissive', new THREE.InstancedBufferAttribute(emissives, 3));
+        mesh.geometry.setAttribute('opacity', new THREE.InstancedBufferAttribute(opacities, 1));
+        
+        mesh.count = 0;
+        this.scene.add(mesh);
+        
+        return { mesh, maxCount, free: [] };
+    }
+
+    spawnBillboard(config) {
+        const pool = this.billboards;
+        
+        let index;
+        if (pool.free.length > 0) {
+            index = pool.free.pop();
+        } else if (pool.mesh.count < pool.maxCount) {
+            index = pool.mesh.count++;
+        } else {
+            return null; // Pool exhausted
+        }
+        
+        const sprite = pool.sprites.find(s => s.name === config.sprite) || pool.sprites[0];
+        
+        const fx = {
+            index,
+            position: config.position.clone(),
+            velocity: config.velocity ? config.velocity.clone() : new THREE.Vector3(),
+            scale: config.scale || 1,
+            color: new THREE.Color(config.color || '#ffffff'),
+            life: config.life || 1,
+            maxLife: config.life || 1,
+            uvOffset: sprite.uvOffset,
+            rotation: config.rotation || 0,
+            onUpdate: config.onUpdate
+        };
+        
+        this.activeBillboards.push(fx);
+        this.updateBillboardInstance(fx);
+        
+        return fx;
+    }
+
+    spawnParticle(config) {
+        const pool = this.particles;
+        
+        let index;
+        if (pool.free.length > 0) {
+            index = pool.free.pop();
+        } else if (pool.mesh.count < pool.maxCount) {
+            index = pool.mesh.count++;
+        } else {
+            return null;
+        }
+        
+        const fx = {
+            index,
+            position: config.position.clone(),
+            velocity: config.velocity || new THREE.Vector3(),
+            scale: config.scale || 1,
+            color: new THREE.Color(config.color || '#ffffff'),
+            emissive: config.emissive || false,
+            life: config.life || 1,
+            maxLife: config.life || 1,
+            rotation: new THREE.Euler(0, 0, 0),
+            rotationVel: config.rotationVel || new THREE.Vector3()
+        };
+        
+        this.activeParticles.push(fx);
+        this.updateParticleInstance(fx);
+        
+        return fx;
+    }
+
+    updateBillboardInstance(fx) {
+        const pool = this.billboards;
+        const matrix = new THREE.Matrix4();
+        const position = new THREE.Vector3().copy(fx.position);
+        const quaternion = new THREE.Quaternion();
+        const scale = new THREE.Vector3(fx.scale, fx.scale, fx.scale);
+        
+        matrix.compose(position, quaternion, scale);
+        pool.mesh.setMatrixAt(fx.index, matrix);
+        
+        const uvAttr = pool.mesh.geometry.attributes.uvOffset;
+        uvAttr.setXY(fx.index, fx.uvOffset.x, fx.uvOffset.y);
+        
+        const colorAttr = pool.mesh.geometry.attributes.customColor;
+        colorAttr.setXYZW(fx.index, fx.color.r, fx.color.g, fx.color.b, 1);
+        
+        const opacityAttr = pool.mesh.geometry.attributes.opacity;
+        const opacity = Math.max(0, Math.min(1, fx.life / fx.maxLife));
+        opacityAttr.setX(fx.index, opacity);
+    }
+
+    updateParticleInstance(fx) {
+        const pool = this.particles;
+        const matrix = new THREE.Matrix4();
+        const quaternion = new THREE.Quaternion().setFromEuler(fx.rotation);
+        const scale = new THREE.Vector3(fx.scale, fx.scale, fx.scale);
+        
+        matrix.compose(fx.position, quaternion, scale);
+        pool.mesh.setMatrixAt(fx.index, matrix);
+        
+        const colorAttr = pool.mesh.geometry.attributes.color;
+        colorAttr.setXYZ(fx.index, fx.color.r, fx.color.g, fx.color.b);
+        
+        if (fx.emissive) {
+            const emissiveAttr = pool.mesh.geometry.attributes.emissive;
+            emissiveAttr.setXYZ(fx.index, fx.color.r, fx.color.g, fx.color.b);
+        }
+        
+        const opacityAttr = pool.mesh.geometry.attributes.opacity;
+        const opacity = Math.max(0, fx.life / fx.maxLife);
+        opacityAttr.setX(fx.index, opacity);
+    }
+
+    update(delta) {
+        // Update billboards
+        for (let i = this.activeBillboards.length - 1; i >= 0; i--) {
+            const fx = this.activeBillboards[i];
+            fx.life -= delta;
+            
+            if (fx.onUpdate) {
+                fx.onUpdate(fx, delta);
+            } else {
+                fx.position.add(fx.velocity.clone().multiplyScalar(delta));
+            }
+            
+            if (fx.life <= 0) {
+                this.billboards.free.push(fx.index);
+                this.activeBillboards.splice(i, 1);
+            } else {
+                this.updateBillboardInstance(fx);
+            }
+        }
+        
+        // Update particles
+        for (let i = this.activeParticles.length - 1; i >= 0; i--) {
+            const fx = this.activeParticles[i];
+            fx.life -= delta;
+            
+            fx.velocity.y -= 9.8 * delta;
+            fx.position.add(fx.velocity.clone().multiplyScalar(delta));
+            
+            if (fx.position.y < 0.05) {
+                fx.position.y = 0.05;
+                fx.velocity.multiplyScalar(0.7);
+            }
+            
+            fx.rotation.x += fx.rotationVel.x * delta;
+            fx.rotation.y += fx.rotationVel.y * delta;
+            fx.rotation.z += fx.rotationVel.z * delta;
+            
+            fx.scale = fx.life / fx.maxLife;
+            
+            if (fx.life <= 0) {
+                this.particles.free.push(fx.index);
+                this.activeParticles.splice(i, 1);
+            } else {
+                this.updateParticleInstance(fx);
+            }
+        }
+        
+        // Mark attributes as needing update
+        if (this.activeBillboards.length > 0) {
+            const pool = this.billboards;
+            pool.mesh.instanceMatrix.needsUpdate = true;
+            pool.mesh.geometry.attributes.uvOffset.needsUpdate = true;
+            pool.mesh.geometry.attributes.customColor.needsUpdate = true;
+            pool.mesh.geometry.attributes.opacity.needsUpdate = true;
+        }
+        
+        if (this.activeParticles.length > 0) {
+            const pool = this.particles;
+            pool.mesh.instanceMatrix.needsUpdate = true;
+            pool.mesh.geometry.attributes.color.needsUpdate = true;
+            pool.mesh.geometry.attributes.opacity.needsUpdate = true;
+        }
+    }
+
+    clear() {
+        this.activeBillboards = [];
+        this.activeParticles = [];
+        this.activeDecals = [];
+        
+        this.billboards.mesh.count = 0;
+        this.billboards.free = [];
+        
+        this.particles.mesh.count = 0;
+        this.particles.free = [];
+        
+        this.decals.mesh.count = 0;
+        this.decals.free = [];
+    }
+}

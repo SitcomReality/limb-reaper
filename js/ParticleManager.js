@@ -10,11 +10,64 @@ export class ParticleManager {
     }
 
     spawnBlood(position, count = 5) {
-        this.spawnGeneric(position, count, '#FF0099', 0.1, 1.0, true); // Neon Magenta "Blood"
+        // Use FXManager if available
+        if (window.gameManagerRef && window.gameManagerRef.fxManager) {
+            for (let i = 0; i < count; i++) {
+                window.gameManagerRef.fxManager.spawnParticle({
+                    position: position.clone().add(new THREE.Vector3(
+                        (Math.random() - 0.5) * 0.2,
+                        (Math.random() - 0.5) * 0.2,
+                        (Math.random() - 0.5) * 0.2
+                    )),
+                    velocity: new THREE.Vector3(
+                        (Math.random() - 0.5) * 6,
+                        Math.random() * 6 + 2,
+                        (Math.random() - 0.5) * 6
+                    ),
+                    color: '#FF0099',
+                    emissive: true,
+                    life: 1.0 + Math.random() * 0.5,
+                    scale: 1.0,
+                    rotationVel: new THREE.Vector3(
+                        Math.random() * 10,
+                        Math.random() * 10,
+                        Math.random() * 10
+                    )
+                });
+            }
+        } else {
+            this.spawnGeneric(position, count, '#FF0099', 0.1, 1.0, true);
+        }
     }
 
     spawnImpact(position, color = '#ffffff', count = 5) {
-        this.spawnGeneric(position, count, color, 0.15, 0.5, true);
+        if (window.gameManagerRef && window.gameManagerRef.fxManager) {
+            for (let i = 0; i < count; i++) {
+                window.gameManagerRef.fxManager.spawnParticle({
+                    position: position.clone().add(new THREE.Vector3(
+                        (Math.random() - 0.5) * 0.2,
+                        (Math.random() - 0.5) * 0.2,
+                        (Math.random() - 0.5) * 0.2
+                    )),
+                    velocity: new THREE.Vector3(
+                        (Math.random() - 0.5) * 6,
+                        Math.random() * 6 + 2,
+                        (Math.random() - 0.5) * 6
+                    ),
+                    color: color,
+                    emissive: true,
+                    life: 0.5 + Math.random() * 0.5,
+                    scale: 1.0,
+                    rotationVel: new THREE.Vector3(
+                        Math.random() * 10,
+                        Math.random() * 10,
+                        Math.random() * 10
+                    )
+                });
+            }
+        } else {
+            this.spawnGeneric(position, count, color, 0.15, 0.5, true);
+        }
     }
 
     spawnAoE(position, radius, color) {

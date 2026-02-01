@@ -40,46 +40,25 @@ export class IceShard extends Weapon {
         const dirToTarget = new THREE.Vector3().subVectors(target.root.position, this.owner.root.position).normalize();
 
         for (let i = 0; i < count; i++) {
-            // Billboard sprite for ice shard
-            const geo = new THREE.PlaneGeometry(0.3, 0.6);
-            
-            const canvas = document.createElement('canvas');
-            canvas.width = 32;
-            canvas.height = 64;
-            const ctx = canvas.getContext('2d');
-            
-            // Draw ice shard shape
-            ctx.fillStyle = '#FFFFFF';
-            ctx.beginPath();
-            ctx.moveTo(16, 0);
-            ctx.lineTo(8, 64);
-            ctx.lineTo(24, 64);
-            ctx.closePath();
-            ctx.fill();
-            
-            const gradient = ctx.createLinearGradient(0, 0, 0, 64);
-            gradient.addColorStop(0, 'rgba(179, 230, 255, 1)');
-            gradient.addColorStop(0.5, 'rgba(51, 255, 0, 0.8)');
-            gradient.addColorStop(1, 'rgba(51, 255, 0, 0.3)');
-            ctx.fillStyle = gradient;
-            ctx.globalCompositeOperation = 'multiply';
-            ctx.fillRect(0, 0, 32, 64);
-            
-            const texture = new THREE.CanvasTexture(canvas);
-            const mat = new THREE.MeshBasicMaterial({ 
-                map: texture,
-                transparent: true,
-                depthWrite: false
-            });
-            const mesh = new THREE.Mesh(geo, mat);
-            mesh.userData.isBillboard = true;
-
             const angleOffset = count > 1 ? (i - 0.5) * 0.2 : 0;
             const dir = dirToTarget.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), angleOffset);
             const velocity = dir.multiplyScalar(stats.speed);
 
+            // Use FXManager for visual if available
+            if (window.gameManagerRef && window.gameManagerRef.fxManager) {
+                window.gameManagerRef.fxManager.spawnBillboard({
+                    sprite: 'ice',
+                    position: this.owner.root.position.clone().add(new THREE.Vector3(0, 1, 0)),
+                    velocity: velocity,
+                    scale: 0.4,
+                    color: stats.color,
+                    life: 1.5
+                });
+            }
+
+            // Hitbox remains in AttackManager
             attackManager.addAttack({
-                mesh: mesh,
+                mesh: null,
                 position: this.owner.root.position.clone().add(new THREE.Vector3(0, 1, 0)),
                 velocity: velocity,
                 life: 1.5,
@@ -91,11 +70,6 @@ export class IceShard extends Weapon {
                 owner: this.owner,
                 piercing: stats.pierce,
                 radius: 0.3,
-                rotation: {
-                    x: 0,
-                    y: Math.atan2(dir.x, dir.z),
-                    z: 0
-                },
                 hitColor: '#FFF9E6',
                 hitSound: 'shoot_ice'
             });
