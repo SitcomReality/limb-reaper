@@ -276,5 +276,47 @@ export class MeleePummel extends Weapon {
                 }
             }
         });
+
+        // --- NEW: small instant nova to ensure nearby enemies (including those hitting player) take damage ---
+        try {
+            const novaRadius = Math.max(1.2, finalRadius * 0.5);
+            const novaDamage = Math.max(1, stats.damage * 0.6);
+            
+            const novaGeo = new THREE.CircleGeometry(novaRadius, 20);
+            novaGeo.rotateX(-Math.PI / 2);
+            const novaMat = new THREE.MeshBasicMaterial({
+                color: '#FFF200',
+                transparent: true,
+                opacity: 0.9,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false,
+                side: THREE.DoubleSide
+            });
+            const novaMesh = new THREE.Mesh(novaGeo, novaMat);
+            
+            attackManager.addAttack({
+                mesh: novaMesh,
+                position: this.owner.root.position.clone().add(new THREE.Vector3(0, 0.05, 0)),
+                life: 0.18,
+                damage: novaDamage,
+                aoeRadius: novaRadius,
+                aoeDamage: novaDamage,
+                owner: this.owner,
+                piercing: true,
+                isPersistent: false,
+                hitInterval: 0.01,
+                hitColor: '#FFF200',
+                hitSound: 'impact_heavy',
+                onUpdate: (att, dt) => {
+                    if (att.mesh && att.mesh.material) {
+                        att.mesh.material.opacity = Math.max(0, att.mesh.material.opacity - dt * 6);
+                        att.mesh.scale.multiplyScalar(1.0 + dt * 1.2);
+                    }
+                }
+            });
+        } catch (e) {
+            // defensive: if anything fails building the nova, continue without it
+            console.warn('DeathQuake nova spawn failed', e);
+        }
     }
 }
