@@ -319,6 +319,7 @@ export class FXManager {
 
     update(delta) {
         // Update billboards
+        const bbPool = this.billboards;
         for (let i = this.activeBillboards.length - 1; i >= 0; i--) {
             const fx = this.activeBillboards[i];
             fx.life -= delta;
@@ -330,11 +331,13 @@ export class FXManager {
             }
             
             if (fx.life <= 0) {
-                this.billboards.free.push(fx.index);
-                // Kill visibility for pooled instance
-                const opacityAttr = pool.mesh.geometry.attributes.opacity;
-                opacityAttr.setX(fx.index, 0);
-                opacityAttr.needsUpdate = true;
+                bbPool.free.push(fx.index);
+                // Kill visibility for pooled instance (safely guard attributes)
+                const opacityAttr = bbPool.mesh.geometry.attributes.opacity;
+                if (opacityAttr) {
+                    opacityAttr.setX(fx.index, 0);
+                    opacityAttr.needsUpdate = true;
+                }
                 
                 this.activeBillboards.splice(i, 1);
             } else {
@@ -343,6 +346,7 @@ export class FXManager {
         }
         
         // Update particles
+        const pPool = this.particles;
         for (let i = this.activeParticles.length - 1; i >= 0; i--) {
             const fx = this.activeParticles[i];
             fx.life -= delta;
@@ -362,11 +366,13 @@ export class FXManager {
             fx.scale = fx.life / fx.maxLife;
             
             if (fx.life <= 0) {
-                this.particles.free.push(fx.index);
-                // Kill visibility for pooled instance
-                const opacityAttr = pool.mesh.geometry.attributes.opacity;
-                opacityAttr.setX(fx.index, 0);
-                opacityAttr.needsUpdate = true;
+                pPool.free.push(fx.index);
+                // Kill visibility for pooled instance (safely guard attributes)
+                const opacityAttr = pPool.mesh.geometry.attributes.opacity;
+                if (opacityAttr) {
+                    opacityAttr.setX(fx.index, 0);
+                    opacityAttr.needsUpdate = true;
+                }
 
                 this.activeParticles.splice(i, 1);
             } else {
@@ -378,16 +384,16 @@ export class FXManager {
         if (this.activeBillboards.length > 0) {
             const pool = this.billboards;
             pool.mesh.instanceMatrix.needsUpdate = true;
-            pool.mesh.geometry.attributes.uvOffset.needsUpdate = true;
-            pool.mesh.geometry.attributes.customColor.needsUpdate = true;
-            pool.mesh.geometry.attributes.opacity.needsUpdate = true;
+            if (pool.mesh.geometry.attributes.uvOffset) pool.mesh.geometry.attributes.uvOffset.needsUpdate = true;
+            if (pool.mesh.geometry.attributes.customColor) pool.mesh.geometry.attributes.customColor.needsUpdate = true;
+            if (pool.mesh.geometry.attributes.opacity) pool.mesh.geometry.attributes.opacity.needsUpdate = true;
         }
         
         if (this.activeParticles.length > 0) {
             const pool = this.particles;
             pool.mesh.instanceMatrix.needsUpdate = true;
-            pool.mesh.geometry.attributes.color.needsUpdate = true;
-            pool.mesh.geometry.attributes.opacity.needsUpdate = true;
+            if (pool.mesh.geometry.attributes.color) pool.mesh.geometry.attributes.color.needsUpdate = true;
+            if (pool.mesh.geometry.attributes.opacity) pool.mesh.geometry.attributes.opacity.needsUpdate = true;
         }
     }
 
