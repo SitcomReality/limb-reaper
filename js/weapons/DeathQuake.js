@@ -127,9 +127,14 @@ export class MeleePummel extends Weapon {
         cracksTex.rotation = (rotIndex * Math.PI) / 2;
 
         // Compute repeat so tiles are square in world space
-        // Note: We handle tiling in the shader to ensure 1:1 ratio
-        const texScale = new THREE.Vector2(tileCountX, tileCountY);
+        // Note: We handle tiling in the shader to ensure 1:1 ratio.
+        // To render the cracks texture at 2x its original visual scale, halve the repeat values
+        // so each tile covers twice the world-space area.
+        const texScale = new THREE.Vector2(tileCountX * 0.5, tileCountY * 0.5);
         const texOffset = new THREE.Vector2(Math.random() * 20, Math.random() * 20);
+
+        // Also update the cloned texture repeat so any non-shader consumers see the same scale.
+        cracksTex.repeat.set(texScale.x, texScale.y);
 
         // Custom alpha mask that fades the edges smoothly to 0
         const canvas = document.createElement('canvas');
