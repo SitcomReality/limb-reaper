@@ -126,8 +126,18 @@ export class AttackManager {
                         if (now - lastHit > cooldown * 1000) {
                             onHit(enemy, attack);
                             attack.hitCooldowns.set(enemy, now);
-                            
-                            if (!attack.piercing && !attack.isPersistent) {
+
+                            // Determine whether this attack should pierce based on explicit attack flag
+                            // or the owner's numeric piercing stat (piercing >= 1 allows piercing).
+                            let ownerPiercing = false;
+                            if (attack.piercing === true) {
+                                ownerPiercing = true;
+                            } else if (attack.owner && attack.owner.stats && typeof attack.owner.stats.piercing === 'number') {
+                                ownerPiercing = attack.owner.stats.piercing >= 1;
+                            }
+
+                            // If neither explicit piercing nor owner piercing stat allows it, destroy non-persistent projectiles.
+                            if (!ownerPiercing && !attack.isPersistent) {
                                 attack.life = 0;
                                 break; // Stop checking other enemies if bullet destroyed
                             }
