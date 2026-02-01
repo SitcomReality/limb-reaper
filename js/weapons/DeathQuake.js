@@ -169,7 +169,8 @@ export class MeleePummel extends Weapon {
                 uProgress: { value: 0.0 },
                 uOpacity: { value: 1.0 },
                 uHeat: { value: 1.0 },
-                uPlayerUV: { value: new THREE.Vector2(0.5, backOffset / hitboxLength) }
+                // Flip the reveal origin to the far end of the rectangle (opposite the player)
+                uPlayerUV: { value: new THREE.Vector2(0.5, 1.0 - (backOffset / hitboxLength)) }
             },
             vertexShader: `
                 varying vec2 vUv;
