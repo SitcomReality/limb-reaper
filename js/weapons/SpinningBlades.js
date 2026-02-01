@@ -56,21 +56,30 @@ export class SpinningBlades extends Weapon {
             gradient.addColorStop(0.9, 'rgba(255, 255, 255, 1)'); // Sharp tip
             gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');   // Very tip fade
 
-            // Add a vertical gradient for the "motion blur" feel
-            const motionBlur = ctx.createLinearGradient(0, 0, 0, 128);
-            motionBlur.addColorStop(0, 'rgba(255, 255, 255, 0)');   // Top (trail edge)
-            motionBlur.addColorStop(0.8, 'rgba(255, 255, 255, 0.1)'); 
-            motionBlur.addColorStop(0.95, 'rgba(255, 255, 255, 1)'); // Bottom (leading edge)
-            motionBlur.addColorStop(1, 'rgba(255, 255, 255, 0)');
-
-            ctx.fillStyle = gradient;
+            // Draw a stylish energy blade with a trailing edge
+            // We'll use multiple draw operations for better reliability across browsers
+            ctx.clearRect(0, 0, 256, 128);
+            
+            // Outer glow
+            const glowGrad = ctx.createLinearGradient(0, 64, 256, 64);
+            glowGrad.addColorStop(0, 'rgba(0, 229, 255, 0)');
+            glowGrad.addColorStop(0.5, 'rgba(0, 229, 255, 0.3)');
+            glowGrad.addColorStop(0.9, 'rgba(0, 229, 255, 0.6)');
+            glowGrad.addColorStop(1, 'rgba(0, 229, 255, 0)');
+            ctx.fillStyle = glowGrad;
             ctx.fillRect(0, 0, 256, 128);
             
-            ctx.globalCompositeOperation = 'destination-in';
-            ctx.fillStyle = motionBlur;
-            ctx.fillRect(0, 0, 256, 128);
+            // Sharp leading edge
+            const edgeGrad = ctx.createLinearGradient(0, 64, 256, 64);
+            edgeGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+            edgeGrad.addColorStop(0.7, 'rgba(255, 255, 255, 0.5)');
+            edgeGrad.addColorStop(0.9, 'rgba(255, 255, 255, 1)');
+            edgeGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            ctx.fillStyle = edgeGrad;
+            ctx.fillRect(0, 54, 256, 20);
 
             const texture = new THREE.CanvasTexture(canvas);
+            texture.needsUpdate = true;
             const mat = new THREE.MeshBasicMaterial({ 
                 map: texture, 
                 transparent: true, 
@@ -80,11 +89,13 @@ export class SpinningBlades extends Weapon {
             });
             
             const mesh = new THREE.Mesh(bladeGeo, mat);
-            mesh.userData.isBillboard = true; // Mark as billboard for proper facing
+            // Ensure visual priority for transparent energy effects
+            mesh.renderOrder = 5;
 
             const attack = attackManager.addAttack({
                 mesh: mesh,
                 position: new THREE.Vector3(),
+                rotation: { x: 0, y: 0, z: 0 },
                 life: 999999, // Persistent
                 damage: stats.damage,
                 owner: this.owner,
@@ -98,8 +109,9 @@ export class SpinningBlades extends Weapon {
                 onUpdate: (att, dt) => {
                     // Manual positioning to keep the blade starting at the player's pivot
                     if (att.mesh && this.owner) {
-                        att.mesh.position.copy(this.owner.root.position);
-                        att.mesh.rotation.y = att.rotation.y;
+                        // Lift slightly to avoid z-fighting with ground and ensure visibility
+                        att.mesh.position.copy(this.owner.root.position).add(new THREE.Vector3(0, 0.15, 0));
+                        if (att.rotation) att.mesh.rotation.y = att.rotation.y;
                     }
                 }
             });
