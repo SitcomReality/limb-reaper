@@ -11,10 +11,26 @@ export class CharacterSelectScreen {
         title.className = 'screen-title';
         this.element.appendChild(title);
 
+        const scrollContainer = document.createElement('div');
+        scrollContainer.className = 'char-scroll-container';
+
         const buttonContainer = document.createElement('div');
         buttonContainer.className = 'char-grid';
 
-
+        const STAT_ICONS = {
+            maxHealth: '/img/icons/heart.png',
+            damageMult: '/img/icons/bicep.png',
+            moveSpeed: '/img/icons/skip.png',
+            attackSpeed: '/img/icons/lightning_blue.png',
+            knockback: '/img/icons/hammer.png',
+            vampirism: '/img/icons/heart_broken.png',
+            critChance: '/img/icons/target_red.png',
+            critDamage: '/img/icons/target_gold.png',
+            piercing: '/img/icons/sword.png',
+            dotDamage: '/img/icons/clock_gold.png',
+            dotDuration: '/img/icons/clock_red.png',
+            aoeRadius: '/img/icons/cloud.png'
+        };
 
         Object.keys(CHARACTER_TYPES).forEach(id => {
             const config = CHARACTER_TYPES[id];
@@ -29,19 +45,44 @@ export class CharacterSelectScreen {
             name.textContent = config.name;
             name.className = 'char-name';
             
-            const desc = document.createElement('div');
-            desc.textContent = config.description;
-            desc.className = 'char-desc';
+            const shortDesc = document.createElement('div');
+            shortDesc.textContent = config.shortDesc || config.description;
+            shortDesc.className = 'char-short-desc';
+
+            // Weapon display
+            const weaponDiv = document.createElement('div');
+            weaponDiv.className = 'char-weapon';
+            const testWeapon = new config.weaponClass({ stats: {} }, null);
+            weaponDiv.innerHTML = `<img src="/img/icons/ui/star_blue.png" class="char-stat-icon"> ${testWeapon.name}`;
+
+            // Best stats display
+            const statsDiv = document.createElement('div');
+            statsDiv.className = 'char-stats';
+            if (config.bestStats) {
+                config.bestStats.forEach(statKey => {
+                    const icon = STAT_ICONS[statKey];
+                    if (icon) {
+                        const img = document.createElement('img');
+                        img.src = icon;
+                        img.className = 'char-stat-icon';
+                        img.title = statKey;
+                        statsDiv.appendChild(img);
+                    }
+                });
+            }
             
             button.appendChild(glow);
             button.appendChild(name);
-            button.appendChild(desc);
+            button.appendChild(shortDesc);
+            button.appendChild(weaponDiv);
+            button.appendChild(statsDiv);
             button.onclick = () => onSelect(id);
             
             buttonContainer.appendChild(button);
         });
 
-        this.element.appendChild(buttonContainer);
+        scrollContainer.appendChild(buttonContainer);
+        this.element.appendChild(scrollContainer);
         parent.appendChild(this.element);
     }
 

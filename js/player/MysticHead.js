@@ -17,10 +17,10 @@ export class MysticHead {
 
         // Determination of theme color for head and light
         const themeColor = new THREE.Color(color || '#ffffff');
-        // Boost saturation for the "magical" look
+        // Reduce saturation to make light more white
         const hsl = {};
         themeColor.getHSL(hsl);
-        themeColor.setHSL(hsl.h, 0.9, 0.6);
+        themeColor.setHSL(hsl.h, 0.4, 0.7);
 
         // Point light attached to the head
         this.light = new THREE.PointLight(themeColor, HEAD_LIGHT_INTENSITY, HEAD_LIGHT_DISTANCE, HEAD_LIGHT_DECAY);

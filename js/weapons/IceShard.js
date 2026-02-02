@@ -11,12 +11,12 @@ export class IceShard extends Weapon {
 
     getStats() {
         return {
-            damage: 8 + (this.level * 2),
+            damage: 5 + (this.level * 1.5),
             aoeRadius: 2.0,
-            aoeDamage: 10 + (this.level * 3), // Reasonable AoE
-            dotDamage: 2 + (this.level * 1), // Weak DoT
-            dotDuration: 1.5, // Short
-            cooldown: Math.max(0.6, 1.8 - (this.level * 0.2)),
+            aoeDamage: 10 + (this.level * 3),
+            dotDamage: 2 + (this.level * 1),
+            dotDuration: 1.5,
+            cooldown: Math.max(0.8, 2.2 - (this.level * 0.2)),
             range: 12,
             speed: 12,
             pierce: this.level >= 4,

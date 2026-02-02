@@ -12,11 +12,11 @@ export class Fireball extends Weapon {
     getStats() {
         return {
             damage: 3 + (this.level * 1),
-            aoeRadius: 3.5 + (this.level * 0.5), // Large AoE
+            aoeRadius: 2.8 + (this.level * 0.5),
             aoeDamage: 6 + (this.level * 2),
-            dotDamage: 5 + (this.level * 2), // Decent DoT
+            dotDamage: 3 + (this.level * 1.5),
             dotDuration: 3.0,
-            cooldown: Math.max(1.0, 3.0 - (this.level * 0.3)),
+            cooldown: Math.max(1.2, 3.4 - (this.level * 0.3)),
             range: 15,
             speed: 15,
             count: this.level >= 3 ? 2 : 1,

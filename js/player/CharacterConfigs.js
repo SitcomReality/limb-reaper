@@ -3,8 +3,10 @@ import { DeathQuake, Fireball, IceShard, Whirlwind, SoulBolt } from '../Weapons.
 export const CHARACTER_TYPES = {
     slaughterer: {
         name: 'The Butcher',
-        description: 'A relentless engine of gore. Excels at high-impact close quarters combat.',
+        description: 'High-impact melee devastation',
+        shortDesc: 'Melee • Knockback • Lifesteal',
         weaponClass: DeathQuake,
+        bestStats: ['knockback', 'vampirism', 'damageMult'],
         appearance: {
             skinColor: '#FF6600', // high-sat orange
             shirtColor: '#222222', // charcoal
@@ -31,18 +33,21 @@ export const CHARACTER_TYPES = {
         stats: {
             maxHealth: 150,
             damageMult: 1.5,
-            moveSpeed: 4.2,
+            moveSpeed: 4.6,
             attackSpeed: 1.0,
             range: 1.0,
             knockback: 2.0,
             critChance: 0.15,
-            critDamage: 2.5
+            critDamage: 2.5,
+            vampirism: 0.04
         }
     },
     inferno_witch: {
         name: 'Solar Disciple',
-        description: 'Harnesses the searing radiance of the sun to incinerate distant threats.',
+        description: 'Explosive area damage over time',
+        shortDesc: 'Ranged • DoT • AoE',
         weaponClass: Fireball,
+        bestStats: ['dotDamage', 'dotDuration', 'aoeRadius'],
         appearance: {
             skinColor: '#FF0099', // Hot pink skin
             shirtColor: '#3300FF', // Electric blue
@@ -69,18 +74,21 @@ export const CHARACTER_TYPES = {
         stats: {
             maxHealth: 80,
             damageMult: 1.0,
-            moveSpeed: 4.0,
+            moveSpeed: 3.6,
             attackSpeed: 1.4,
             range: 0.85,
             aoeRadius: 1.3,
-            dotDamage: 1.5,
+            dotDamage: 1.7,
+            dotDuration: 1.4,
             luck: 1.3
         }
     },
     frost_reaper: {
         name: 'Asylum Stalker',
-        description: 'A spectral hunter from the frozen wastes. Slows enemies before shattering them.',
+        description: 'Piercing ice with massive knockback',
+        shortDesc: 'Ranged • Knockback • Piercing',
         weaponClass: IceShard,
+        bestStats: ['knockback', 'piercing', 'critChance'],
         appearance: {
             skinColor: '#00FFFF', // Electric Cyan
             shirtColor: '#33FF33', // Acid Green
@@ -107,18 +115,21 @@ export const CHARACTER_TYPES = {
         stats: {
             maxHealth: 90,
             damageMult: 0.9,
-            moveSpeed: 4.3,
+            moveSpeed: 3.9,
             attackSpeed: 1.5,
             range: 1.1,
             piercing: 1,
+            knockback: 2.5,
             critChance: 0.12,
             critDamage: 2.0
         }
     },
     berserker: {
         name: 'Tumor Brute',
-        description: 'A mass of twitching muscle and rage. Whirls through crowds with reckless abandon.',
+        description: 'Fast whirlwind through enemy hordes',
+        shortDesc: 'Melee • Speed • AoE',
         weaponClass: Whirlwind,
+        bestStats: ['moveSpeed', 'vampirism', 'critChance'],
         appearance: {
             skinColor: '#AAFF00', // Neon Yellow-Green
             shirtColor: '#FF0066', // Magenta-Red
@@ -148,15 +159,17 @@ export const CHARACTER_TYPES = {
             moveSpeed: 4.8,
             attackSpeed: 1.1,
             range: 1.0,
-            vampirism: 0.08,
+            vampirism: 0.05,
             critChance: 0.18,
             critDamage: 2.8
         }
     },
     necromancer: {
         name: 'Void Knight',
-        description: 'A guardian of the empty spaces. Fires homing bolts of condensed darkness.',
+        description: 'Rapid multi-shot critical striker',
+        shortDesc: 'Ranged • Crit • Multi-shot',
         weaponClass: SoulBolt,
+        bestStats: ['critChance', 'critDamage', 'attackSpeed'],
         appearance: {
             skinColor: '#6600CC', // Deep Purple
             shirtColor: '#00FFFF', // Neon Cyan
@@ -183,9 +196,11 @@ export const CHARACTER_TYPES = {
         stats: {
             maxHealth: 70,
             damageMult: 0.7,
-            moveSpeed: 3.8,
+            moveSpeed: 3.4,
             attackSpeed: 0.9,
             range: 1.0,
+            critChance: 0.25,
+            critDamage: 2.2,
             luck: 1.1
         }
     }
