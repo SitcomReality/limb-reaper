@@ -72,6 +72,7 @@ export class UIBridge {
             this.player.dispose();
         }
         this.player = new PlayerCharacter(this.scene, type);
+        this.gm.player = this.player;
         window.playerRef = this.player; // Keep legacy global for weapons/tools
 
         if (data) {

@@ -141,11 +141,14 @@ export const ENEMY_ABILITIES = {
         range: 15.0,
         cooldown: 12.0,
         perform: (enemy, gameManager) => {
+            const player = gameManager.player || window.playerRef;
+            if (!player) return;
+
             for(let i=0; i<3; i++) {
                 const angle = (i / 3) * Math.PI * 2;
                 const offset = new THREE.Vector3(Math.cos(angle)*2, 0, Math.sin(angle)*2);
                 const pos = enemy.root.position.clone().add(offset);
-                const minion = gameManager.spawnManager.spawnEnemy('basic', gameManager.player.root.position);
+                const minion = gameManager.spawnManager.spawnEnemy('basic', player.root.position);
                 if (minion) {
                     minion.root.position.copy(pos);
                     minion.state = 'SPAWNING';

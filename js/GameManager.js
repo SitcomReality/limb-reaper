@@ -309,6 +309,11 @@ export class GameManager {
         this.particleManager.update(delta);
         this.fxManager.update(delta);
         this.limbHandler.update(delta, player);
+
+        // Check for player death
+        if (player.currentHealth <= 0 && this.state === 'PLAYING') {
+            this.gameOver();
+        }
     }
 
     getEnemies() {
