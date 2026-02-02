@@ -76,7 +76,7 @@ export const ENEMY_ABILITIES = {
             const targetPos = player.root.position.clone().add(new THREE.Vector3(0, 0.5, 0));
             const dir = targetPos.sub(startPos).normalize();
             
-            const speed = 7.0;
+            const speed = 3.5;
             const dmg = enemy.stats.damage;
             
             gameManager.attackManager.addAttack({
@@ -111,7 +111,7 @@ export const ENEMY_ABILITIES = {
             const targetPos = player.root.position.clone().add(new THREE.Vector3(0, 0.5, 0));
             const dir = targetPos.sub(startPos).normalize();
             
-            const speed = 14.0;
+            const speed = 6.0;
             const dmg = enemy.stats.damage * 2.0;
             
              gameManager.attackManager.addAttack({
