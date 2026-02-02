@@ -141,7 +141,23 @@ export class PlayerCharacter extends Character {
     }
 
     takeDamage(amount) {
+        const prev = this.currentHealth;
         this.currentHealth = Math.max(0, this.currentHealth - amount);
+        const applied = prev - this.currentHealth;
+
+        // Trigger quick red body flash (restarts if called again)
+        // _playerHitTimer is consumed in Character.updateFx and controls emissive red
+        this._playerHitTimer = 0.15; // ~150ms visible body tint
+
+        // Trigger mystic head light to vivid red and start 250ms transition back to normal
+        try {
+            if (this.mysticHead && typeof this.mysticHead.setTemporaryLightColor === 'function') {
+                this.mysticHead.setTemporaryLightColor(new THREE.Color(0xff0000), 0.25);
+            }
+        } catch (e) {
+            // defensive: ignore if mysticHead not present
+        }
+
         return this.currentHealth <= 0;
     }
 

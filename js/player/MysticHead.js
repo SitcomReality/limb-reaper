@@ -27,6 +27,12 @@ export class MysticHead {
         this.light.position.set(0, 0.1, 0);
         this.headGroup.add(this.light);
 
+        // Persist theme color and temporary light state for hit flashes
+        this.themeColor = themeColor.clone();
+        this._tempLightTimer = 0;
+        this._tempLightDuration = 0;
+        this._tempLightOrigColor = this.light.color.clone();
+
         // Hide original outline for the head specifically to let the glow breathe
         this.headGroup.traverse(child => {
             if (child.userData && child.userData.isOutline) {
@@ -103,8 +109,40 @@ export class MysticHead {
         const flicker = 1.0 + (Math.random() - 0.5) * 0.1 + Math.sin(time * 10) * 0.05;
         this.light.intensity = this.baseLightIntensity * flicker;
 
+        // If a temporary light color is active (e.g. damage flash), lerp back to the original theme color
+        if (this._tempLightTimer > 0) {
+            // Decrease timer and compute interpolation factor (0 -> just started, 1 -> finished)
+            this._tempLightTimer = Math.max(0, this._tempLightTimer - delta);
+            const t = 1 - (this._tempLightTimer / Math.max(0.0001, this._tempLightDuration));
+            // Linearly interpolate light color from red (or temp) back to themeColor
+            this.light.color.r = THREE.MathUtils.lerp(this._tempLightOrigColor.r, this.themeColor.r, t);
+            this.light.color.g = THREE.MathUtils.lerp(this._tempLightOrigColor.g, this.themeColor.g, t);
+            this.light.color.b = THREE.MathUtils.lerp(this._tempLightOrigColor.b, this.themeColor.b, t);
+            // If finished, ensure exact theme color
+            if (this._tempLightTimer === 0) {
+                this.light.color.copy(this.themeColor);
+            }
+        } else {
+            // Normal ensure theme color
+            this.light.color.copy(this.themeColor);
+        }
+
         // Keep emissive intensity steady to avoid visual scaling feel
         this.headMesh.material.emissiveIntensity = 8.0;
+    }
+
+    /**
+     * Temporarily force the head light to a specific color for duration seconds.
+     * Repeated calls restart the timer.
+     */
+    setTemporaryLightColor(color, duration = 0.25) {
+        if (!color) return;
+        // store original starting color for lerp back
+        this._tempLightOrigColor = this.light.color.clone();
+        // set immediate color
+        this.light.color.set(color);
+        this._tempLightDuration = Math.max(0.001, duration);
+        this._tempLightTimer = this._tempLightDuration;
     }
 
     dispose() {
