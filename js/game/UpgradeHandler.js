@@ -35,6 +35,8 @@ export class UpgradeHandler {
         if (this.gm.meat < cost) return;
 
         this.gm.meat -= cost;
+        this.gm.runStats.meatSpent += cost;
+        this.gm.runStats.rerollsUsed++;
         this.refreshCount++;
         
         const upgrades = this.gm.upgradeManager.getRandomUpgrades(3, true, player, this.gm.meat, this.gm.waveNumber);
@@ -121,6 +123,7 @@ export class UpgradeHandler {
         }
         
         this.gm.meat -= cost;
+        this.gm.runStats.meatSpent += cost;
         this.gm.audioManager.playSound('level_up');
 
         // Ensure any HUD previews (like health preview) are cleared immediately after purchase

@@ -34,6 +34,15 @@ export class ContactHandler {
         if (Math.random() >= dodgeChance) {
             const prevPlayerHP = player.currentHealth;
             const died = player.takeDamage(dmg);
+            
+            const actualDamage = prevPlayerHP - player.currentHealth;
+            if (actualDamage > 0) {
+                this.gm.runStats.totalDamageTaken += actualDamage;
+                if (player.currentHealth < this.gm.runStats.closestCallHealth) {
+                    this.gm.runStats.closestCallHealth = player.currentHealth;
+                }
+            }
+
             const intLost = Math.floor(prevPlayerHP) - Math.floor(player.currentHealth);
             
             if (intLost > 0 && (!player._lastDamageTextTime || time - player._lastDamageTextTime > 0.5)) {

@@ -27,6 +27,8 @@ export class GameManager {
         this.waveStartTime = 0;
         this.currentOffers = []; // Persist offers for save/load
         
+        this.runStats = this.createEmptyRunStats();
+
         this.waveManager = new WaveManager();
         this.spawnManager = new SpawnManager(scene);
         this.attackManager = new AttackManager(scene);
@@ -51,6 +53,21 @@ export class GameManager {
         this.upgradeHandler = new UpgradeHandler(this);
     }
 
+    createEmptyRunStats() {
+        return {
+            runId: Math.random().toString(36).substr(2, 9),
+            startTime: Date.now(),
+            timeElapsed: 0,
+            totalDamageDealt: 0,
+            totalDamageTaken: 0,
+            meatCollected: 0,
+            meatSpent: 0,
+            rerollsUsed: 0,
+            closestCallHealth: Infinity,
+            waveStats: [] // { wave, kills, time, damageTaken }
+        };
+    }
+
     /** Accessor for external systems like main.js to query limbs */
     get limbs() {
         return this.limbHandler.limbs;
@@ -65,16 +82,50 @@ export class GameManager {
     saveGame(player) {
         if (!player) return;
         
+        // Clean stats to avoid floating point ugliness
+        const cleanStats = {};
+        for (const [key, val] of Object.entries(player.stats)) {
+            if (typeof val === 'number') {
+                cleanStats[key] = Math.round(val * 1000) / 1000;
+            } else {
+                cleanStats[key] = val;
+            }
+        }
+        
+        // Update run stats with current totals before saving
+        this.runStats.timeElapsed = (Date.now() - this.runStats.startTime) / 1000;
+        this.runStats.kills = this.killCount; // Sync kill count
+
         const data = {
+            saveVersion: 2,
+            seed: this.runStats.seed || Math.floor(Math.random() * 1000000),
+            timestamp: Date.now(),
+            runId: this.runStats.runId,
+
+            // Core State
             state: this.state,
             waveNumber: this.waveNumber,
-            killCount: this.killCount,
-            meat: this.meat,
             characterType: player.type,
-            stats: player.stats,
-            currentHealth: player.currentHealth,
+
+            // Resources
+            currentHealth: Math.round(player.currentHealth * 10) / 10,
+            meat: this.meat,
+            
+            // Stats & Abilities
+            stats: cleanStats, // Flattened stats (Base + Modifiers applied)
+            abilities: player.weapons.map((w, i) => ({
+                id: w.id,
+                level: w.level,
+                type: w.type,
+                slot: i
+            })),
+            
+            // Progression
             upgrades: this.upgradeManager.appliedUpgrades,
-            currentOffers: this.currentOffers
+            currentOffers: this.currentOffers,
+
+            // Analytics
+            runStats: this.runStats
         };
         
         this.saveManager.save(data);
@@ -84,14 +135,24 @@ export class GameManager {
         const data = this.saveManager.load();
         if (!data) return null;
         
+        // Handle migration / different versions if needed (currently assuming v1 or v2 compatibility)
         this.state = data.state || 'START_MENU';
         this.waveNumber = data.waveNumber;
-        this.killCount = data.killCount;
         this.meat = data.meat || 0;
         this.selectedCharacter = data.characterType;
         this.upgradeManager.appliedUpgrades = data.upgrades || [];
         this.currentOffers = data.currentOffers || [];
         
+        if (data.runStats) {
+            this.runStats = data.runStats;
+            this.killCount = data.runStats.kills || data.killCount || 0;
+        } else {
+            // Migration for v1 saves
+            this.killCount = data.killCount || 0;
+            this.runStats = this.createEmptyRunStats();
+            this.runStats.kills = this.killCount;
+        }
+
         // Return data needed to reconstruct player
         return data;
     }
@@ -104,6 +165,7 @@ export class GameManager {
         this.upgradeManager = new UpgradeManager();
         this.selectedCharacter = characterType;
         this.currentOffers = [];
+        this.runStats = this.createEmptyRunStats();
         
         // Go to pre-wave interstitial instead of starting immediately
         this.setState('WAVE_READY');

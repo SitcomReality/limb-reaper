@@ -78,6 +78,8 @@ export class LimbHandler {
 
         // Add meat and play pickup sound
         this.gm.meat += amount;
+        this.gm.runStats.meatCollected += amount;
+
         const pitch = limb.type === 'boss_head' ? 0.1 : (limb.isHead ? 2.0 : 2.5);
         this.gm.audioManager.playSound('hit', pitch);
 

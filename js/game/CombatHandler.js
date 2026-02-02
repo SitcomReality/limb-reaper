@@ -36,6 +36,12 @@ export class CombatHandler {
             const result = enemy.takeDamage(damage);
             enemy.triggerHitEffect();
 
+            const actualDamage = prevEnemyHP - enemy.currentHealth;
+            if (actualDamage > 0) {
+                // Update run stats
+                this.gm.runStats.totalDamageDealt += actualDamage;
+            }
+
             const intLost = Math.floor(prevEnemyHP) - Math.floor(enemy.currentHealth);
             if (this.gm.ui && intLost > 0) {
                 this.gm.ui.showDamage(intLost, enemy.root.position.clone().add(new THREE.Vector3(0, 2, 0)), false, isCrit);
@@ -95,6 +101,12 @@ export class CombatHandler {
                     const prevEnemyHP = enemy.currentHealth;
                     const result = enemy.takeDamage(damage);
                     const intLost = Math.floor(prevEnemyHP) - Math.floor(enemy.currentHealth);
+                    
+                    const actualDamage = prevEnemyHP - enemy.currentHealth;
+                    if (actualDamage > 0) {
+                        this.gm.runStats.totalDamageDealt += actualDamage;
+                    }
+
                     if (this.gm.ui && intLost > 0) {
                         this.gm.ui.showDamage(intLost, enemy.root.position.clone().add(new THREE.Vector3(0, 2.2, 0)), false, false);
                     }
