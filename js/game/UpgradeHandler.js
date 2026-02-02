@@ -151,13 +151,8 @@ export class UpgradeHandler {
         this.gm.shadowManager.clear();
         this.gm.limbHandler.clear();
         
-        // If coming from normal wave, go straight to upgrade
-        // If coming from boss pick up, triggerShop handles it.
-        // But wait, completeWave is called by timer expiry or manual trigger.
-        // Boss pickup calls triggerShop directly.
-        // Normal waves call completeWave via timer.
-        
-        // So we only need to start upgrading here.
-        this.startUpgrading(player);
+        // From now on, every wave completion triggers the Shop first,
+        // which then leads to the Upgrade screen.
+        this.triggerShop();
     }
 }

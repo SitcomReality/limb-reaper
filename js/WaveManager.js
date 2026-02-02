@@ -11,7 +11,7 @@ export class WaveManager {
     generateWaveSchedule(waveNumber) {
         const enemies = [];
         const isBossWave = waveNumber % 3 === 0;
-        const duration = 90;
+        const duration = 60;
         const bossDelay = 60;
         
         // Calculate spawn rate based on wave number

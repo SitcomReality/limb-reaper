@@ -40,7 +40,7 @@ export class GameManager {
         this.meat = 0;
         this.waitingForNextWave = false;
         this.waveTimer = 0;
-        this.waveDuration = 90;
+        this.waveDuration = 60;
         this.elapsedWaveTime = 0;
         this.isBossWave = false;
         this.bossTimeFrozen = false;
