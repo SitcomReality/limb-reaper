@@ -60,6 +60,10 @@ export class AttackManager {
             if (attack.maxRange && attack.maxRange !== Infinity) {
                 const distSq = attack.position.distanceToSquared(attack.origin);
                 if (distSq > attack.maxRange * attack.maxRange) {
+                    // Visual feedback for projectile expiry
+                    if (window.gameManagerRef && window.gameManagerRef.particleManager) {
+                        window.gameManagerRef.particleManager.spawnProjectileExpire(attack.position, attack.hitColor || '#ffffff');
+                    }
                     attack.life = 0;
                 }
             }

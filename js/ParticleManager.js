@@ -73,6 +73,38 @@ export class ParticleManager {
         }
     }
 
+    spawnProjectileExpire(position, color = '#ffffff') {
+        if (window.gameManagerRef && window.gameManagerRef.fxManager) {
+            const fx = window.gameManagerRef.fxManager;
+            // Tiny billboard "zap"
+            fx.spawnBillboard({
+                sprite: 'spark',
+                position: position.clone(),
+                scale: 0.4,
+                color: color,
+                life: 0.2,
+                onUpdate: (fxObj, dt) => {
+                    fxObj.scale *= (1.0 - dt * 3.0);
+                }
+            });
+            // Couple of tiny emissive particles
+            for (let i = 0; i < 2; i++) {
+                fx.spawnParticle({
+                    position: position.clone(),
+                    velocity: new THREE.Vector3(
+                        (Math.random() - 0.5) * 3,
+                        (Math.random() - 0.5) * 3,
+                        (Math.random() - 0.5) * 3
+                    ),
+                    color: color,
+                    emissive: true,
+                    life: 0.25,
+                    scale: 0.4
+                });
+            }
+        }
+    }
+
     spawnAoE(position, radius, color) {
         // Delegate to FXManager to avoid heavy Mesh/Material creation spikes during combat
         if (window.gameManagerRef && window.gameManagerRef.fxManager) {
