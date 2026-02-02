@@ -14,45 +14,40 @@ export class ContactHandler {
     update(delta, time, player) {
         const enemies = this.gm.getEnemies();
         enemies.forEach(enemy => {
-            enemy.updateEnemy(time, delta, player.root.position, this.gm.shadowManager, this.gm.environmentManager);
+            // Pass gameManager for ability logic
+            enemy.updateEnemy(time, delta, player.root.position, this.gm.shadowManager, this.gm.environmentManager, this.gm);
             
+            // Physics Pushing Only - No Damage Here
             const isColliding = CollisionUtils.checkCircleCircle(
                 { x: player.root.position.x, z: player.root.position.z, radius: player.radius },
                 { x: enemy.root.position.x, z: enemy.root.position.z, radius: enemy.radius }
             );
 
             if (enemy.state === 'ACTIVE' && isColliding) {
-                this.processEnemyContact(delta, time, player, enemy);
+                this.processPhysicsPush(player, enemy);
             }
         });
     }
 
-    processEnemyContact(delta, time, player, enemy) {
-        const dmg = enemy.stats.damage * delta;
-        const dodgeChance = player.stats.dodge || 0;
+    processPhysicsPush(player, enemy) {
+        // Simple separation logic to prevent stacking inside the player
+        const dx = player.root.position.x - enemy.root.position.x;
+        const dz = player.root.position.z - enemy.root.position.z;
+        const distSq = dx*dx + dz*dz;
+        const dist = Math.sqrt(distSq);
         
-        if (Math.random() >= dodgeChance) {
-            const prevPlayerHP = player.currentHealth;
-            const died = player.takeDamage(dmg);
+        if (dist > 0.01) {
+            const pushFactor = 0.05; // Soft push
+            const pushX = (dx / dist) * pushFactor;
+            const pushZ = (dz / dist) * pushFactor;
             
-            const actualDamage = prevPlayerHP - player.currentHealth;
-            if (actualDamage > 0) {
-                this.gm.runStats.totalDamageTaken += actualDamage;
-                if (player.currentHealth < this.gm.runStats.closestCallHealth) {
-                    this.gm.runStats.closestCallHealth = player.currentHealth;
-                }
-            }
-
-            const intLost = Math.floor(prevPlayerHP) - Math.floor(player.currentHealth);
+            // Push enemy away (player is heavier/controlled by input mostly)
+            enemy.root.position.x -= pushX * 2;
+            enemy.root.position.z -= pushZ * 2;
             
-            if (intLost > 0 && (!player._lastDamageTextTime || time - player._lastDamageTextTime > 0.5)) {
-                this.ui.showDamage(intLost, player.root.position.clone().add(new THREE.Vector3(0, 2, 0)), true);
-                player._lastDamageTextTime = time;
-            }
-            
-            if (died) {
-                this.gm.gameOver();
-            }
+            // Slight nudge to player?
+            // player.velocity.x += pushX * 5;
+            // player.velocity.z += pushZ * 5;
         }
     }
 }

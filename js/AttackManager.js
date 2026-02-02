@@ -158,6 +158,37 @@ export class AttackManager {
                     }
                 }
             }
+            // Logic for Enemy projectiles hitting Player
+            else if (!destroyedByPillar && attack.ownerType === 'ENEMY') {
+                if (player) {
+                    const isHit = CollisionUtils.checkCircleCircle(
+                        { x: attack.position.x, z: attack.position.z, radius: attack.radius || 0.4 },
+                        { x: player.root.position.x, z: player.root.position.z, radius: player.radius || 0.4 }
+                    );
+
+                    if (isHit) {
+                        // Handle Player Hit
+                        const dodgeChance = player.stats.dodge || 0;
+                        if (Math.random() >= dodgeChance) {
+                             player.takeDamage(attack.damage);
+                             
+                             // Feedback
+                             if (window.gameManagerRef && window.gameManagerRef.ui) {
+                                 window.gameManagerRef.ui.showDamage(Math.floor(attack.damage), player.root.position.clone().add(new THREE.Vector3(0, 2, 0)), true);
+                             }
+                             if (window.gameManagerRef) {
+                                window.gameManagerRef.audioManager.playSound('hit', 0.5);
+                             }
+                        } else {
+                            if (window.gameManagerRef && window.gameManagerRef.ui) {
+                                window.gameManagerRef.ui.floatingText.spawn("DODGE", player.root.position.clone().add(new THREE.Vector3(0, 2, 0)), { color: '#ffffff', duration: 0.5 });
+                            }
+                        }
+                        
+                        attack.life = 0; // Destroy bullet
+                    }
+                }
+            }
 
             if (attack.life <= 0) {
                 // Remove any visual mesh

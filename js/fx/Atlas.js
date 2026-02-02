@@ -78,6 +78,22 @@ export const SPRITE_DEFS = [
         ctx.closePath();
         ctx.stroke();
         ctx.restore();
+    }},
+    { name: 'orb', draw: (ctx, x, y) => {
+        const gradient = ctx.createRadialGradient(x + 64, y + 64, 0, x + 64, y + 64, 60);
+        gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
+        gradient.addColorStop(0.5, 'rgba(255, 255, 255, 0.8)');
+        gradient.addColorStop(0.8, 'rgba(0, 0, 0, 0.5)');
+        gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = gradient;
+        ctx.beginPath();
+        ctx.arc(x + 64, y + 64, 50, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'white';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(x + 64, y + 64, 40, 0, Math.PI * 2);
+        ctx.stroke();
     }}
 ];
 
