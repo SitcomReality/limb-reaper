@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 
+// Multiplier applied to configured outlineThickness so outlines appear thicker globally.
+const OUTLINE_SCALE_MULTIPLIER = 2.0;
+
 export class Character {
     constructor(scene, params, x = 0, z = 0) {
         this.scene = scene;
@@ -169,9 +172,12 @@ export class Character {
         this.rLeg.group.scale.copy(limbScale);
 
         // Outline Thickness (Scale the outline mesh slightly larger than the main mesh)
+        // Apply a global multiplier so the visual thickness is increased without changing lots of configs.
         this.root.traverse((obj) => {
             if (obj.userData.isOutline) {
-                obj.scale.setScalar(1 + p.outlineThickness);
+                // amplify configured thickness for stronger visual presence
+                const applied = 1 + (p.outlineThickness || 0) * OUTLINE_SCALE_MULTIPLIER;
+                obj.scale.setScalar(applied);
             }
         });
     }
