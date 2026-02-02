@@ -54,8 +54,7 @@ export const ENEMY_TYPES = {
     ranged_1: {
         name: 'Walker',
         appearance: {
-            // Make projectile-shooting enemies visually distinct (brighter yellow shirt)
-            skinColor: '#00CC44', shirtColor: '#FFD400', pantsColor: '#112211',
+            skinColor: '#00CC44', shirtColor: '#335533', pantsColor: '#112211',
             outlineColor: '#000000', outlineThickness: 0.03,
             headScale: 1.0, torsoWidth: 0.7, torsoHeight: 1.2, limbWidth: 0.6, limbLength: 1.4,
             animationState: 'Idle', walkSpeed: 3.0, runSpeed: 4.0,
@@ -68,8 +67,7 @@ export const ENEMY_TYPES = {
     ranged_2: {
         name: 'Sniper',
         appearance: {
-            // Give snipers a cyan shirt so their projectiles contrast with the melee palette
-            skinColor: '#888888', shirtColor: '#00FFFF', pantsColor: '#222222',
+            skinColor: '#888888', shirtColor: '#444444', pantsColor: '#222222',
             outlineColor: '#000000', outlineThickness: 0.04,
             headScale: 0.7, torsoWidth: 1.0, torsoHeight: 0.6, limbWidth: 1.0, limbLength: 0.8,
             animationState: 'Idle', walkSpeed: 1.0, runSpeed: 1.0,

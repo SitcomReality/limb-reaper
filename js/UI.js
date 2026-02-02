@@ -19,7 +19,6 @@ export class UI {
         this.container.id = 'ui-container';
         document.body.appendChild(this.container);
 
-        // Sub-screens and HUD
         this.startScreen = new StartScreen(this.container, () => this.onNewGame?.(), () => this.onContinue?.(), this.gameManager);
         this.characterSelect = new CharacterSelectScreen(this.container, (type) => this.onCharacterSelect?.(type));
         this.hud = new HUD(this.container, () => this.gameManager.pauseGame());
@@ -28,44 +27,6 @@ export class UI {
         this.pauseMenu = new PauseMenu(this.container, this.gameManager, this.audioManager);
         this.gameOver = new GameOverScreen(this.container);
         this.floatingText = new FloatingTextManager(this.container);
-
-        // Brief full-screen hit flash for player damage feedback
-        this._hitFlash = document.createElement('div');
-        this._hitFlash.id = 'hit-flash';
-        this._hitFlash.style.cssText = `
-            position: fixed;
-            left: 0; top: 0; right: 0; bottom: 0;
-            pointer-events: none;
-            background: radial-gradient(circle at 50% 35%, rgba(255,140,80,0.25) 0%, rgba(255,0,0,0.12) 30%, rgba(0,0,0,0) 60%);
-            opacity: 0;
-            transition: opacity 160ms ease-out;
-            z-index: 10005;
-            mix-blend-mode: screen;
-        `;
-        document.body.appendChild(this._hitFlash);
-
-        // Small camera-shake state for visual punch (applied by main loop consumer UI.updateFloatingText)
-        this._shake = { intensity: 0, decay: 6.0 };
-
-        // helper to trigger hit flash + modest shake
-        this._triggerHitFlash = (intensity = 1.0) => {
-            // Flash briefly
-            const peak = Math.min(1, 0.6 * intensity);
-            this._hitFlash.style.transition = 'none';
-            this._hitFlash.style.opacity = String(peak);
-            // Force reflow to ensure transition applies
-            void this._hitFlash.offsetWidth;
-            this._hitFlash.style.transition = 'opacity 160ms ease-out';
-            // fade quickly
-            requestAnimationFrame(() => {
-                this._hitFlash.style.opacity = '0';
-            });
-            // Set shake intensity
-            this._shake.intensity = Math.max(this._shake.intensity, 0.5 * intensity);
-        };
-
-        // Expose a small API so other systems (e.g. GameManager) could trigger it too
-        this.triggerHitFlash = (intensity) => this._triggerHitFlash(intensity || 1.0);
     }
 
     hideAll() {
@@ -148,32 +109,11 @@ export class UI {
         let className = isPlayer ? 'damage-player' : 'damage-enemy';
         if (isCrit) className = 'damage-crit';
         
-        // Spawn floating damage text
         this.floatingText.spawn(text, position, {
             className,
             duration: 0.8,
             size: isCrit ? '1.8em' : '1.2em'
         });
-
-        // Trigger a brief visual flash and subtle UI shake to emphasize player damage
-        // Stronger intensity for player hits; scale by crit
-        const intensity = (isPlayer ? 1.0 : 0.6) * (isCrit ? 1.6 : 1.0);
-        // Use the internal helper if available
-        if (this.triggerHitFlash) this.triggerHitFlash(intensity);
-
-        // Additionally, spawn a small, cheap impact particle burst near player's head for tactile feedback
-        try {
-            if (this.gameManager && this.gameManager.particleManager) {
-                this.gameManager.particleManager.spawnImpact(position.clone().add(new (window.THREE || require('three')).Vector3(0, 1.2, 0)), '#FF8A33', 4);
-            }
-        } catch (e) {
-            // graceful fallback: ignore if THREE not available in this scope
-            try {
-                if (this.gameManager && this.gameManager.particleManager) {
-                    this.gameManager.particleManager.spawnImpact(position.clone().add(new THREE.Vector3(0, 1.2, 0)), '#FF8A33', 4);
-                }
-            } catch (ignored) {}
-        }
     }
 
     showHealing(amount, position) {
