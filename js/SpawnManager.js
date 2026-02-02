@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { EnemyCharacter } from './EnemyCharacter.js';
+import { EnemyCharacter } from './enemies/core/EnemyCharacter.js';
 
 export class SpawnManager {
     constructor(scene) {

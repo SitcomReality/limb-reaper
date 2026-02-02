@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { EnemyCharacter } from '../js/EnemyCharacter.js';
+import { EnemyCharacter } from '../js/enemies/core/EnemyCharacter.js';
 
 export class BalanceTool {
     constructor() {
