@@ -31,6 +31,7 @@ export class Character {
         this.baseScale = new THREE.Vector3(1, 1, 1);
         this.hitScale = new THREE.Vector3(1, 1, 1);
         this.flashTimer = 0;
+        this.flashColor = new THREE.Color(10, 10, 10);
         this.originalMaterials = {};
     }
 
@@ -118,10 +119,17 @@ export class Character {
         return null;
     }
 
-    triggerHitEffect() {
+    triggerHitEffect(color = null) {
         // Squash
         this.hitScale.set(1.3, 0.6, 1.3);
-        this.flashTimer = 0.15; // Flash white for 150ms
+        this.flashTimer = 0.15; // Flash for 150ms
+        
+        if (color) {
+            this.flashColor.copy(color);
+        } else {
+            // Default super-bright white for enemies
+            this.flashColor.setRGB(10, 10, 10);
+        }
     }
 
     updateFx(delta) {
@@ -130,29 +138,12 @@ export class Character {
         this.hitScale.y = THREE.MathUtils.lerp(this.hitScale.y, 1, delta * 15);
         this.hitScale.z = THREE.MathUtils.lerp(this.hitScale.z, 1, delta * 15);
 
-        // Handle flash - enemy / generic flashTimer uses bright white
+        // Handle flash
         if (this.flashTimer > 0) {
             this.flashTimer -= delta;
-            const flashColor = new THREE.Color(10, 10, 10); // Super bright white
-            this.materials.skin.emissive.set(flashColor);
-            this.materials.shirt.emissive.set(flashColor);
-            this.materials.pants.emissive.set(flashColor);
-        }
-        // Player-specific temporary hit tint (red) takes precedence if present
-        else if (this._playerHitTimer > 0) {
-            this._playerHitTimer = Math.max(0, this._playerHitTimer - delta);
-            const t = this._playerHitTimer; // simple on/off pulse based on remaining time
-            // Strong red while present, don't lerp here (brief instant flash)
-            const red = new THREE.Color(0xff0000);
-            this.materials.skin.emissive.set(red);
-            this.materials.shirt.emissive.set(red);
-            this.materials.pants.emissive.set(red);
-            // When timer finishes, ensure emissives are cleared next frame
-            if (this._playerHitTimer === 0) {
-                this.materials.skin.emissive.setHex(0x000000);
-                this.materials.shirt.emissive.setHex(0x000000);
-                this.materials.pants.emissive.setHex(0x000000);
-            }
+            this.materials.skin.emissive.set(this.flashColor);
+            this.materials.shirt.emissive.set(this.flashColor);
+            this.materials.pants.emissive.set(this.flashColor);
         } else {
             this.materials.skin.emissive.setHex(0x000000);
             this.materials.shirt.emissive.setHex(0x000000);
