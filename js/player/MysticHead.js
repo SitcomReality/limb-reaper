@@ -135,7 +135,7 @@ export class MysticHead {
      * Temporarily force the head light to a specific color for duration seconds.
      * Repeated calls restart the timer.
      */
-    setTemporaryLightColor(color, duration = 0.25) {
+    setTemporaryLightColor(color, duration = 0.5) {
         if (!color) return;
         // store original starting color for lerp back
         this._tempLightOrigColor = this.light.color.clone();
