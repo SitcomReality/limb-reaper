@@ -76,29 +76,33 @@ export const ENEMY_ABILITIES = {
             const targetPos = player.root.position.clone().add(new THREE.Vector3(0, 0.5, 0));
             const dir = targetPos.sub(startPos).normalize();
             
-            const speed = 7.0;
+            // Reduced projectile speed so players can visually track and dodge
+            const speed = 5.0;
             const dmg = enemy.stats.damage;
             
+            // Use a high-contrast pale-yellow for enemy projectiles so they stand out from enemy bodies
+            const projColor = '#FFFF66';
+
             gameManager.attackManager.addAttack({
                 mesh: null,
                 position: startPos,
                 velocity: dir.multiplyScalar(speed),
-                life: 3.0,
+                life: 4.0, // slightly longer life so slower projectiles persist long enough
                 damage: dmg,
                 owner: enemy,
                 ownerType: 'ENEMY',
                 radius: 0.3,
-                hitColor: '#FF0000',
+                hitColor: projColor,
                 fxRef: gameManager.fxManager.spawnBillboard({
                     sprite: 'orb',
                     position: startPos,
                     velocity: dir.multiplyScalar(speed),
-                    scale: 0.5,
-                    color: '#FF0000',
-                    life: 3.0
+                    scale: 0.6,
+                    color: projColor,
+                    life: 4.0
                 })
             });
-            gameManager.audioManager.playSound('shoot_fire', 1.5);
+            gameManager.audioManager.playSound('shoot_fire', 1.2);
         }
     },
     snipe: {
@@ -111,29 +115,33 @@ export const ENEMY_ABILITIES = {
             const targetPos = player.root.position.clone().add(new THREE.Vector3(0, 0.5, 0));
             const dir = targetPos.sub(startPos).normalize();
             
-            const speed = 14.0;
+            // Lower snipe projectile speed to make telegraphed shots dodgeable
+            const speed = 9.0;
             const dmg = enemy.stats.damage * 2.0;
+            
+            // Distinct warm-orange color for heavy snipe bolts
+            const projColor = '#FFAA00';
             
              gameManager.attackManager.addAttack({
                 mesh: null, 
                 position: startPos,
                 velocity: dir.multiplyScalar(speed),
-                life: 2.0,
+                life: 3.0,
                 damage: dmg,
                 owner: enemy,
                 ownerType: 'ENEMY',
-                radius: 0.5,
-                hitColor: '#FF00FF',
+                radius: 0.6,
+                hitColor: projColor,
                 fxRef: gameManager.fxManager.spawnBillboard({
                     sprite: 'orb',
                     position: startPos,
                     velocity: dir.multiplyScalar(speed),
-                    scale: 0.8,
-                    color: '#FF00FF',
-                    life: 2.0
+                    scale: 0.9,
+                    color: projColor,
+                    life: 3.0
                 })
             });
-             gameManager.audioManager.playSound('shoot_lightning', 0.5);
+             gameManager.audioManager.playSound('shoot_lightning', 0.6);
         }
     },
     summon: {
