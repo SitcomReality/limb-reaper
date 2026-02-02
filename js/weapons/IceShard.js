@@ -71,6 +71,7 @@ export class IceShard extends Weapon {
                 owner: this.owner,
                 piercing: stats.piercing,
                 radius: 0.3,
+                maxRange: stats.range,
                 hitColor: '#FFF9E6',
                 hitSound: 'shoot_ice',
                 fxRef: fxRef

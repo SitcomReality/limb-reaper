@@ -23,6 +23,8 @@ export class AttackManager {
     addAttack(config) {
         const attack = {
             ...config,
+            origin: config.position.clone(),
+            maxRange: config.maxRange || Infinity,
             hitCooldowns: new Map(), // For persistent/piercing attacks: Map<Enemy, timestamp>
             age: 0
         };
@@ -51,6 +53,14 @@ export class AttackManager {
                 // Default projectile movement
                 if (attack.velocity) {
                     attack.position.add(attack.velocity.clone().multiplyScalar(delta));
+                }
+            }
+
+            // Range check for projectiles
+            if (attack.maxRange && attack.maxRange !== Infinity) {
+                const distSq = attack.position.distanceToSquared(attack.origin);
+                if (distSq > attack.maxRange * attack.maxRange) {
+                    attack.life = 0;
                 }
             }
 

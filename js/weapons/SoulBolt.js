@@ -77,6 +77,7 @@ export class SoulBolt extends Weapon {
                 owner: this.owner,
                 piercing: stats.piercing,
                 radius: 0.4,
+                maxRange: stats.range,
                 hitColor: '#CC99FF',
                 fxRef: fxRef,
                 onUpdate: stats.homing ? (att, dt) => {

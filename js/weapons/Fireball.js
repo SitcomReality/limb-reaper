@@ -80,6 +80,7 @@ export class Fireball extends Weapon {
                 owner: this.owner,
                 piercing: stats.piercing,
                 radius: 0.5,
+                maxRange: stats.range,
                 hitColor: '#ffaa00',
                 hitSound: 'explode',
                 fxRef: fxRef
