@@ -151,14 +151,35 @@ button {
   padding: 12px;
   background: rgba(0, 0, 0, 0.3);
   border-top: 2px solid #0A0A0A;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
 }
 
 .weapon-stat-row {
   display: flex;
   justify-content: space-between;
-  margin: 4px 0;
+  margin: 0;
   font-size: 0.85em;
   color: rgba(245, 245, 245, 0.9);
+  padding: 4px 0;
+}
+
+.weapon-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  border-bottom: 2px solid rgba(255, 136, 0, 0.3);
+  padding-bottom: 6px;
+}
+
+.weapon-toggle-btn {
+  min-width: 110px;
+  max-width: 140px;
+  padding: 6px 10px;
+  font-size: 0.9em;
+  border: 2px solid #0A0A0A;
 }
 
 .weapon-progress-bg {
