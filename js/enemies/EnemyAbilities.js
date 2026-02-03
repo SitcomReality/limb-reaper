@@ -9,32 +9,19 @@ export const ENEMY_ABILITIES = {
             const player = gameManager.player || window.playerRef;
             if (!player) return;
             
-            // Check exact distance to be sure, although caller does rough check
             const dist = enemy.root.position.distanceTo(player.root.position);
             // Allow slightly larger hit radius than activation radius to account for movement delay
             if (dist <= 2.5) { 
-                 const dmg = enemy.stats.damage;
-                 const dodgeChance = player.stats.dodge || 0;
-                 
                  // Visual Swing Feedback
                  enemy.root.position.add(player.root.position.clone().sub(enemy.root.position).normalize().multiplyScalar(0.4));
                  
-                 if (Math.random() >= dodgeChance) {
-                     player.takeDamage(dmg);
-                     // Floating text from the player's perspective
-                     if (gameManager.ui) {
-                         gameManager.ui.showDamage(Math.floor(dmg), player.root.position.clone().add(new THREE.Vector3(0, 2, 0)), true);
-                     }
-                     gameManager.audioManager.playSound('hit', 0.5);
-                     
-                     // Knockback Player
-                     const pushDir = player.root.position.clone().sub(enemy.root.position).normalize();
-                     player.velocity.add(pushDir.multiplyScalar(4.0));
-                 } else {
-                     if (gameManager.ui) {
-                         gameManager.ui.floatingText.spawn("DODGE", player.root.position.clone().add(new THREE.Vector3(0, 2, 0)), { color: '#ffffff', duration: 0.5 });
-                     }
-                 }
+                 // Process via unified combat handler
+                 gameManager.combatHandler.processHit(enemy, player, {
+                     damage: enemy.stats.damage,
+                     knockback: 4.0,
+                     hitSound: 'hit',
+                     position: player.root.position.clone().add(new THREE.Vector3(0, 1, 0))
+                 });
             }
         }
     },
@@ -45,25 +32,26 @@ export const ENEMY_ABILITIES = {
         perform: (enemy, gameManager) => {
             const player = gameManager.player || window.playerRef;
             const range = 4.0;
-            const dmg = enemy.stats.damage * 4.0; // High burst
+            const dmg = enemy.stats.damage * 4.0;
             
+            // Visuals
             gameManager.particleManager.spawnAoE(enemy.root.position, range, '#FF2200');
             gameManager.audioManager.playSound('explode');
             
             const dist = enemy.root.position.distanceTo(player.root.position);
             if (dist <= range) {
-                 const dodgeChance = player.stats.dodge || 0;
-                 if (Math.random() >= dodgeChance) {
-                     player.takeDamage(dmg);
-                     if (gameManager.ui) {
-                        gameManager.ui.showDamage(Math.floor(dmg), player.root.position.clone().add(new THREE.Vector3(0, 2, 0)), true);
-                     }
-                     const pushDir = player.root.position.clone().sub(enemy.root.position).normalize();
-                     player.velocity.add(pushDir.multiplyScalar(15));
-                 }
+                 gameManager.combatHandler.processHit(enemy, player, {
+                     damage: dmg,
+                     knockback: 15.0,
+                     hitSound: null, // Explode sound already played
+                     skipMitigation: false
+                 });
             }
-            // Bomber dies
+            
+            // Bomber dies (self-destruct)
+            // Use direct takeDamage to bypass mitigation checks or just force kill
             enemy.takeDamage(99999);
+            gameManager.combatHandler.onEnemyKilled(enemy);
         }
     },
     shoot: {

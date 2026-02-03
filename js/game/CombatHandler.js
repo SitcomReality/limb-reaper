@@ -2,126 +2,203 @@ import * as THREE from 'three';
 import { CollisionUtils } from '../utils/CollisionUtils.js';
 
 /**
- * Handles all combat-related logic including hit detection, 
- * AoE effects, damage calculations, and enemy death events.
+ * CombatHandler
+ * Centralized processor for all damage, hit detection, and death events.
+ * Handles both Player hitting Enemies and Enemies hitting Player.
  */
 export class CombatHandler {
     constructor(gameManager) {
         this.gm = gameManager;
     }
 
-    handleAttackHit(player, enemy, attack) {
-        if (enemy.state === 'PILLAR') {
-            if (attack.aoeRadius > 0) {
-                this.triggerAoE(attack.position, attack, player);
+    /**
+     * Central entry point for processing a hit.
+     * @param {Object} source - The attacker (Player or Enemy entity)
+     * @param {Object} target - The victim (Player or Enemy entity)
+     * @param {Object} attackData - Details about the attack
+     * @param {number} attackData.damage - Base damage amount
+     * @param {boolean} [attackData.isCrit] - Whether it is a critical hit (optional override)
+     * @param {number} [attackData.critChance] - Chance to crit (if isCrit not pre-decided)
+     * @param {number} [attackData.critDamage] - Multiplier for crit (if isCrit not pre-decided)
+     * @param {THREE.Vector3} [attackData.position] - World position of impact
+     * @param {number} [attackData.knockback] - Knockback force magnitude
+     * @param {string} [attackData.hitSound] - Sound ID to play
+     * @param {string} [attackData.hitColor] - Particle color
+     * @param {boolean} [attackData.skipMitigation] - Ignore dodge/shield
+     */
+    processHit(source, target, attackData) {
+        if (!target || target.state === 'DEAD' || target.state === 'DYING') return;
+
+        // Handle Special "Pillar" Target (Environment)
+        if (target.state === 'PILLAR') {
+            if (attackData.aoeRadius > 0) {
+                this.triggerAoE(attackData.position || target.root.position, attackData, source);
             }
             return;
         }
+
+        const isPlayerVictim = (target === this.gm.player);
         
-        let damage = attack.damage || 0;
-        if (damage > 0) {
-            let isCrit = false;
-            const pStats = player.stats;
+        // --- Defense / Mitigation Phase ---
+        if (isPlayerVictim) {
+            const dodgeChance = target.stats.dodge || 0;
+            if (!attackData.skipMitigation && Math.random() < dodgeChance) {
+                this.gm.ui?.floatingText.spawn("DODGE", target.root.position.clone().add(new THREE.Vector3(0, 2, 0)), { color: '#ffffff', duration: 0.5 });
+                return; // Hit avoided
+            }
+        } else {
+            // Enemy Defense
+            // (Enemies currently have no dodge stats, but shielding is handled in takeDamage)
+        }
 
-            // Use mapped crit stats from attack object if provided, otherwise fallback to player globals
-            const critChance = attack.critChance !== undefined ? attack.critChance : (pStats.critChance || 0);
-            const critDamage = attack.critDamage !== undefined ? attack.critDamage : (pStats.critDamage || 2.0);
+        // --- Damage Calculation Phase ---
+        let damage = attackData.damage || 0;
+        let isCrit = attackData.isCrit || false;
 
+        // If attacker is player, calculate crits if not already done
+        if (source === this.gm.player && !isCrit) {
+            const pStats = source.stats;
+            const critChance = (attackData.critChance !== undefined) ? attackData.critChance : (pStats.critChance || 0);
+            const critMult = (attackData.critDamage !== undefined) ? attackData.critDamage : (pStats.critDamage || 2.0);
+            
             if (critChance > 0 && Math.random() < critChance) {
-                damage *= critDamage;
+                damage *= critMult;
                 isCrit = true;
             }
-            
-            const prevEnemyHP = enemy.currentHealth;
-            const result = enemy.takeDamage(damage);
-            enemy.triggerHitEffect();
+        }
 
-            const actualDamage = prevEnemyHP - enemy.currentHealth;
-            if (actualDamage > 0) {
-                // Update run stats
-                this.gm.runStats.totalDamageDealt += actualDamage;
+        // --- Application Phase ---
+        if (damage > 0) {
+            const prevHP = target.currentHealth;
+            
+            // Apply damage to entity
+            // For enemies, takeDamage returns detailed result object. For player, we assume simple reduction.
+            let result = { isDead: false, severed: null };
+            
+            if (isPlayerVictim) {
+                target.takeDamage(damage);
+                if (target.currentHealth <= 0) result.isDead = true;
+                this.gm.runStatsManager.addDamageTaken(prevHP - target.currentHealth, target.currentHealth);
+                this.gm.audioManager.playSound('hit', 0.5); // Player hit sound
+            } else {
+                result = target.takeDamage(damage);
+                target.triggerHitEffect(); // Flash
+                this.gm.runStatsManager.addDamageDealt(prevHP - target.currentHealth);
             }
 
-            const intLost = Math.floor(prevEnemyHP) - Math.floor(enemy.currentHealth);
-            if (this.gm.ui && intLost > 0) {
-                this.gm.ui.showDamage(intLost, enemy.root.position.clone().add(new THREE.Vector3(0, 2, 0)), false, isCrit);
+            // --- Visual Feedback Phase ---
+            const hitPos = attackData.position || target.root.position.clone().add(new THREE.Vector3(0, 1, 0));
+            const intDmg = Math.floor(prevHP) - Math.floor(target.currentHealth);
+            
+            if (this.gm.ui && intDmg > 0) {
+                const uiPos = target.root.position.clone().add(new THREE.Vector3(0, isPlayerVictim ? 2 : 2.5, 0));
+                this.gm.ui.showDamage(intDmg, uiPos, isPlayerVictim, isCrit);
             }
 
-            this.gm.particleManager.spawnBlood(attack.position, 3);
-            
+            // Hit FX
+            const hitColor = attackData.hitColor || (isPlayerVictim ? '#FF0000' : '#FFFFFF');
+            this.gm.particleManager.spawnImpact(hitPos, hitColor, 4);
+            if (!isPlayerVictim) {
+                this.gm.particleManager.spawnBlood(hitPos, 3);
+            }
+
+            // Hit Sound
+            if (attackData.hitSound) {
+                this.gm.audioManager.playSound(attackData.hitSound, 0.2);
+            } else if (!isPlayerVictim) {
+                this.gm.audioManager.playSound('hit', 0.2);
+            }
+
+            // Vampirism (Player Attacking)
+            if (source === this.gm.player && source.stats.vampirism > 0) {
+                this.handleVampirism(source, damage, target.root.position);
+            }
+
+            // Knockback
+            if (attackData.knockback !== 0 && !isPlayerVictim) { // Don't knockback player for now, handled by input mainly
+                const knockStrength = attackData.knockback || (source.stats ? source.stats.knockback : 0);
+                if (knockStrength > 0) {
+                    const knockDir = target.root.position.clone().sub(source.root.position).normalize().setY(0);
+                    target.root.position.add(knockDir.multiplyScalar(knockStrength * 0.15));
+                }
+            } else if (isPlayerVictim && attackData.knockback) {
+                 const knockDir = target.root.position.clone().sub(source.root.position).normalize().setY(0);
+                 target.velocity.add(knockDir.multiplyScalar(attackData.knockback));
+            }
+
+            // Death Handling
             if (result.severed) {
                 this.gm.limbHandler.spawnLimb(result.severed);
                 this.gm.audioManager.playSound('sever', 0.1);
             }
             if (result.isDead) {
-                this.onEnemyKilled(enemy);
-            }
-            
-            if (pStats.vampirism > 0) {
-                const healRequested = damage * pStats.vampirism;
-                const prevPlayerHP = player.currentHealth;
-                player.heal(healRequested);
-                const intHealed = Math.floor(player.currentHealth) - Math.floor(prevPlayerHP);
-                if (this.gm.ui && intHealed > 0) {
-                    this.gm.ui.showHealing(intHealed, enemy.root.position.clone().add(new THREE.Vector3(0, 2.8, 0)));
+                if (isPlayerVictim) {
+                    this.gm.gameOver();
+                } else {
+                    this.onEnemyKilled(target);
                 }
             }
-
-            const knockDir = enemy.root.position.clone().sub(player.root.position).normalize().setY(0);
-            enemy.root.position.add(knockDir.multiplyScalar(pStats.knockback * 0.15));
         }
 
-        if (attack.aoeRadius > 0) {
-            this.triggerAoE(attack.position, attack, player);
-        }
-
-        const hitSound = attack.hitSound || 'hit';
-        this.gm.audioManager.playSound(hitSound, 0.2);
-        if (attack.hitColor) {
-            this.gm.particleManager.spawnImpact(attack.position, attack.hitColor, 4);
+        // Trigger AoE Chain
+        if (attackData.aoeRadius > 0) {
+            this.triggerAoE(attackData.position || target.root.position, attackData, source);
         }
     }
 
-    triggerAoE(position, attack, player) {
-        const radius = attack.aoeRadius;
-        const radiusSq = radius * radius;
-        const damage = attack.aoeDamage || 0;
-        const dotDmg = attack.dotDamage || 0;
-        const dotDur = attack.dotDuration || 0;
+    triggerAoE(position, attackData, source) {
+        const radius = attackData.aoeRadius;
+        const damage = attackData.aoeDamage || 0;
+        const dotDmg = attackData.dotDamage || 0;
+        const dotDur = attackData.dotDuration || 0;
 
-        this.gm.particleManager.spawnAoE(position, radius, attack.hitColor || '#ffffff');
+        // Visual
+        this.gm.particleManager.spawnAoE(position, radius, attackData.hitColor || '#ffffff');
 
+        // Logic
         const aoeCircle = { x: position.x, z: position.z, radius: radius };
-        this.gm.spawnManager.enemies.forEach(enemy => {
-            if (enemy.state !== 'ACTIVE') return;
-            
-            const enemyCircle = { x: enemy.root.position.x, z: enemy.root.position.z, radius: enemy.radius || 0.4 };
-            if (CollisionUtils.checkCircleCircle(aoeCircle, enemyCircle)) {
-                if (damage > 0) {
-                    const prevEnemyHP = enemy.currentHealth;
-                    const result = enemy.takeDamage(damage);
-                    const intLost = Math.floor(prevEnemyHP) - Math.floor(enemy.currentHealth);
-                    
-                    const actualDamage = prevEnemyHP - enemy.currentHealth;
-                    if (actualDamage > 0) {
-                        this.gm.runStats.totalDamageDealt += actualDamage;
-                    }
+        
+        // Currently AoE only hits Enemies (Player AoE friendly fire is OFF)
+        if (source === this.gm.player) {
+            const enemies = this.gm.getEnemies();
+            enemies.forEach(enemy => {
+                if (enemy.state !== 'ACTIVE') return;
+                
+                const enemyCircle = { x: enemy.root.position.x, z: enemy.root.position.z, radius: enemy.radius || 0.4 };
+                if (CollisionUtils.checkCircleCircle(aoeCircle, enemyCircle)) {
+                    // Recursive call to process hit with stripped data to avoid infinite loops
+                    // (Ensure aoeRadius is 0 in recursive call)
+                    this.processHit(source, enemy, {
+                        damage: damage,
+                        position: enemy.root.position.clone(),
+                        hitColor: attackData.hitColor,
+                        hitSound: null, // Don't spam sound for every AoE hit
+                        aoeRadius: 0 // Prevent recursion
+                    });
 
-                    if (this.gm.ui && intLost > 0) {
-                        this.gm.ui.showDamage(intLost, enemy.root.position.clone().add(new THREE.Vector3(0, 2.2, 0)), false, false);
+                    if (dotDmg > 0 && dotDur > 0) {
+                        enemy.applyDoT(dotDmg, dotDur);
                     }
-                    if (result.isDead) this.onEnemyKilled(enemy);
                 }
+            });
+        }
+    }
 
-                if (dotDmg > 0 && dotDur > 0) {
-                    enemy.applyDoT(dotDmg, dotDur);
-                }
-            }
-        });
+    handleVampirism(player, damageDealt, visualPos) {
+        const amount = damageDealt * player.stats.vampirism;
+        if (amount <= 0) return;
+        
+        const prevHP = player.currentHealth;
+        player.heal(amount);
+        const intHealed = Math.floor(player.currentHealth) - Math.floor(prevHP);
+        
+        if (this.gm.ui && intHealed > 0) {
+            this.gm.ui.showHealing(intHealed, visualPos.clone().add(new THREE.Vector3(0, 2.8, 0)));
+        }
     }
 
     onEnemyKilled(enemy) {
-        this.gm.killCount++;
+        this.gm.runStatsManager.addKill();
 
         if (enemy.type === 'boss') {
             this.gm.spawnManager.stopSpawning();
@@ -143,5 +220,11 @@ export class CombatHandler {
         setTimeout(() => {
             this.gm.spawnManager.removeEnemy(enemy, this.gm.shadowManager);
         }, 100);
+    }
+
+    // Compatibility method for AttackManager callback
+    handleAttackHit(source, target, attack) {
+        // Forward to the new pipeline
+        this.processHit(source, target, attack);
     }
 }
