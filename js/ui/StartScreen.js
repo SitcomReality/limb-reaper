@@ -1,4 +1,4 @@
-import { createButton } from './UIUtils.js';
+import { createButton, el } from './UIUtils.js';
 
 export class StartScreen {
     constructor(parent, onNewGame, onContinue, gameManager) {
