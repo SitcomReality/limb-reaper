@@ -56,12 +56,12 @@ export class CombatHandler {
         let isCrit = attackData.isCrit || false;
 
         // If attacker is player, calculate crits if not already done
-        if (source === this.gm.player && !isCrit) {
+        if (source && source === this.gm.player && !isCrit) {
             const pStats = source.stats;
             const critChance = (attackData.critChance !== undefined) ? attackData.critChance : (pStats.critChance || 0);
             const critMult = (attackData.critDamage !== undefined) ? attackData.critDamage : (pStats.critDamage || 2.0);
             
-            if (critChance > 0 && Math.random() < critChance) {
+            if (critChance > 0 && pStats && Math.random() < critChance) {
                 damage *= critMult;
                 isCrit = true;
             }
@@ -110,18 +110,18 @@ export class CombatHandler {
             }
 
             // Vampirism (Player Attacking)
-            if (source === this.gm.player && source.stats.vampirism > 0) {
+            if (source && source === this.gm.player && source.stats && source.stats.vampirism > 0) {
                 this.handleVampirism(source, damage, target.root.position);
             }
 
             // Knockback
             if (attackData.knockback !== 0 && !isPlayerVictim) { // Don't knockback player for now, handled by input mainly
-                const knockStrength = attackData.knockback || (source.stats ? source.stats.knockback : 0);
-                if (knockStrength > 0) {
+                const knockStrength = attackData.knockback || (source && source.stats ? source.stats.knockback : 0);
+                if (knockStrength > 0 && source && source.root) {
                     const knockDir = target.root.position.clone().sub(source.root.position).normalize().setY(0);
                     target.root.position.add(knockDir.multiplyScalar(knockStrength * 0.15));
                 }
-            } else if (isPlayerVictim && attackData.knockback) {
+            } else if (isPlayerVictim && attackData.knockback && source && source.root) {
                  const knockDir = target.root.position.clone().sub(source.root.position).normalize().setY(0);
                  target.velocity.add(knockDir.multiplyScalar(attackData.knockback));
             }
