@@ -8,6 +8,57 @@ export class HUDIndicatorCanvas {
         this.ctx = this.element.getContext('2d');
         this.resize();
         window.addEventListener('resize', () => this.resize());
+
+        this.meatImage = new Image();
+        this.meatImage.src = '/img/icons/ui/meatchunk.png';
+        this.meatAnimations = [];
+        this._lastTime = performance.now();
+    }
+
+    addMeatAnimation(worldPos, camera, targetRect) {
+        const pos = worldPos.clone().project(camera);
+        if (pos.z > 1) return; // Skip if behind camera
+
+        this.meatAnimations.push({
+            startX: (pos.x * 0.5 + 0.5) * window.innerWidth,
+            startY: (-pos.y * 0.5 + 0.5) * window.innerHeight,
+            targetX: targetRect.left + targetRect.width * 0.5,
+            targetY: targetRect.top + targetRect.height * 0.5,
+            life: 0,
+            duration: 0.8
+        });
+    }
+
+    updateMeatAnimations(delta) {
+        if (this.meatAnimations.length === 0) return;
+        
+        for (let i = this.meatAnimations.length - 1; i >= 0; i--) {
+            const anim = this.meatAnimations[i];
+            anim.life += delta;
+            const t = Math.min(1, anim.life / anim.duration);
+            
+            // Cubic out ease for movement
+            const et = 1 - Math.pow(1 - t, 3);
+            
+            const curX = anim.startX + (anim.targetX - anim.startX) * et;
+            const curY = anim.startY + (anim.targetY - anim.startY) * et;
+            
+            const scale = 1.0 + Math.sin(t * Math.PI) * 0.5 - (t * 0.6); 
+            const opacity = t > 0.8 ? (1 - t) / 0.2 : 1.0;
+
+            this.ctx.save();
+            this.ctx.globalAlpha = opacity;
+            const size = 32 * scale;
+            
+            this.ctx.translate(curX, curY);
+            this.ctx.rotate(t * 3);
+            this.ctx.drawImage(this.meatImage, -size/2, -size/2, size, size);
+            this.ctx.restore();
+
+            if (t >= 1) {
+                this.meatAnimations.splice(i, 1);
+            }
+        }
     }
 
     resize() {
@@ -20,8 +71,14 @@ export class HUDIndicatorCanvas {
     update(offscreenHeads) {
         const width = window.innerWidth;
         const height = window.innerHeight;
+        const now = performance.now();
+        const delta = Math.min(0.1, (now - this._lastTime) / 1000);
+        this._lastTime = now;
+
         this.ctx.clearRect(0, 0, width, height);
         
+        this.updateMeatAnimations(delta);
+
         if (offscreenHeads.length === 0) return;
 
         offscreenHeads.forEach(head => {
