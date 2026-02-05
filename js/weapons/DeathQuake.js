@@ -5,12 +5,46 @@ const textureLoader = new THREE.TextureLoader();
 const cracksBaseTexture = textureLoader.load('/img/texture_cracks.png');
 cracksBaseTexture.wrapS = cracksBaseTexture.wrapT = THREE.RepeatWrapping;
 
+// Cached visuals to prevent expensive re-creation in combat
+let cachedAlphaMap = null;
+function getAlphaMap() {
+    if (cachedAlphaMap) return cachedAlphaMap;
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    const grad = ctx.createRadialGradient(64, 128, 0, 64, 128, 140);
+    grad.addColorStop(0, 'white');
+    grad.addColorStop(0.6, 'white');
+    grad.addColorStop(1, 'transparent');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 128, 256);
+    cachedAlphaMap = new THREE.CanvasTexture(canvas);
+    return cachedAlphaMap;
+}
+
 export class MeleePummel extends Weapon {
     constructor(owner, scene) {
         super(owner, scene);
         this.id = 'death_quake';
         this.name = 'Death Quake';
         this.type = 'ground';
+    }
+
+    getMappedStats() {
+        const mapped = super.getMappedStats();
+        const p = this.owner.stats;
+        const s = this.getStats();
+
+        mapped.critDamage += (p.piercing || 0) * 0.1;
+        mapped.critChance += Math.max(0, (p.aoeDamage || 1.0) - 1.0) * 0.2;
+        mapped.hitInterval /= (p.dotDamage || 1.0);
+        mapped.duration *= (p.dotDuration || 1.0);
+        mapped.range = (s.range || 5) * (p.range || 1.0);
+        mapped.radius = (s.radius || 1.0) * (p.aoeRadius || 1.0);
+        mapped.aoeRadius = mapped.radius;
+        
+        return mapped;
     }
 
     getStats() {
@@ -70,7 +104,6 @@ export class MeleePummel extends Weapon {
     }
 
     fire(attackManager, target, stats) {
-        // Direction towards target (or random if none), forced to be strictly horizontal
         let dir;
         if (target && target.root) {
             dir = new THREE.Vector3().subVectors(target.root.position, this.owner.root.position);
@@ -78,79 +111,31 @@ export class MeleePummel extends Weapon {
             dir = new THREE.Vector3(Math.random() - 0.5, 0, Math.random() - 0.5);
         }
         dir.y = 0;
-        
-        // Fallback for zero-length direction to avoid NaN rotations
-        if (dir.lengthSq() < 0.001) {
-            dir.set(0, 0, 1);
-        }
+        if (dir.lengthSq() < 0.001) dir.set(0, 0, 1);
         dir.normalize();
 
-        // MAPPED GROUND STATS: 
-        // Range -> Length, Radius -> Width
-        // stats.radius and stats.range are already scaled by player stats in Weapon.js
         const finalRadius = stats.radius; 
         const finalLength = stats.range;
         const rotationY = Math.atan2(dir.x, dir.z);
 
-        // Visual Center is half the length in front of the player
-        const visualPos = this.owner.root.position.clone()
-            .add(new THREE.Vector3(0, 0.1, 0))
-            .add(dir.clone().multiplyScalar(finalLength * 0.5));
-
-        // Unified Dimensions for Hitbox and Visuals
-        // Extend the zone backwards to ensure enemies near/behind the player are hit
+        const visualPos = this.owner.root.position.clone().add(new THREE.Vector3(0, 0.1, 0));
         const backOffset = 2.5;
-        const hitboxWidth = finalRadius * 3.5; // More forgiving width
+        const hitboxWidth = finalRadius * 3.5;
         const hitboxLength = finalLength + backOffset;
-
-        // The center of the OBB needs to be shifted so the "back" of the rectangle is behind the player
         const centerShift = (finalLength - backOffset) * 0.5;
-        visualPos.copy(this.owner.root.position)
-            .add(new THREE.Vector3(0, 0.1, 0))
-            .add(dir.clone().multiplyScalar(centerShift));
+        visualPos.add(dir.clone().multiplyScalar(centerShift));
 
-        // Visual: Create a flat projected slash effect
         const visualGeo = new THREE.PlaneGeometry(hitboxWidth, hitboxLength);
         visualGeo.rotateX(-Math.PI / 2);
         
-        // Clone the base texture to allow unique transforms per attack instance
         const cracksTex = cracksBaseTexture.clone();
-        
-        // Fix Stretching: Ensure the texture tiles at a 1:1 texel ratio in world space.
-        // We define a world unit size for one texture tile so the image is only ever repeated, never stretched.
-        const worldUnitsPerTile = 2.0; // one cracks tile spans 2 world units in both axes
+        const worldUnitsPerTile = 2.0;
         const tileCountX = hitboxWidth / worldUnitsPerTile;
         const tileCountY = hitboxLength / worldUnitsPerTile;
-
-        // Randomize texture rotation in 90° steps for variety without distorting aspect ratio
-        const rotIndex = Math.floor(Math.random() * 4);
-        cracksTex.rotation = (rotIndex * Math.PI) / 2;
-
-        // Compute repeat so tiles are square in world space
-        // Note: We handle tiling in the shader to ensure 1:1 ratio.
-        // To render the cracks texture at 2x its original visual scale, halve the repeat values
-        // so each tile covers twice the world-space area.
+        cracksTex.rotation = (Math.floor(Math.random() * 4) * Math.PI) / 2;
         const texScale = new THREE.Vector2(tileCountX * 0.5, tileCountY * 0.5);
         const texOffset = new THREE.Vector2(Math.random() * 20, Math.random() * 20);
-
-        // Also update the cloned texture repeat so any non-shader consumers see the same scale.
         cracksTex.repeat.set(texScale.x, texScale.y);
-
-        // Custom alpha mask that fades the edges smoothly to 0
-        const canvas = document.createElement('canvas');
-        canvas.width = 128;
-        canvas.height = 256;
-        const ctx = canvas.getContext('2d');
-        
-        // Create a rectangular box gradient to fade all four edges
-        const grad = ctx.createRadialGradient(64, 128, 0, 64, 128, 140);
-        grad.addColorStop(0, 'white');
-        grad.addColorStop(0.6, 'white');
-        grad.addColorStop(1, 'transparent');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, 128, 256);
-        
-        const alphaMap = new THREE.CanvasTexture(canvas);
 
         const visualMat = new THREE.ShaderMaterial({
             uniforms: {
@@ -159,7 +144,6 @@ export class MeleePummel extends Weapon {
                 uProgress: { value: 0.0 },
                 uOpacity: { value: 1.0 },
                 uHeat: { value: 1.0 },
-                // Flip the UV origin so reveal starts from the opposite (far) end of the rectangle
                 uPlayerUV: { value: new THREE.Vector2(0.5, 1.0 - (backOffset / hitboxLength)) },
                 uTime: { value: 0.0 },
                 uWaveStrength: { value: 1.0 },
@@ -186,63 +170,36 @@ export class MeleePummel extends Weapon {
                 uniform vec2 uTexOffset;
                 varying vec2 vUv;
                 void main() {
-                    // Tiled texture sample
                     vec4 tex = texture2D(tDiffuse, vUv * uTexScale + uTexOffset);
-
-                    // Radial reveal from the impact point (now starting from the far end)
                     vec2 centered = vUv - uPlayerUV;
                     centered.x *= 0.5; 
                     float dist = length(centered);
-
-                    // Reveal grows outward
                     float reveal = smoothstep(uProgress - 0.25, uProgress, dist);
                     float visibleMask = 1.0 - reveal;
-
-                    // Edge of reveal
                     float edgeWidth = 0.04;
                     float edge = smoothstep(uProgress - edgeWidth, uProgress, dist) *
                                  (1.0 - smoothstep(uProgress, uProgress + edgeWidth, dist));
-
-                    // Soft rectangle mask
                     float margin = 0.1;
                     float softX = smoothstep(0.0, margin, vUv.x) * (1.0 - smoothstep(1.0 - margin, 1.0, vUv.x));
                     float softY = smoothstep(0.0, margin, vUv.y) * (1.0 - smoothstep(1.0 - margin, 1.0, vUv.y));
                     float softRect = softX * softY;
-
-                    // Use the cracks texture as a mask (grayscale → mask), color comes from uColor
                     float crackMask = tex.r;
-
-                    // Invert 'along' so the shockwave travels from the far end toward the player
                     float along = 1.0 - vUv.y;
-
-                    // Base tint fully driven by the weapon color, modulated only by the crack mask
                     vec3 baseTint = mix(uColor * 0.8, uColor * 1.2, 1.0 - along);
                     baseTint *= (0.3 + 0.7 * crackMask);
-
-                    // Keep a subtle hot highlight but let the tint dominate
                     vec3 hotColor = uColor * 1.5;
-
-                    // Mix base color with hot edge
                     vec3 color = mix(baseTint, hotColor, edge * uHeat * 0.5);
-
-                    // Shockwave: now travels opposite direction because 'along' is inverted
                     float wave = 0.0;
                     if (uTime > 0.0) {
-                        float wavePos = fract(uTime * 1.5); // Speed up slightly
+                        float wavePos = fract(uTime * 1.5);
                         float bandWidth = 0.15;
                         float band = smoothstep(wavePos - bandWidth, wavePos, along) *
                                      (1.0 - smoothstep(wavePos, wavePos + bandWidth, along));
                         wave = band * uWaveStrength * visibleMask;
                     }
-
-                    // Wave adds a brighter tint of the same base color
                     vec3 waveTint = mix(uColor * 2.0, hotColor, 0.3);
                     color += waveTint * wave;
-
-                    // Final alpha driven purely by the crack mask + spatial masks
                     float alpha = crackMask * visibleMask * uOpacity * softRect;
-
-                    // Multiplier tuned to prevent white-out while maintaining vibrant saturation in AdditiveBlending
                     gl_FragColor = vec4(color * uHeat * 1.8, alpha);
                 }
             `,

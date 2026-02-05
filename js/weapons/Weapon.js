@@ -43,15 +43,15 @@ export class Weapon {
     getLevelDescription(level) { return `Level ${level}`; }
 
     /**
-     * Helper to calculate shared crit/base stats mapped from player stats
+     * Helper to calculate shared crit/base stats mapped from player stats.
+     * Subclasses should override this or call super and modify if they need custom mapping.
      * @returns {Object} mapped stat multipliers
      */
     getMappedStats() {
         const p = this.owner.stats;
         const s = this.getStats();
         
-        // Standard shared derivations
-        const mapped = {
+        return {
             damage: (s.damage || 0) * (p.damageMult || 1.0),
             critChance: (p.critChance || 0),
             critDamage: (p.critDamage || 2.0),
@@ -66,48 +66,9 @@ export class Weapon {
             dotDamage: (s.dotDamage || 0) * (p.dotDamage || 1.0),
             dotDuration: (s.dotDuration || 0) * (p.dotDuration || 1.0),
             hitInterval: (s.hitInterval || 0.5),
-            color: s.color || '#ffffff'
+            color: s.color || '#ffffff',
+            piercing: (s.pierce || false) || (p.piercing > 0)
         };
-
-        // Standard Weapon Types: projectile, ground, orbiting, aura, nova
-        if (this.type === 'ground') {
-            mapped.critDamage += (p.piercing || 0) * 0.1; // Scale piercing benefit
-            mapped.critChance += Math.max(0, (p.aoeDamage || 1.0) - 1.0) * 0.2;
-            mapped.hitInterval /= (p.dotDamage || 1.0);
-            mapped.duration *= (p.dotDuration || 1.0);
-            // Range affects length
-            mapped.range = (s.range || 5) * (p.range || 1.0);
-            // AoE Radius affects width
-            mapped.radius = (s.radius || 1.0) * (p.aoeRadius || 1.0);
-            mapped.aoeRadius = mapped.radius;
-        } else if (this.type === 'orbiting') {
-            mapped.critDamage += (p.piercing || 0) * 0.1;
-            mapped.critChance += Math.max(0, (p.aoeDamage || 1.0) - 1.0) * 0.2;
-            mapped.damage *= (p.dotDuration || 1.0);
-            mapped.range = (s.radius || 2.5) * (p.range || 1.0);
-            mapped.radius = (s.radius || 2.5) * (p.range || 1.0);
-            mapped.aoeRadius = (p.aoeRadius || 1.0); // Size multiplier
-            mapped.speed = (s.speed || 2.0) * (p.attackSpeed || 1.0);
-            mapped.count = (s.count || 1); // Ensure orbiting weapons report how many orbitals they should have
-        } else if (this.type === 'aura') {
-            mapped.critDamage += (p.piercing || 0) * 0.1;
-            mapped.critChance += Math.max(0, (p.aoeDamage || 1.0) - 1.0) * 0.2;
-            mapped.hitInterval /= (p.dotDamage || 1.0);
-            mapped.duration = (s.duration || 3.0) * (p.dotDuration || 1.0);
-            mapped.radius = (s.radius || 2.5) * (p.range || 1.0) * (p.aoeRadius || 1.0);
-            mapped.range = mapped.radius;
-        } else if (this.type === 'nova') {
-            mapped.critDamage += (p.piercing || 0) * 0.1;
-            mapped.critChance += Math.max(0, (p.aoeDamage || 1.0) - 1.0) * 0.2;
-            mapped.damage *= (p.dotDamage || 1.0) * (p.dotDuration || 1.0);
-            mapped.radius = (s.radius || 3.0) * (p.range || 1.0) * (p.aoeRadius || 1.0);
-            mapped.range = mapped.radius;
-        } else {
-            // Projectile / Base: standard stats
-            mapped.piercing = (s.pierce || false) || (p.piercing > 0);
-        }
-
-        return mapped;
     }
 
     update(delta, attackManager, enemies) {

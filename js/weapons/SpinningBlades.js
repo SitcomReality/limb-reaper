@@ -1,6 +1,31 @@
 import * as THREE from 'three';
 import { Weapon } from './Weapon.js';
 
+let cachedBladeTex = null;
+function getBladeTexture() {
+    if (cachedBladeTex) return cachedBladeTex;
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    const glowGrad = ctx.createLinearGradient(0, 64, 256, 64);
+    glowGrad.addColorStop(0, 'rgba(0, 229, 255, 0)');
+    glowGrad.addColorStop(0.5, 'rgba(0, 229, 255, 0.3)');
+    glowGrad.addColorStop(0.9, 'rgba(0, 229, 255, 0.6)');
+    glowGrad.addColorStop(1, 'rgba(0, 229, 255, 0)');
+    ctx.fillStyle = glowGrad;
+    ctx.fillRect(0, 0, 256, 128);
+    const edgeGrad = ctx.createLinearGradient(0, 64, 256, 64);
+    edgeGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+    edgeGrad.addColorStop(0.7, 'rgba(255, 255, 255, 0.5)');
+    edgeGrad.addColorStop(0.9, 'rgba(255, 255, 255, 1)');
+    edgeGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = edgeGrad;
+    ctx.fillRect(0, 54, 256, 20);
+    cachedBladeTex = new THREE.CanvasTexture(canvas);
+    return cachedBladeTex;
+}
+
 export class SpinningBlades extends Weapon {
     constructor(owner, scene) {
         super(owner, scene);
@@ -8,6 +33,23 @@ export class SpinningBlades extends Weapon {
         this.name = 'Spinning Blades';
         this.type = 'orbiting';
         this.activeAttacks = [];
+    }
+
+    getMappedStats() {
+        const mapped = super.getMappedStats();
+        const p = this.owner.stats;
+        const s = this.getStats();
+
+        mapped.critDamage += (p.piercing || 0) * 0.1;
+        mapped.critChance += Math.max(0, (p.aoeDamage || 1.0) - 1.0) * 0.2;
+        mapped.damage *= (p.dotDuration || 1.0);
+        mapped.range = (s.radius || 2.5) * (p.range || 1.0);
+        mapped.radius = (s.radius || 2.5) * (p.range || 1.0);
+        mapped.aoeRadius = (p.aoeRadius || 1.0); // Size multiplier
+        mapped.speed = (s.speed || 2.0) * (p.attackSpeed || 1.0);
+        mapped.count = (s.count || 1);
+        
+        return mapped;
     }
 
     getStats() {
@@ -35,60 +77,13 @@ export class SpinningBlades extends Weapon {
         const stats = this.getMappedStats();
         const time = performance.now() / 1000;
 
-        // Ensure we have correct number of blades
         if (this.activeAttacks.length < stats.count) {
-            // Blade Geometry: A long strip extending from center
-            // Pivot is at (0,0,0), geometry extends along +Z
-            // Create blade geometry whose back edge sits at the origin and extends only in +Z,
-            // so scaling in Z projects the visual forward from the player's pivot.
             const bladeGeo = new THREE.PlaneGeometry(1, 1);
-            // Rotate the plane into XZ then translate along its local +Z so the local origin becomes the back edge.
-            // Rotating first ensures the subsequent translation moves the geometry along the plane's correct local axis,
-            // preventing the visual from being centered on both sides of the player.
-            bladeGeo.rotateX(-Math.PI / 2); // Lay flat on XZ plane
-            bladeGeo.translate(0, 0, 0.5);  // Shift so local origin sits at the back edge (blade extends +Z)
+            bladeGeo.rotateX(-Math.PI / 2);
+            bladeGeo.translate(0, 0, 0.5);
 
-            // Create a custom texture for the blade with trail/blur
-            const canvas = document.createElement('canvas');
-            canvas.width = 256;
-            canvas.height = 128;
-            const ctx = canvas.getContext('2d');
-            
-            // Draw a stylish energy blade with a trailing edge
-            const gradient = ctx.createLinearGradient(0, 0, 256, 0);
-            gradient.addColorStop(0, 'rgba(0, 229, 255, 0)');    // Center fade
-            gradient.addColorStop(0.2, 'rgba(0, 229, 255, 0.4)'); // Mid blade
-            gradient.addColorStop(0.9, 'rgba(255, 255, 255, 1)'); // Sharp tip
-            gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');   // Very tip fade
-
-            // We'll use multiple draw operations for better reliability across browsers
-            ctx.clearRect(0, 0, 256, 128);
-            
-            // Outer glow
-            const glowGrad = ctx.createLinearGradient(0, 64, 256, 64);
-            glowGrad.addColorStop(0, 'rgba(0, 229, 255, 0)');
-            glowGrad.addColorStop(0.5, 'rgba(0, 229, 255, 0.3)');
-            glowGrad.addColorStop(0.9, 'rgba(0, 229, 255, 0.6)');
-            glowGrad.addColorStop(1, 'rgba(0, 229, 255, 0)');
-            ctx.fillStyle = glowGrad;
-            ctx.fillRect(0, 0, 256, 128);
-            
-            // Sharp leading edge
-            const edgeGrad = ctx.createLinearGradient(0, 64, 256, 64);
-            edgeGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
-            edgeGrad.addColorStop(0.7, 'rgba(255, 255, 255, 0.5)');
-            edgeGrad.addColorStop(0.9, 'rgba(255, 255, 255, 1)');
-            edgeGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-            ctx.fillStyle = edgeGrad;
-            ctx.fillRect(0, 54, 256, 20);
-
-            const texture = new THREE.CanvasTexture(canvas);
-            texture.needsUpdate = true;
-
-            // Use single-sided material so the blade is visually present only on the forward face,
-            // preventing the appearance of a symmetric "both-sides" blade.
             const mat = new THREE.MeshBasicMaterial({ 
-                map: texture, 
+                map: getBladeTexture(), 
                 transparent: true, 
                 blending: THREE.AdditiveBlending,
                 side: THREE.FrontSide,

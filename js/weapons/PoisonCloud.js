@@ -1,12 +1,54 @@
 import * as THREE from 'three';
 import { Weapon } from './Weapon.js';
 
+let cachedPoisonTex = null;
+function getPoisonTexture() {
+    if (cachedPoisonTex) return cachedPoisonTex;
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    const gradient = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+    gradient.addColorStop(0, 'rgba(170, 255, 0, 0.6)');
+    gradient.addColorStop(0.5, 'rgba(170, 255, 0, 0.4)');
+    gradient.addColorStop(1, 'rgba(0, 204, 170, 0)');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = 'rgba(0, 255, 187, 0.3)';
+    for (let i = 0; i < 20; i++) {
+        const x = Math.random() * 256;
+        const y = Math.random() * 256;
+        const r = Math.random() * 10 + 5;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    cachedPoisonTex = new THREE.CanvasTexture(canvas);
+    return cachedPoisonTex;
+}
+
 export class PoisonCloud extends Weapon {
     constructor(owner, scene) {
         super(owner, scene);
         this.id = 'poison_cloud';
         this.name = 'Poison Cloud';
         this.type = 'ground';
+    }
+
+    getMappedStats() {
+        const mapped = super.getMappedStats();
+        const p = this.owner.stats;
+        const s = this.getStats();
+
+        mapped.critDamage += (p.piercing || 0) * 0.1;
+        mapped.critChance += Math.max(0, (p.aoeDamage || 1.0) - 1.0) * 0.2;
+        mapped.hitInterval /= (p.dotDamage || 1.0);
+        mapped.duration *= (p.dotDuration || 1.0);
+        mapped.range = (s.range || 5) * (p.range || 1.0);
+        mapped.radius = (s.radius || 1.0) * (p.aoeRadius || 1.0);
+        mapped.aoeRadius = mapped.radius;
+        
+        return mapped;
     }
 
     getStats() {
@@ -34,37 +76,11 @@ export class PoisonCloud extends Weapon {
     needsTarget() { return true; }
 
     fire(attackManager, target, stats) {
-        // Flat poison cloud circle
         const geo = new THREE.CircleGeometry(stats.radius, 32);
         geo.rotateX(-Math.PI / 2);
         
-        const canvas = document.createElement('canvas');
-        canvas.width = 256;
-        canvas.height = 256;
-        const ctx = canvas.getContext('2d');
-        
-        // Draw poison cloud texture
-        const gradient = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
-        gradient.addColorStop(0, 'rgba(170, 255, 0, 0.6)');
-        gradient.addColorStop(0.5, 'rgba(170, 255, 0, 0.4)');
-        gradient.addColorStop(1, 'rgba(0, 204, 170, 0)');
-        ctx.fillStyle = gradient;
-        ctx.fillRect(0, 0, 256, 256);
-        
-        // Add bubbles
-        ctx.fillStyle = 'rgba(0, 255, 187, 0.3)';
-        for (let i = 0; i < 20; i++) {
-            const x = Math.random() * 256;
-            const y = Math.random() * 256;
-            const r = Math.random() * 10 + 5;
-            ctx.beginPath();
-            ctx.arc(x, y, r, 0, Math.PI * 2);
-            ctx.fill();
-        }
-        
-        const texture = new THREE.CanvasTexture(canvas);
         const mat = new THREE.MeshBasicMaterial({ 
-            map: texture,
+            map: getPoisonTexture(),
             transparent: true,
             opacity: 0.5,
             side: THREE.DoubleSide,

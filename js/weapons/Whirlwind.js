@@ -1,6 +1,26 @@
 import * as THREE from 'three';
 import { Weapon } from './Weapon.js';
 
+let cachedBladeTex = null;
+function getBladeTexture() {
+    if (cachedBladeTex) return cachedBladeTex;
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 256;
+    const bCtx = canvas.getContext('2d');
+    bCtx.strokeStyle = '#FFFFFF';
+    bCtx.lineWidth = 4;
+    for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2;
+        bCtx.beginPath();
+        bCtx.moveTo(128 + Math.cos(angle) * 40, 128 + Math.sin(angle) * 40);
+        bCtx.lineTo(128 + Math.cos(angle + 0.5) * 110, 128 + Math.sin(angle + 0.5) * 110);
+        bCtx.stroke();
+    }
+    cachedBladeTex = new THREE.CanvasTexture(canvas);
+    return cachedBladeTex;
+}
+
 export class Whirlwind extends Weapon {
     constructor(owner, scene) {
         super(owner, scene);
@@ -15,6 +35,21 @@ export class Whirlwind extends Weapon {
         // Use the same baseline cooldown calculation used in update() for consistency.
         const baseCycle = 4.2;
         this.cooldownTimer = baseCycle / (this.owner && this.owner.stats ? (this.owner.stats.attackSpeed || 1.0) : 1.0);
+    }
+
+    getMappedStats() {
+        const mapped = super.getMappedStats();
+        const p = this.owner.stats;
+        const s = this.getStats();
+
+        mapped.critDamage += (p.piercing || 0) * 0.1;
+        mapped.critChance += Math.max(0, (p.aoeDamage || 1.0) - 1.0) * 0.2;
+        mapped.hitInterval /= (p.dotDamage || 1.0);
+        mapped.duration = (s.duration || 3.0) * (p.dotDuration || 1.0);
+        mapped.radius = (s.radius || 2.5) * (p.range || 1.0) * (p.aoeRadius || 1.0);
+        mapped.range = mapped.radius;
+        
+        return mapped;
     }
 
     getStats() {
@@ -78,18 +113,15 @@ export class Whirlwind extends Weapon {
     }
 
     fire(attackManager, target, stats) {
-        // Create a more complex visual using multiple stacked planes for a "vortex" look
         const group = new THREE.Group();
         const textureLoader = new THREE.TextureLoader();
         const smokeTex = textureLoader.load('/img/texture_smoke.png');
         smokeTex.wrapS = smokeTex.wrapT = THREE.RepeatWrapping;
 
         const colors = ['#6600FF', '#0099FF', '#AA00FF'];
-        
         for (let i = 0; i < 4; i++) {
             const geo = new THREE.PlaneGeometry(stats.radius * 2, stats.radius * 2);
             geo.rotateX(-Math.PI / 2);
-            
             const mat = new THREE.MeshStandardMaterial({
                 color: colors[i % colors.length],
                 map: smokeTex,
@@ -101,34 +133,16 @@ export class Whirlwind extends Weapon {
                 emissive: colors[i % colors.length],
                 emissiveIntensity: 3.0
             });
-            
             const mesh = new THREE.Mesh(geo, mat);
             mesh.position.y = i * 0.15;
             mesh.userData.rotationSpeed = (i + 1) * 2 * (i % 2 === 0 ? 1 : -1);
             group.add(mesh);
         }
 
-        // Add a "blade" layer with sharp lines drawn on a canvas
-        const bladeCanvas = document.createElement('canvas');
-        bladeCanvas.width = 256;
-        bladeCanvas.height = 256;
-        const bCtx = bladeCanvas.getContext('2d');
-        
-        bCtx.strokeStyle = '#FFFFFF';
-        bCtx.lineWidth = 4;
-        for (let i = 0; i < 8; i++) {
-            const angle = (i / 8) * Math.PI * 2;
-            bCtx.beginPath();
-            bCtx.moveTo(128 + Math.cos(angle) * 40, 128 + Math.sin(angle) * 40);
-            bCtx.lineTo(128 + Math.cos(angle + 0.5) * 110, 128 + Math.sin(angle + 0.5) * 110);
-            bCtx.stroke();
-        }
-        
-        const bladeTex = new THREE.CanvasTexture(bladeCanvas);
         const bladeGeo = new THREE.PlaneGeometry(stats.radius * 2.2, stats.radius * 2.2);
         bladeGeo.rotateX(-Math.PI / 2);
         const bladeMat = new THREE.MeshBasicMaterial({
-            map: bladeTex,
+            map: getBladeTexture(),
             transparent: true,
             opacity: 0.8,
             blending: THREE.AdditiveBlending,
