@@ -1,103 +1,51 @@
+import { TouchControls } from './input/TouchControls.js';
+
+/**
+ * InputManager
+ * Centralizes input handling for keyboard and camera.
+ * Delegates mobile touch/joystick logic to TouchControls module.
+ */
 export class InputManager {
     constructor() {
         this.keys = {};
         this.kbMoveX = 0;
         this.kbMoveY = 0;
-        this.joyMoveX = 0;
-        this.joyMoveY = 0;
         
         this.isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        this.touch = null;
         
-        // Camera controls
+        // Camera controls state
         this.azimuthDelta = 0;
         this.zoomDelta = 0;
         this.isDragging = false;
         this.lastPointerX = 0;
         this.lastPinchDist = 0;
 
-        this.setupKeyboard();
-        this.setupPointerCamera();
+        this._initListeners();
         
         if (this.isMobile) {
-            this.setupMobileControls();
+            this.touch = new TouchControls();
+            this.touch.init();
         }
     }
 
-    setupKeyboard() {
-        const handleKey = (e, isDown) => {
-            const key = e.key.toLowerCase();
-            this.keys[key] = isDown;
-            
-            // Map arrows to wasd
-            if (key === 'arrowup') this.keys['w'] = isDown;
-            if (key === 'arrowdown') this.keys['s'] = isDown;
-            if (key === 'arrowleft') this.keys['a'] = isDown;
-            if (key === 'arrowright') this.keys['d'] = isDown;
-            
-            this.updateKeyboardMovement();
-            
-            // Escape handler
-            if (isDown && key === 'escape') {
-                this.onEscape?.();
-            }
-        };
+    _initListeners() {
+        // Keyboard
+        window.addEventListener('keydown', (e) => this._handleKeyEvent(e, true));
+        window.addEventListener('keyup', (e) => this._handleKeyEvent(e, false));
 
-        // Attach keyboard listeners once, using the event object correctly
-        window.addEventListener('keydown', (e) => handleKey(e, true));
-        window.addEventListener('keyup', (e) => handleKey(e, false));
-    }
+        // Pointer (Mouse/Touch Camera)
+        window.addEventListener('pointerdown', (e) => this._handlePointerDown(e));
+        window.addEventListener('pointermove', (e) => this._handlePointerMove(e));
+        window.addEventListener('pointerup', () => this.isDragging = false);
+        window.addEventListener('pointercancel', () => this.isDragging = false);
 
-    setupPointerCamera() {
-        // Use pointer events for unified mouse/touch handling
-        window.addEventListener('pointerdown', (e) => {
-            // Safely check for buttons or interactive UI components
-            const isInteractive = e.target && e.target.closest && (e.target.closest('button') || e.target.closest('#joystick'));
-            if (isInteractive) {
-                return;
-            }
-            
-            this.isDragging = true;
-            this.lastPointerX = e.clientX;
-            
-            // Capture pointer to ensure move/up events are caught even if leaving the element
-            try {
-                if (e.target && e.target.setPointerCapture) {
-                    e.target.setPointerCapture(e.pointerId);
-                }
-            } catch (err) {
-                console.warn('[InputManager] Failed to setPointerCapture', err);
-            }
-        });
-
-        window.addEventListener('pointermove', (e) => {
-            if (this.isDragging) {
-                const dx = e.clientX - this.lastPointerX;
-                // Accumulate rotation delta
-                this.azimuthDelta -= dx * 0.015;
-                this.lastPointerX = e.clientX;
-                // Use log instead of debug to ensure visibility in standard console levels
-                // dragging, no debug log
-            }
-        });
-
-        window.addEventListener('pointerup', (e) => {
-            if (this.isDragging) {
-                this.isDragging = false;
-            }
-        });
-
-        window.addEventListener('pointercancel', () => {
-            if (this.isDragging) {
-                this.isDragging = false;
-            }
-        });
-
+        // Zoom
         window.addEventListener('wheel', (e) => {
-            // Zoom sensitivity
             this.zoomDelta += e.deltaY * 0.015;
         }, { passive: true });
 
-        // Pinch to zoom still needs touch events as pointer events are separate per-finger
+        // Pinch Zoom
         window.addEventListener('touchstart', (e) => {
             if (e.touches.length === 2) {
                 this.lastPinchDist = Math.hypot(
@@ -113,146 +61,58 @@ export class InputManager {
                     e.touches[0].clientX - e.touches[1].clientX,
                     e.touches[0].clientY - e.touches[1].clientY
                 );
-                const delta = this.lastPinchDist - dist;
-                this.zoomDelta += delta * 0.05;
+                this.zoomDelta += (this.lastPinchDist - dist) * 0.05;
                 this.lastPinchDist = dist;
             }
         }, { passive: true });
     }
 
-    async setupMobileControls() {
+    _handleKeyEvent(e, isDown) {
+        const key = e.key.toLowerCase();
+        this.keys[key] = isDown;
+        
+        // Map arrows to WASD
+        if (key === 'arrowup') this.keys['w'] = isDown;
+        if (key === 'arrowdown') this.keys['s'] = isDown;
+        if (key === 'arrowleft') this.keys['a'] = isDown;
+        if (key === 'arrowright') this.keys['d'] = isDown;
+        
+        this.updateKeyboardMovement();
+        
+        if (isDown && key === 'escape') {
+            this.onEscape?.();
+        }
+    }
+
+    _handlePointerDown(e) {
+        const isInteractive = e.target && e.target.closest && (e.target.closest('button') || e.target.closest('#joystick'));
+        if (isInteractive) return;
+        
+        this.isDragging = true;
+        this.lastPointerX = e.clientX;
+        
         try {
-            const nipplejs = await import('https://esm.sh/nipplejs@0.10.1');
-            
-            const joystickContainer = document.createElement('div');
-            joystickContainer.id = 'joystick';
-            joystickContainer.style.cssText = `
-                position: fixed;
-                bottom: 40px;
-                left: 40px;
-                width: 120px;
-                height: 120px;
-                z-index: 1000;
-                touch-action: none;
-                transition: bottom 220ms cubic-bezier(0.2,0.9,0.2,1);
-            `;
-            document.body.appendChild(joystickContainer);
+            if (e.target && e.target.setPointerCapture) {
+                e.target.setPointerCapture(e.pointerId);
+            }
+        } catch (err) {}
+    }
 
-            // Guard to prevent recursion from our own resize dispatches
-            let isAdjusting = false;
-
-            // Helper to adjust joystick vertical position based on bottom HUD bar
-            const adjustJoystickForHud = () => {
-                if (isAdjusting) return;
-                isAdjusting = true;
-
-                try {
-                    const bottomBar = document.querySelector('.hud-bottom-bar');
-                    if (!bottomBar) {
-                        joystickContainer.style.bottom = '40px';
-                    } else {
-                        const isCollapsed = bottomBar.classList.contains('collapsed');
-                        if (isCollapsed) {
-                            joystickContainer.style.bottom = '40px';
-                        } else {
-                            // Move joystick above the expanded bottom bar, with a small margin.
-                            // If bottomBar is in a hidden parent (like on Start Screen), getBoundingClientRect returns 0s.
-                            // We use a safe estimate for the expanded height in that case.
-                            const rect = bottomBar.getBoundingClientRect();
-                            const margin = 18;
-                            const estimatedHeight = window.innerWidth < 768 ? 160 : 200;
-                            const height = rect.height > 50 ? rect.height : estimatedHeight;
-                            const newBottom = Math.max(40, height + margin);
-                            joystickContainer.style.bottom = `${newBottom}px`;
-                        }
-                    }
-                    
-                    // NippleJS caches its zone's bounding box. Triggering a resize event
-                    // forces libraries like nipplejs to recalculate their element offsets.
-                    // We trigger it immediately and again after the CSS transition (220ms).
-                    window.dispatchEvent(new Event('resize'));
-                    setTimeout(() => {
-                        window.dispatchEvent(new Event('resize'));
-                    }, 250);
-                } catch (e) {
-                    joystickContainer.style.bottom = '40px';
-                } finally {
-                    isAdjusting = false;
-                }
-            };
-
-            // Initial adjustment and on window resize
-            adjustJoystickForHud();
-            window.addEventListener('resize', adjustJoystickForHud);
-
-            // Observe class changes on HUD bottom bar so joystick can slide out of the way
-            // We use a periodic check for the first time it enters the DOM to ensure initial sync
-            let hudObserver = null;
-            const initHudSync = () => {
-                const bottomBar = document.querySelector('.hud-bottom-bar');
-                if (bottomBar) {
-                    const mo = new MutationObserver(mutations => {
-                        for (const m of mutations) {
-                            if (m.type === 'attributes' && m.attributeName === 'class') {
-                                adjustJoystickForHud();
-                            }
-                        }
-                    });
-                    mo.observe(bottomBar, { attributes: true, attributeFilter: ['class'] });
-                    hudObserver = mo;
-                    // Initial sync now that we found the element
-                    adjustJoystickForHud();
-                } else {
-                    // Poll until the bar is created by the HUD system
-                    setTimeout(initHudSync, 100);
-                }
-            };
-            initHudSync();
-
-            const manager = nipplejs.default.create({
-                zone: joystickContainer,
-                mode: 'static',
-                position: { left: '50%', top: '50%' },
-                color: 'rgba(255, 255, 255, 0.5)',
-                size: 120
-            });
-
-            manager.on('move', (evt, data) => {
-                if (data.angle) {
-                    const angle = data.angle.radian;
-                    const force = Math.min(data.force, 2) / 2;
-                    // Invert vertical axis so pushing joystick up produces positive forward (y > 0)
-                    this.joyMoveX = Math.cos(angle) * force;
-                    this.joyMoveY = Math.sin(angle) * force;
-                }
-            });
-
-            manager.on('end', () => {
-                this.joyMoveX = 0;
-                this.joyMoveY = 0;
-            });
-
-            // Clean-up if needed when page unloads
-            window.addEventListener('beforeunload', () => {
-                try {
-                    if (hudObserver) hudObserver.disconnect();
-                } catch (e) {}
-            });
-        } catch (err) {
-            console.error("Failed to load nipplejs", err);
+    _handlePointerMove(e) {
+        if (this.isDragging) {
+            const dx = e.clientX - this.lastPointerX;
+            this.azimuthDelta -= dx * 0.015;
+            this.lastPointerX = e.clientX;
         }
     }
 
     updateKeyboardMovement() {
-        let x = 0;
-        let y = 0;
-        // Swap W/S so W produces a positive forward value (works with camera-relative mapping)
+        let x = 0, y = 0;
         if (this.keys['w']) y += 1;
         if (this.keys['s']) y -= 1;
         if (this.keys['a']) x -= 1;
         if (this.keys['d']) x += 1;
         
-        // Normalize keyboard vector
         if (x !== 0 || y !== 0) {
             const len = Math.sqrt(x * x + y * y);
             this.kbMoveX = x / len;
@@ -264,27 +124,23 @@ export class InputManager {
     }
 
     consumeDeltas() {
-        if (this.azimuthDelta === 0 && this.zoomDelta === 0) {
-            return { azimuth: 0, zoom: 0 };
-        }
-
-        const deltas = {
-            azimuth: this.azimuthDelta,
-            zoom: this.zoomDelta
-        };
-        
+        const deltas = { azimuth: this.azimuthDelta, zoom: this.zoomDelta };
         this.azimuthDelta = 0;
         this.zoomDelta = 0;
         return deltas;
     }
 
     getMoveDirection() {
-        // Priority to keyboard if active, else joystick
         if (this.kbMoveX !== 0 || this.kbMoveY !== 0) {
             return { x: this.kbMoveX, y: this.kbMoveY };
         }
-        return { x: this.joyMoveX, y: this.joyMoveY };
+        if (this.touch && this.touch.active) {
+            return { x: this.touch.x, y: this.touch.y };
+        }
+        return { x: 0, y: 0 };
     }
 
-    dispose() {}
+    dispose() {
+        if (this.touch) this.touch.dispose();
+    }
 }
