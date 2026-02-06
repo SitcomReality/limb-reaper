@@ -217,8 +217,7 @@ export class CombatHandler {
             if (data) {
                 const isHead = (partName === 'head');
                 let type = 'basic';
-                // Treat any enemy type that begins with "boss" as a boss for head pickup rewards
-                if (isHead && enemy.type && String(enemy.type).startsWith('boss')) type = 'boss_head';
+                if (isHead && enemy.type === 'boss') type = 'boss_head';
                 this.gm.limbHandler.spawnLimb(data, isHead, type);
             }
         });

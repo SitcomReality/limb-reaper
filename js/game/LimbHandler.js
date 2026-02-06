@@ -71,10 +71,16 @@ export class LimbHandler {
         const pickPos = limb.mesh ? limb.mesh.position.clone().add(new THREE.Vector3(0, 0.8, 0)) : new THREE.Vector3(0, 1, 0);
 
         // Determine amount based on limb type
-        let amount = 0;
-        if (limb.type === 'boss_head') amount = 50;
-        else if (limb.isHead) amount = 5;
-        else amount = 1;
+        const BOSS_HEAD_MEAT = 50;
+        const HEAD_MEAT = 5;
+        const LIMB_MEAT = 1;
+
+        let amount = LIMB_MEAT;
+        if (limb.type === 'boss_head') {
+            amount = BOSS_HEAD_MEAT;
+        } else if (limb.isHead) {
+            amount = HEAD_MEAT;
+        }
 
         // Add meat and play pickup sound
         this.gm.meat += amount;
