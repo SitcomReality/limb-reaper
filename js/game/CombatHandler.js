@@ -113,6 +113,11 @@ export class CombatHandler {
             if (source && source === this.gm.player && source.stats && source.stats.vampirism > 0) {
                 this.handleVampirism(source, damage, target.root.position);
             }
+            
+            // Weapon-specific Lifesteal
+            if (attackData.lifesteal && attackData.lifesteal > 0 && source && source === this.gm.player) {
+                this.handleVampirism(source, damage * attackData.lifesteal, target.root.position);
+            }
 
             // Knockback
             if (attackData.knockback !== 0 && !isPlayerVictim) { // Don't knockback player for now, handled by input mainly

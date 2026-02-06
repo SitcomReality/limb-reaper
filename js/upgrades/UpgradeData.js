@@ -1,4 +1,4 @@
-import { Fireball, SpinningBlades, LightningNova, IceShard, Whirlwind, SoulBolt, PoisonCloud, ChainLightning } from '../Weapons.js';
+import { Fireball, SpinningBlades, LightningNova, IceShard, Whirlwind, SoulBolt, PoisonCloud, ChainLightning, StickyBomb, OrbitalMines, VortexBeam, MeteorShower, BoneShards } from '../Weapons.js';
 
 export const RARITIES = [
     { name: 'common', multiplier: 1.0, color: '#FFFFFF', weight: 100, cost: 40 },
@@ -115,5 +115,60 @@ export const WEAPON_UPGRADES = {
         cost: 450,
         upgradeCost: 250,
         weaponClass: ChainLightning
+    },
+    sticky_bomb: {
+        id: 'sticky_bomb',
+        name: 'Sticky Bomb',
+        description: 'Creates knockback zones on impact',
+        type: 'ability',
+        rarity: 'uncommon',
+        weight: 25,
+        cost: 180,
+        upgradeCost: 100,
+        weaponClass: StickyBomb
+    },
+    orbital_mines: {
+        id: 'orbital_mines',
+        name: 'Orbital Mines',
+        description: 'Exploding mines that orbit you',
+        type: 'ability',
+        rarity: 'rare',
+        weight: 15,
+        cost: 280,
+        upgradeCost: 160,
+        weaponClass: OrbitalMines
+    },
+    vortex_beam: {
+        id: 'vortex_beam',
+        name: 'Vortex Beam',
+        description: 'Pulls and damages enemies',
+        type: 'ability',
+        rarity: 'rare',
+        weight: 15,
+        cost: 260,
+        upgradeCost: 150,
+        weaponClass: VortexBeam
+    },
+    meteor_shower: {
+        id: 'meteor_shower',
+        name: 'Meteor Shower',
+        description: 'Rain down burning meteors',
+        type: 'ability',
+        rarity: 'epic',
+        weight: 10,
+        cost: 380,
+        upgradeCost: 220,
+        weaponClass: MeteorShower
+    },
+    bone_shards: {
+        id: 'bone_shards',
+        name: 'Bone Shards',
+        description: 'Piercing multi-shot with lifesteal',
+        type: 'ability',
+        rarity: 'uncommon',
+        weight: 25,
+        cost: 200,
+        upgradeCost: 110,
+        weaponClass: BoneShards
     }
 };

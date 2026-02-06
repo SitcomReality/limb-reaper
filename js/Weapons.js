@@ -13,3 +13,8 @@ export { Whirlwind } from './weapons/Whirlwind.js';
 export { SoulBolt } from './weapons/SoulBolt.js';
 export { PoisonCloud } from './weapons/PoisonCloud.js';
 export { ChainLightning } from './weapons/ChainLightning.js';
+export { StickyBomb } from './weapons/StickyBomb.js';
+export { OrbitalMines } from './weapons/OrbitalMines.js';
+export { VortexBeam } from './weapons/VortexBeam.js';
+export { MeteorShower } from './weapons/MeteorShower.js';
+export { BoneShards } from './weapons/BoneShards.js';

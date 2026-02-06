@@ -133,6 +133,11 @@ export class AttackManager {
                             if (now - lastHit > cooldown * 1000) {
                                 onHit(enemy, attack); // Delegate to CombatHandler
                                 attack.hitCooldowns.set(enemy, now);
+                                
+                                // Trigger onHit callback if defined
+                                if (attack.onHit) {
+                                    attack.onHit(enemy, attack);
+                                }
 
                                 if (!canPierce && !attack.isPersistent) {
                                     attack.life = 0;
