@@ -56,6 +56,7 @@ export class UI {
 
     showHUD() {
         this.hideAll();
+        this.hideFade();
         this.hud.show();
         this.hud.setWaveContext(true);
         this.hud.previewStats(null, null);
@@ -63,6 +64,7 @@ export class UI {
 
     showUpgrades(upgrades, isBossWave, meatAvailable, player, nextWave, refreshCost = 0) {
         this.hideAll();
+        this.hideFade();
         this.hud.show();
         this.hud.setWaveContext(false);
         this.hud.toggleCollapse(true); // Force collapse to save space during upgrading/shopping
@@ -85,6 +87,7 @@ export class UI {
 
     showWaveReady(waveNumber, player) {
         this.hideAll();
+        this.hideFade();
         this.hud.show();
         this.hud.setWaveContext(false);
         this.waveReady.show(waveNumber, player);
@@ -106,6 +109,13 @@ export class UI {
         // Trigger reflow
         this.fadeOverlay.offsetHeight;
         this.fadeOverlay.style.opacity = '1';
+    }
+
+    hideFade(duration = 0.5) {
+        if (this.fadeOverlay) {
+            this.fadeOverlay.style.transitionDuration = `${duration}s`;
+            this.fadeOverlay.style.opacity = '0';
+        }
     }
 
     updateHealth(current, max) { this.hud.updateHealth(current, max); }

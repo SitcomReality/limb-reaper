@@ -166,8 +166,8 @@ export class GameManager {
     startDeathSequence() {
         if (this.state === 'DYING') return;
         this.setState('DYING');
-        this.timeScale = 0.1; // Rapid slow mo
-        this.sequenceTimer = 4.0; // 4 seconds sequence
+        this.timeScale = 0.02; // Deep slow mo
+        this.sequenceTimer = 6.5; // Longer sequence
         
         if (window.playerRef) {
             // Explode player
@@ -220,16 +220,24 @@ export class GameManager {
         // Handle Sequences
         if (this.state === 'DYING') {
             this.sequenceTimer -= delta;
-            // Ramp time back up over the first 2 seconds
-            if (this.sequenceTimer > 2.0) {
-                this.timeScale = THREE.MathUtils.lerp(this.timeScale, 1.0, delta * 2.0);
+            
+            // Phases:
+            // 6.5 - 4.5: Deep Slow Mo (Physics Exploding)
+            // 4.5 - 2.5: Ramping back to Normal Speed
+            // 2.5 - 0.0: Normal speed landing + Screen Fade
+            if (this.sequenceTimer > 4.5) {
+                this.timeScale = THREE.MathUtils.lerp(this.timeScale, 0.1, delta * 3.0);
+            } else if (this.sequenceTimer > 2.5) {
+                this.timeScale = THREE.MathUtils.lerp(this.timeScale, 1.0, delta * 1.5);
+            } else {
+                this.timeScale = 1.0;
             }
             
             // Flicker/Fade Player Head Light
             const headLimb = this.limbHandler.limbs.find(l => l.type === 'player_head');
             if (headLimb && headLimb.visuals && player.mysticHead) {
-                const fade = Math.max(0, this.sequenceTimer / 4.0);
-                const flicker = (this.sequenceTimer < 2.0) ? (Math.sin(time * 40) * 0.5 + 0.5) : 1.0;
+                const fade = Math.max(0, this.sequenceTimer / 6.0);
+                const flicker = (this.sequenceTimer < 2.0) ? (Math.sin(time * 45) * 0.5 + 0.5) : 1.0;
                 player.mysticHead.setFade(fade * flicker);
             }
 
