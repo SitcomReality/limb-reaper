@@ -43,6 +43,13 @@ export class Weapon {
     getLevelDescription(level) { return `Level ${level}`; }
 
     /**
+     * Disables the weapon and prepares it for removal or player death.
+     */
+    deactivate() {
+        this.enabled = false;
+    }
+
+    /**
      * Helper to calculate shared crit/base stats mapped from player stats.
      * Subclasses should override this or call super and modify if they need custom mapping.
      * @returns {Object} mapped stat multipliers

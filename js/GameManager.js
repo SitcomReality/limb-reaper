@@ -168,8 +168,14 @@ export class GameManager {
         this.setState('DYING');
         this.timeScale = 0.02; // Deep slow mo
         this.sequenceTimer = 6.5; // Longer sequence
+
+        // Stop all active combat effects
+        this.attackManager.clear();
         
         if (window.playerRef) {
+            // Disable all weapons to stop new projectiles/auras from spawning
+            window.playerRef.weapons.forEach(w => w.deactivate());
+
             // Spawn limbs but KEEP the head and torso attached to player so the mystic head light remains active
             const limbsToSever = ['lArm', 'rArm', 'lLeg', 'rLeg'];
             limbsToSever.forEach(p => {

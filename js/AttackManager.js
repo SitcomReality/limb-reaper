@@ -15,6 +15,9 @@ export class AttackManager {
     clear() {
         this.attacks.forEach(attack => {
             if (attack.mesh) this.scene.remove(attack.mesh);
+            if (attack.fxRef && window.gameManagerRef?.fxManager) {
+                window.gameManagerRef.fxManager.releaseBillboard(attack.fxRef);
+            }
         });
         this.attacks = [];
     }
