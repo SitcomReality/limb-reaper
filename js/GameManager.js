@@ -170,7 +170,7 @@ export class GameManager {
         this.sequenceTimer = 6.5; // Longer sequence
         
         if (window.playerRef) {
-            // Spawn limbs but KEEP the head attached to player
+            // Spawn limbs but KEEP the head and torso attached to player so the mystic head light remains active
             const limbsToSever = ['lArm', 'rArm', 'lLeg', 'rLeg'];
             limbsToSever.forEach(p => {
                 const data = window.playerRef.severPart(p);
@@ -178,11 +178,6 @@ export class GameManager {
                     this.limbHandler.spawnLimb(data, false, 'basic');
                 }
             });
-            
-            // Hide torso but keep head visible
-            if (window.playerRef.torso && window.playerRef.torso.group) {
-                window.playerRef.torso.group.visible = false;
-            }
             
             // Initialize falling physics for player
             window.playerRef.deathVelocity = new THREE.Vector3(0, 5, 0); // Initial upward bounce
