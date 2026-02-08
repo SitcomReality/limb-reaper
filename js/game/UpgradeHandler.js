@@ -148,14 +148,9 @@ export class UpgradeHandler {
     }
 
     completeWave(player) {
-        this.gm.spawnManager.clear();
         this.gm.attackManager.clear();
-        this.gm.particleManager.clear();
-        this.gm.shadowManager.clear();
-        this.gm.limbHandler.clear();
         
-        // From now on, every wave completion triggers the Shop first,
-        // which then leads to the Upgrade screen.
-        this.triggerShop();
+        // Enter victory spectacle instead of immediate shop
+        this.gm.startWaveCompleteSpectacle();
     }
 }

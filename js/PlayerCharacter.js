@@ -160,8 +160,10 @@ export class PlayerCharacter extends Character {
     }
 
     updateCharacter(time, delta, attackManager, enemies, cameraAzimuth = 0, environmentManager = null) {
-        this.updateMovement(delta, cameraAzimuth, environmentManager);
-        this.update(time, delta);
+        if (this.root.visible) {
+            this.updateMovement(delta, cameraAzimuth, environmentManager);
+            this.update(time, delta);
+        }
 
         if (this.mysticHead) {
             this.mysticHead.update(time, delta);

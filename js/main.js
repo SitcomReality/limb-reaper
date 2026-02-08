@@ -58,11 +58,13 @@ function animate() {
     const player = uiBridge.player;
 
     if (player) {
-        if (gameManager.state === 'PLAYING') {
+        const scaledDelta = delta * gameManager.timeScale;
+        
+        if (gameManager.state === 'PLAYING' || gameManager.state === 'DYING' || gameManager.state === 'WINNING') {
             // Player Input & Physics
-            const moveDir = inputManager.getMoveDirection();
+            const moveDir = gameManager.state === 'PLAYING' ? inputManager.getMoveDirection() : { x: 0, y: 0 };
             player.setMoveDirection(moveDir.x, moveDir.y);
-            player.updateCharacter(time, delta, gameManager.attackManager, gameManager.spawnManager.enemies, cameraSystem.getAzimuth(), environmentManager);
+            player.updateCharacter(time, scaledDelta, gameManager.attackManager, gameManager.spawnManager.enemies, cameraSystem.getAzimuth(), environmentManager);
             
             // Global Game Logic
             gameManager.update(delta, player, time);

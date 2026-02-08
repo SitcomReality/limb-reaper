@@ -138,7 +138,7 @@ export class CombatHandler {
             }
             if (result.isDead) {
                 if (isPlayerVictim) {
-                    this.gm.gameOver();
+                    this.gm.startDeathSequence();
                 } else {
                     this.onEnemyKilled(target);
                 }

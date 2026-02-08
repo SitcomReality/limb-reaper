@@ -56,6 +56,9 @@ export class GameManager {
         this.elapsedWaveTime = 0;
         this.isBossWave = false;
         this.bossTimeFrozen = false;
+        
+        this.timeScale = 1.0;
+        this.sequenceTimer = 0;
 
         // Sub-Handlers
         this.combatHandler = new CombatHandler(this);
@@ -160,12 +163,51 @@ export class GameManager {
         this.saveGame(player);
     }
 
+    startDeathSequence() {
+        if (this.state === 'DYING') return;
+        this.setState('DYING');
+        this.timeScale = 0.1; // Rapid slow mo
+        this.sequenceTimer = 4.0; // 4 seconds sequence
+        
+        if (window.playerRef) {
+            // Explode player
+            const parts = ['head', 'lArm', 'rArm', 'lLeg', 'rLeg'];
+            parts.forEach(p => {
+                const data = window.playerRef.severPart(p);
+                if (data) {
+                    const isHead = (p === 'head');
+                    this.limbHandler.spawnLimb(data, isHead, isHead ? 'player_head' : 'basic');
+                }
+            });
+            window.playerRef.root.visible = false;
+        }
+
+        this.ui?.showDeathFade?.(4.0);
+    }
+
+    startWaveCompleteSpectacle() {
+        this.setState('WINNING');
+        this.sequenceTimer = 3.0; // 3 seconds spectacle
+        
+        // Explode all remaining enemies
+        const enemies = [...this.spawnManager.enemies];
+        enemies.forEach(e => {
+            if (e.state === 'ACTIVE') {
+                e.takeDamage(99999);
+                this.combatHandler.onEnemyKilled(e);
+            }
+        });
+
+        this.ui?.showDeathFade?.(3.0);
+    }
+
     gameOver() {
         this.setState('GAME_OVER');
         this.saveManager.deleteSave();
         this.spawnManager.clear();
         this.shadowManager.clear();
         this.limbHandler.clear();
+        this.timeScale = 1.0;
     }
 
     setCamera(camera) {
@@ -175,30 +217,70 @@ export class GameManager {
     }
     
     update(delta, player, time) {
-        if (this.state !== 'PLAYING') return;
+        // Handle Sequences
+        if (this.state === 'DYING') {
+            this.sequenceTimer -= delta;
+            // Ramp time back up over the first 2 seconds
+            if (this.sequenceTimer > 2.0) {
+                this.timeScale = THREE.MathUtils.lerp(this.timeScale, 1.0, delta * 2.0);
+            }
+            
+            // Flicker/Fade Player Head Light
+            const headLimb = this.limbHandler.limbs.find(l => l.type === 'player_head');
+            if (headLimb && headLimb.visuals && player.mysticHead) {
+                const fade = Math.max(0, this.sequenceTimer / 4.0);
+                const flicker = (this.sequenceTimer < 2.0) ? (Math.sin(time * 40) * 0.5 + 0.5) : 1.0;
+                player.mysticHead.setFade(fade * flicker);
+            }
+
+            if (this.sequenceTimer <= 0) {
+                this.gameOver();
+                return;
+            }
+        }
+
+        if (this.state === 'WINNING') {
+            this.sequenceTimer -= delta;
+            // Fade player light
+            if (player && player.mysticHead) {
+                const fade = Math.max(0, this.sequenceTimer / 3.0);
+                player.mysticHead.setFade(fade);
+            }
+
+            if (this.sequenceTimer <= 0) {
+                this.upgradeHandler.triggerShop();
+                return;
+            }
+        }
+
+        if (this.state !== 'PLAYING' && this.state !== 'DYING' && this.state !== 'WINNING') return;
         
-        this.elapsedWaveTime += delta;
+        const scaledDelta = delta * this.timeScale;
+        
+        if (this.state === 'PLAYING') {
+            this.elapsedWaveTime += scaledDelta;
 
-        if (!this.isBossWave || !this.bossTimeFrozen) {
-            this.waveTimer -= delta;
-        }
+            if (!this.isBossWave || !this.bossTimeFrozen) {
+                this.waveTimer -= scaledDelta;
+            }
 
-        if (this.isBossWave && !this.bossTimeFrozen && this.elapsedWaveTime >= 60) {
-            this.bossTimeFrozen = true;
-        }
+            if (this.isBossWave && !this.bossTimeFrozen && this.elapsedWaveTime >= 60) {
+                this.bossTimeFrozen = true;
+            }
 
-        if (!this.isBossWave && this.waveTimer <= 0) {
-            this.waveTimer = 0;
-            this.completeWave(player);
-            return;
+            if (!this.isBossWave && this.waveTimer <= 0) {
+                this.waveTimer = 0;
+                this.completeWave(player);
+                return;
+            }
         }
 
         const playerPos = player.root.position;
 
-        this.spawnManager.update(delta, playerPos);
+        this.spawnManager.update(scaledDelta, playerPos);
         
         // Pass combatHandler.processHit as the generic callback for attack collisions
-        this.attackManager.update(delta, this.spawnManager.enemies, player, (target, attack) => {
+        this.attackManager.update(scaledDelta, this.spawnManager.enemies, player, (target, attack) => {
             this.combatHandler.processHit(attack.owner, target, attack);
         }, this.environmentManager);
 
@@ -219,12 +301,12 @@ export class GameManager {
             }
         });
 
-        this.particleManager.update(delta);
-        this.fxManager.update(delta);
-        this.limbHandler.update(delta, player);
+        this.particleManager.update(scaledDelta);
+        this.fxManager.update(scaledDelta);
+        this.limbHandler.update(scaledDelta, player);
 
         if (player.currentHealth <= 0 && this.state === 'PLAYING') {
-            this.gameOver();
+            this.startDeathSequence();
         }
     }
 

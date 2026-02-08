@@ -123,6 +123,15 @@ export class MysticHead {
         this.headMesh.material.emissiveIntensity = 8.0;
     }
 
+    setFade(factor) {
+        const opacity = Math.max(0, Math.min(1, factor));
+        this.headMesh.material.opacity = opacity * 0.7;
+        this.innerMesh.material.opacity = opacity;
+        this.innerMesh.material.transparent = opacity < 1.0;
+        this.haloMesh.material.opacity = opacity * 0.15;
+        this.light.intensity = this.baseLightIntensity * opacity;
+    }
+
     dispose() {
         if (this.light) {
             this.headGroup.remove(this.light);

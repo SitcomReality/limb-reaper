@@ -92,7 +92,20 @@ export class UI {
 
     showGameOver(stats) {
         this.hideAll();
+        if (this.fadeOverlay) this.fadeOverlay.style.opacity = '0';
         this.gameOver.show(stats);
+    }
+
+    showDeathFade(duration) {
+        if (!this.fadeOverlay) {
+            this.fadeOverlay = document.createElement('div');
+            this.fadeOverlay.style.cssText = 'position:fixed; top:0; left:0; width:100%; height:100%; background:black; opacity:0; pointer-events:none; z-index:1000; transition: opacity linear;';
+            document.body.appendChild(this.fadeOverlay);
+        }
+        this.fadeOverlay.style.transitionDuration = `${duration}s`;
+        // Trigger reflow
+        this.fadeOverlay.offsetHeight;
+        this.fadeOverlay.style.opacity = '1';
     }
 
     updateHealth(current, max) { this.hud.updateHealth(current, max); }

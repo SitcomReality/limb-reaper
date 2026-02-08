@@ -13,10 +13,11 @@ export class LimbHandler {
     }
 
     spawnLimb(limbData, isHead = false, type = 'basic') {
+        const isPlayer = type.includes('player');
         const force = new THREE.Vector3(
-            (Math.random() - 0.5) * 10,
-            Math.random() * 10 + 5,
-            (Math.random() - 0.5) * 10
+            (Math.random() - 0.5) * (isPlayer ? 15 : 10),
+            Math.random() * (isPlayer ? 15 : 10) + 5,
+            (Math.random() - 0.5) * (isPlayer ? 15 : 10)
         );
         
         const options = { isCollectible: isHead, type: type };

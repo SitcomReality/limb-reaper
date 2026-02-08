@@ -91,6 +91,15 @@ export class LimbVisuals {
 
     update(delta, remainingLife, maxLife) {
         if (!this.highlight) return;
+
+        // Special handling for player head light (visuals only)
+        if (this.type === 'player_head' && window.playerRef?.mysticHead) {
+            // Sync the mystic head meshes to this limb mesh's transform
+            const mh = window.playerRef.mysticHead;
+            mh.headGroup.position.copy(this.mesh.position);
+            mh.headGroup.quaternion.copy(this.mesh.quaternion);
+            mh.headGroup.scale.copy(this.mesh.scale);
+        }
         
         // Rainbow color cycling for boss heads
         if (this.type === 'boss_head' && this.rainbowRing) {
