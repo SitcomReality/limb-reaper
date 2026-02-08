@@ -64,10 +64,6 @@ export class GameManager {
         this.combatHandler = new CombatHandler(this);
         this.limbHandler = new LimbHandler(this);
         this.upgradeHandler = new UpgradeHandler(this);
-
-        // Death fade scheduling: don't immediately black-out on death; trigger later in the sequence.
-        this.deathFadeTriggered = false;
-        this.deathFadeTriggerTime = 3.25; // when sequenceTimer <= this, begin fade
     }
 
     /** Accessor for legacy compatibility */
@@ -185,10 +181,6 @@ export class GameManager {
             });
             window.playerRef.root.visible = false;
         }
-
-        // Schedule fade to start later during the dying sequence so visuals (exploding pieces/light) remain visible.
-        this.deathFadeTriggered = false;
-        // Do NOT call showDeathFade here; it will be triggered during update() when the sequence reaches the configured point.
     }
 
     startWaveCompleteSpectacle() {
@@ -203,8 +195,6 @@ export class GameManager {
                 this.combatHandler.onEnemyKilled(e);
             }
         });
-
-        this.ui?.showDeathFade?.(3.0);
     }
 
     gameOver() {
@@ -225,12 +215,18 @@ export class GameManager {
     update(delta, player, time) {
         // Handle Sequences
         if (this.state === 'DYING') {
+            const prevTimer = this.sequenceTimer;
             this.sequenceTimer -= delta;
             
+            // Start screen fade halfway through death sequence
+            if (prevTimer > 3.0 && this.sequenceTimer <= 3.0) {
+                this.ui?.showDeathFade?.(3.0);
+            }
+
             // Phases:
             // 6.5 - 4.5: Deep Slow Mo (Physics Exploding)
             // 4.5 - 2.5: Ramping back to Normal Speed
-            // 2.5 - 0.0: Normal speed landing + Screen Fade
+            // 2.5 - 0.0: Normal speed landing
             if (this.sequenceTimer > 4.5) {
                 this.timeScale = THREE.MathUtils.lerp(this.timeScale, 0.1, delta * 3.0);
             } else if (this.sequenceTimer > 2.5) {
@@ -239,18 +235,13 @@ export class GameManager {
                 this.timeScale = 1.0;
             }
             
-            // Trigger fade overlay only after initial portion of the sequence has played
-            if (!this.deathFadeTriggered && this.sequenceTimer <= this.deathFadeTriggerTime) {
-                // Keep fade duration short enough to reveal the final flicker
-                this.ui?.showDeathFade?.(2.5);
-                this.deathFadeTriggered = true;
-            }
-
             // Flicker/Fade Player Head Light
             const headLimb = this.limbHandler.limbs.find(l => l.type === 'player_head');
             if (headLimb && headLimb.visuals && player.mysticHead) {
-                const fade = Math.max(0, this.sequenceTimer / 6.0);
-                const flicker = (this.sequenceTimer < 2.0) ? (Math.sin(time * 45) * 0.5 + 0.5) : 1.0;
+                // Keep light on for the first half, then fade it out
+                const fadeStart = 3.0;
+                const fade = this.sequenceTimer > fadeStart ? 1.0 : (this.sequenceTimer / fadeStart);
+                const flicker = (this.sequenceTimer < 1.5) ? (Math.sin(time * 45) * 0.5 + 0.5) : 1.0;
                 player.mysticHead.setFade(fade * flicker);
             }
 
@@ -261,7 +252,14 @@ export class GameManager {
         }
 
         if (this.state === 'WINNING') {
+            const prevTimer = this.sequenceTimer;
             this.sequenceTimer -= delta;
+            
+            // Trigger black screen fade 1.5s before shop transition
+            if (prevTimer > 1.5 && this.sequenceTimer <= 1.5) {
+                this.ui?.showDeathFade?.(1.5);
+            }
+
             // Fade player light
             if (player && player.mysticHead) {
                 const fade = Math.max(0, this.sequenceTimer / 3.0);
