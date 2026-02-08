@@ -106,10 +106,7 @@ export class MysticHead {
             this.light.color.lerpColors(new THREE.Color(1, 0, 0), this.originalLightColor, t);
         }
 
-        // Remove scale pulsation: keep textures rotating and the light subtly flickering,
-        // but keep meshes at a stable visual scale.
-
-        // Swirling texture logic (unchanged)
+        // Swirling texture logic
         if (this.headMesh.material.emissiveMap) {
             this.headMesh.material.emissiveMap.offset.x += delta * 0.4;
             this.headMesh.material.emissiveMap.offset.y += delta * 0.2;
@@ -123,22 +120,27 @@ export class MysticHead {
             this.innerMesh.rotation.y -= delta * 0.2;
         }
 
-        // Magical flickering light (kept subtle, independent of any scale)
-        const flicker = 1.0 + (Math.random() - 0.5) * 0.1 + Math.sin(time * 10) * 0.05;
-        this.light.intensity = this.baseLightIntensity * flicker * this.fadeFactor;
-
-        // Keep emissive intensity steady to avoid visual scaling feel
-        this.headMesh.material.emissiveIntensity = 8.0;
+        // Subtle ambient flicker when alive
+        if (this.fadeFactor >= 1.0) {
+            const flicker = 1.0 + (Math.random() - 0.5) * 0.1 + Math.sin(time * 10) * 0.05;
+            this.light.intensity = this.baseLightIntensity * flicker;
+        }
     }
 
     setFade(factor) {
         this.fadeFactor = Math.max(0, Math.min(1, factor));
-        const opacity = this.fadeFactor;
-        this.headMesh.material.opacity = opacity * 0.7;
-        this.innerMesh.material.opacity = opacity;
-        this.innerMesh.material.transparent = opacity < 1.0;
-        this.haloMesh.material.opacity = opacity * 0.15;
-        this.light.intensity = this.baseLightIntensity * opacity;
+        const intensity = this.fadeFactor;
+        
+        // Darken the actual head geometry materials as the light goes out
+        this.headMesh.material.opacity = intensity * 0.7;
+        this.headMesh.material.emissiveIntensity = intensity * 12.0;
+        
+        this.innerMesh.material.opacity = intensity;
+        this.innerMesh.material.emissiveIntensity = intensity * 6.0;
+        this.innerMesh.material.transparent = intensity < 1.0;
+        
+        this.haloMesh.material.opacity = intensity * 0.15;
+        this.light.intensity = this.baseLightIntensity * intensity;
     }
 
     dispose() {

@@ -46,6 +46,8 @@ export class PhysicsLimb {
         let baseLife = LIFETIME_CONSTANTS.LIMB;
         if (this.isHead) baseLife = LIFETIME_CONSTANTS.HEAD;
         if (this.type === 'boss_head') baseLife = LIFETIME_CONSTANTS.BOSS_HEAD;
+        // Keep player limbs visible throughout the entire 6.5s death sequence
+        if (this.type.includes('player')) baseLife = 10.0;
         
         const lifeJitter = (Math.random() - 0.5) * 1.0;
         this.life = Math.max(0.1, baseLife + lifeJitter);

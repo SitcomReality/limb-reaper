@@ -175,7 +175,8 @@ export class GameManager {
             limbsToSever.forEach(p => {
                 const data = window.playerRef.severPart(p);
                 if (data) {
-                    this.limbHandler.spawnLimb(data, false, 'basic');
+                    // Pass 'player_limb' type to trigger higher ejection forces and longer lifetime
+                    this.limbHandler.spawnLimb(data, false, 'player_limb');
                 }
             });
             
@@ -269,18 +270,33 @@ export class GameManager {
             
             // Flicker/Fade Player Head Light (now directly on player)
             if (player && player.mysticHead) {
-                // Keep light on for the first portion, then fade it out
-                const fadeStart = 3.5;
-                const fade = this.sequenceTimer > fadeStart ? 1.0 : (this.sequenceTimer / fadeStart);
-                
-                // Dramatic "dying light" flicker starting earlier and pulse slower
                 let flicker = 1.0;
-                if (this.sequenceTimer < 4.5) {
-                    const noise = Math.sin(time * 15) * Math.cos(time * 22);
-                    flicker = noise > 0.35 ? 1.0 : 0.0;
+                
+                // Sequence is 6.5s long. 
+                // 6.5 -> 5.0: Solid light aftermath.
+                // 5.0 -> 1.5: Cinematic "dying machine" flicker.
+                // 1.5 -> 0.0: Final darkness.
+                
+                if (this.sequenceTimer < 1.5) {
+                    flicker = 0;
+                } else if (this.sequenceTimer < 5.0) {
+                    // Probability of being "ON" decreases as timer goes from 5.0 to 1.5
+                    const struggleProgress = (this.sequenceTimer - 1.5) / 3.5; // 1 (timer=5) down to 0 (timer=1.5)
+                    
+                    // High-frequency interference pattern
+                    const noise = Math.sin(this.sequenceTimer * 45) * Math.cos(this.sequenceTimer * 22) + 
+                                  Math.sin(this.sequenceTimer * 8.5) * 1.5;
+                    
+                    // As struggleProgress goes down, threshold goes up, making flicker=1 less likely
+                    const threshold = (1.0 - struggleProgress) * 4.0 - 1.0;
+                    flicker = noise > threshold ? 1.0 : 0.0;
+                    
+                    // Force a few final desperate gasps of light just before flatlining
+                    if (this.sequenceTimer > 1.6 && this.sequenceTimer < 1.7) flicker = 1.0;
+                    if (this.sequenceTimer > 1.85 && this.sequenceTimer < 1.95) flicker = 1.0;
                 }
                 
-                player.mysticHead.setFade(fade * flicker);
+                player.mysticHead.setFade(flicker);
             }
 
             if (this.sequenceTimer <= 0) {
