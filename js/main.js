@@ -13,6 +13,7 @@ import { UIBridge } from './game/UIBridge.js';
 import { ContactHandler } from './game/ContactHandler.js';
 import { IndicatorSystem } from './game/IndicatorSystem.js';
 import { BalanceTool } from '../dev/BalanceTool.js';
+import { DevTool } from '../dev/DevTool.js';
 
 /**
  * entry point for "Heads or Fails".
@@ -34,6 +35,7 @@ gameManager.setCamera(graphics.camera);
 const ui = new UI(gameManager, audioManager);
 const inputManager = new InputManager();
 const balanceTool = new BalanceTool();
+const devTool = new DevTool();
 
 // Glue GameManager and UI events together
 const uiBridge = new UIBridge(gameManager, ui, graphics.scene);
@@ -46,6 +48,7 @@ const indicatorSystem = new IndicatorSystem(graphics.camera, ui);
 // Global refs for debugging and tools
 window.gameManagerRef = gameManager;
 window.balanceToolRef = balanceTool;
+window.devToolRef = devTool;
 
 // --- Animation Loop ---
 const clock = new THREE.Clock();
@@ -112,6 +115,9 @@ inputManager.onEscape = () => {
 window.addEventListener('keydown', (e) => {
     if (e.key.toLowerCase() === 'b' && uiBridge.player) {
         balanceTool.toggle(uiBridge.player, gameManager);
+    }
+    if (e.key.toLowerCase() === 'v') {
+        devTool.toggle();
     }
 });
 
