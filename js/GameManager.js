@@ -167,7 +167,7 @@ export class GameManager {
         if (this.state === 'DYING') return;
         this.setState('DYING');
         this.timeScale = 0.02; // Deep slow mo
-        this.sequenceTimer = 6.5; // Longer sequence
+        this.sequenceTimer = 6; // Longer sequence
 
         // Stop all active combat effects
         this.attackManager.clear();
@@ -198,7 +198,7 @@ export class GameManager {
 
     startWaveCompleteSpectacle() {
         this.setState('WINNING');
-        this.sequenceTimer = 3.0; // 3 seconds spectacle
+        this.sequenceTimer = 6; // 3 seconds spectacle
         
         // Explode all remaining enemies
         const enemies = [...this.spawnManager.enemies];
