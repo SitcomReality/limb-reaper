@@ -120,9 +120,8 @@ export class UIBridge {
                 this.ui.showWaveReady(this.gm.waveNumber, this.player);
                 break;
             case 'GAME_OVER':
-                // Show number of fully completed waves (current wave is the one you were on when you died)
                 this.ui.showGameOver({
-                    waves: Math.max(0, (this.gm.waveNumber || 0) - 1),
+                    waves: this.gm.waveNumber,
                     kills: this.gm.killCount
                 });
                 break;

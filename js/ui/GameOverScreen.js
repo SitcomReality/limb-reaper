@@ -24,8 +24,9 @@ export class GameOverScreen {
 
     show(stats) {
         this.element.style.display = 'flex';
+        const displayedWaves = Math.max(0, (typeof stats.waves === 'number' ? stats.waves : 0) - 1);
         this.statsDisplay.innerHTML = `
-            <div>Waves Survived: ${stats.waves}</div>
+            <div>Waves Survived: ${displayedWaves}</div>
             <div>Enemies Killed: ${stats.kills}</div>
         `;
     }
