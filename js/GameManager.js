@@ -273,11 +273,11 @@ export class GameManager {
                 const fadeStart = 3.5;
                 const fade = this.sequenceTimer > fadeStart ? 1.0 : (this.sequenceTimer / fadeStart);
                 
-                // Aggressive "dying light" flicker in final moments
+                // Dramatic "dying light" flicker starting earlier and pulse slower
                 let flicker = 1.0;
-                if (this.sequenceTimer < 2.0) {
-                    const noise = Math.sin(time * 60) * Math.cos(time * 130);
-                    flicker = noise > 0.2 ? 1.0 : 0.0;
+                if (this.sequenceTimer < 4.5) {
+                    const noise = Math.sin(time * 15) * Math.cos(time * 22);
+                    flicker = noise > 0.35 ? 1.0 : 0.0;
                 }
                 
                 player.mysticHead.setFade(fade * flicker);
