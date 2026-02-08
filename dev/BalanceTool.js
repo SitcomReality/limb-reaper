@@ -36,7 +36,12 @@ export class BalanceTool {
         const header = document.createElement('div');
         header.innerHTML = `
             <h1 style="margin: 0 0 20px 0; font-size: 2em;">⚖️ BALANCE ANALYZER</h1>
-            <button id="close-balance-tool" style="position: absolute; top: 20px; right: 20px; padding: 10px 20px; background: #ff0000; border: none; color: white; cursor: pointer;">CLOSE [B]</button>
+            <div style="position: absolute; top: 14px; right: 20px; display: flex; gap: 8px;">
+                <button id="win-wave-btn" style="padding: 8px 10px; background: #00AA00; border: none; color: white; cursor: pointer; font-weight: bold;">WIN WAVE</button>
+                <button id="give-meat-btn" style="padding: 8px 10px; background: #FFAA00; border: none; color: white; cursor: pointer; font-weight: bold;">+1000 MEAT</button>
+                <button id="kill-player-btn" style="padding: 8px 10px; background: #CC0033; border: none; color: white; cursor: pointer; font-weight: bold;">KILL PLAYER</button>
+                <button id="close-balance-tool" style="padding: 8px 10px; background: #777777; border: none; color: white; cursor: pointer;">CLOSE [B]</button>
+            </div>
         `;
         this.element.appendChild(header);
 
@@ -46,6 +51,49 @@ export class BalanceTool {
         document.body.appendChild(this.element);
 
         document.getElementById('close-balance-tool').onclick = () => this.hide();
+
+        // Dev controls
+        const winBtn = document.getElementById('win-wave-btn');
+        if (winBtn) {
+            winBtn.onclick = () => {
+                const gm = window.gameManagerRef;
+                if (!gm) return;
+                // Force wave to end quickly: set remaining timer to 1 second so finish flow triggers
+                gm.waveTimer = 1;
+                // If not currently playing, let user know by nudging state (no-op otherwise)
+                if (gm.state === 'PLAYING') {
+                    // Ensure the manager processes the imminent completion (wave loop will call completeWave)
+                    console.info('[BalanceTool] waveTimer set to 1s');
+                }
+            };
+        }
+
+        const meatBtn = document.getElementById('give-meat-btn');
+        if (meatBtn) {
+            meatBtn.onclick = () => {
+                const gm = window.gameManagerRef;
+                if (!gm) return;
+                gm.meat = (gm.meat || 0) + 1000;
+                if (gm.runStatsManager && gm.runStatsManager.currentStats) {
+                    gm.runStatsManager.currentStats.meatCollected = (gm.runStatsManager.currentStats.meatCollected || 0) + 1000;
+                }
+                if (gm.ui) gm.ui.updateMeat(gm.meat);
+                console.info('[BalanceTool] gave player 1000 meat');
+            };
+        }
+
+        const killBtn = document.getElementById('kill-player-btn');
+        if (killBtn) {
+            killBtn.onclick = () => {
+                const gm = window.gameManagerRef;
+                const player = window.playerRef;
+                if (!gm || !player) return;
+                // Reduce player health to zero and trigger death sequence
+                player.currentHealth = 0;
+                gm.startDeathSequence();
+                console.info('[BalanceTool] player health set to 0, death sequence started');
+            };
+        }
     }
 
     show(player, gameManager) {
