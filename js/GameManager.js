@@ -170,21 +170,27 @@ export class GameManager {
         this.sequenceTimer = 6.5; // Longer sequence
         
         if (window.playerRef) {
-            // Detach mystic head from player character hierarchy so it stays visible after explosion
-            if (window.playerRef.mysticHead) {
-                window.playerRef.mysticHead.detach(this.scene);
-            }
-
-            // Explode player
-            const parts = ['head', 'lArm', 'rArm', 'lLeg', 'rLeg'];
-            parts.forEach(p => {
+            // Spawn limbs but KEEP the head attached to player
+            const limbsToSever = ['lArm', 'rArm', 'lLeg', 'rLeg'];
+            limbsToSever.forEach(p => {
                 const data = window.playerRef.severPart(p);
                 if (data) {
-                    const isHead = (p === 'head');
-                    this.limbHandler.spawnLimb(data, isHead, isHead ? 'player_head' : 'basic');
+                    this.limbHandler.spawnLimb(data, false, 'basic');
                 }
             });
-            window.playerRef.root.visible = false;
+            
+            // Hide torso but keep head visible
+            if (window.playerRef.torso && window.playerRef.torso.group) {
+                window.playerRef.torso.group.visible = false;
+            }
+            
+            // Initialize falling physics for player
+            window.playerRef.deathVelocity = new THREE.Vector3(0, 5, 0); // Initial upward bounce
+            window.playerRef.deathRotVelocity = new THREE.Vector3(
+                (Math.random() - 0.5) * 2,
+                (Math.random() - 0.5) * 2,
+                (Math.random() - 0.5) * 2
+            );
         }
     }
 
@@ -240,9 +246,34 @@ export class GameManager {
                 this.timeScale = 1.0;
             }
             
-            // Flicker/Fade Player Head Light
-            const headLimb = this.limbHandler.limbs.find(l => l.type === 'player_head');
-            if (headLimb && headLimb.visuals && player.mysticHead) {
+            // Update player head physics (falling)
+            if (player && player.deathVelocity) {
+                const scaledDelta = delta * this.timeScale;
+                
+                // Apply gravity
+                player.deathVelocity.y -= 22 * scaledDelta;
+                
+                // Update position
+                player.root.position.add(player.deathVelocity.clone().multiplyScalar(scaledDelta));
+                
+                // Ground collision
+                if (player.root.position.y <= 0.4) {
+                    player.root.position.y = 0.4;
+                    player.deathVelocity.y *= -0.3; // Bounce damping
+                    player.deathVelocity.x *= 0.7; // Friction
+                    player.deathVelocity.z *= 0.7;
+                }
+                
+                // Rotation for tumbling effect
+                if (player.deathRotVelocity) {
+                    player.root.rotation.x += player.deathRotVelocity.x * scaledDelta;
+                    player.root.rotation.y += player.deathRotVelocity.y * scaledDelta;
+                    player.root.rotation.z += player.deathRotVelocity.z * scaledDelta;
+                }
+            }
+            
+            // Flicker/Fade Player Head Light (now directly on player)
+            if (player && player.mysticHead) {
                 // Keep light on for the first portion, then fade it out
                 const fadeStart = 3.5;
                 const fade = this.sequenceTimer > fadeStart ? 1.0 : (this.sequenceTimer / fadeStart);
