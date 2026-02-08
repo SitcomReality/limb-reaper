@@ -64,6 +64,10 @@ export class GameManager {
         this.combatHandler = new CombatHandler(this);
         this.limbHandler = new LimbHandler(this);
         this.upgradeHandler = new UpgradeHandler(this);
+
+        // Death fade scheduling: don't immediately black-out on death; trigger later in the sequence.
+        this.deathFadeTriggered = false;
+        this.deathFadeTriggerTime = 3.25; // when sequenceTimer <= this, begin fade
     }
 
     /** Accessor for legacy compatibility */
@@ -182,7 +186,9 @@ export class GameManager {
             window.playerRef.root.visible = false;
         }
 
-        this.ui?.showDeathFade?.(4.0);
+        // Schedule fade to start later during the dying sequence so visuals (exploding pieces/light) remain visible.
+        this.deathFadeTriggered = false;
+        // Do NOT call showDeathFade here; it will be triggered during update() when the sequence reaches the configured point.
     }
 
     startWaveCompleteSpectacle() {
@@ -233,6 +239,13 @@ export class GameManager {
                 this.timeScale = 1.0;
             }
             
+            // Trigger fade overlay only after initial portion of the sequence has played
+            if (!this.deathFadeTriggered && this.sequenceTimer <= this.deathFadeTriggerTime) {
+                // Keep fade duration short enough to reveal the final flicker
+                this.ui?.showDeathFade?.(2.5);
+                this.deathFadeTriggered = true;
+            }
+
             // Flicker/Fade Player Head Light
             const headLimb = this.limbHandler.limbs.find(l => l.type === 'player_head');
             if (headLimb && headLimb.visuals && player.mysticHead) {
