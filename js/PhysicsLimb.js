@@ -13,9 +13,14 @@ export class PhysicsLimb {
         
         // Options Normalization
         this.type = options.type || 'basic';
+        const isPlayerLimb = this.type.includes('player');
+
         // "Head" check: explicitly passed or derived from type
         this.isHead = options.isCollectible || this.type.includes('head'); 
-        this.isCollectible = true; // All limbs are now collectible
+
+        // Player limbs should not be collectible to prevent them from instantly 
+        // vanishing and lerping into the player's center on death.
+        this.isCollectible = !isPlayerLimb;
         
         // Mesh Setup
         this.mesh = new THREE.Mesh(geometry.clone(), material.clone());
