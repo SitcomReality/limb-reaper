@@ -170,6 +170,11 @@ export class GameManager {
         this.sequenceTimer = 6.5; // Longer sequence
         
         if (window.playerRef) {
+            // Detach mystic head from player character hierarchy so it stays visible after explosion
+            if (window.playerRef.mysticHead) {
+                window.playerRef.mysticHead.detach(this.scene);
+            }
+
             // Explode player
             const parts = ['head', 'lArm', 'rArm', 'lLeg', 'rLeg'];
             parts.forEach(p => {
@@ -238,10 +243,17 @@ export class GameManager {
             // Flicker/Fade Player Head Light
             const headLimb = this.limbHandler.limbs.find(l => l.type === 'player_head');
             if (headLimb && headLimb.visuals && player.mysticHead) {
-                // Keep light on for the first half, then fade it out
-                const fadeStart = 3.0;
+                // Keep light on for the first portion, then fade it out
+                const fadeStart = 3.5;
                 const fade = this.sequenceTimer > fadeStart ? 1.0 : (this.sequenceTimer / fadeStart);
-                const flicker = (this.sequenceTimer < 1.5) ? (Math.sin(time * 45) * 0.5 + 0.5) : 1.0;
+                
+                // Aggressive "dying light" flicker in final moments
+                let flicker = 1.0;
+                if (this.sequenceTimer < 2.0) {
+                    const noise = Math.sin(time * 60) * Math.cos(time * 130);
+                    flicker = noise > 0.2 ? 1.0 : 0.0;
+                }
+                
                 player.mysticHead.setFade(fade * flicker);
             }
 

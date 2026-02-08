@@ -82,6 +82,14 @@ export class MysticHead {
         this.originalLightColor = this.light.color.clone();
         this.hitTimer = 0;
         this.hitDuration = 0.5;
+        this.fadeFactor = 1.0;
+    }
+
+    detach(scene) {
+        if (this.headGroup && this.headGroup.parent !== scene) {
+            scene.add(this.headGroup);
+            this.headGroup.visible = true;
+        }
     }
 
     triggerHitEffect() {
@@ -117,14 +125,15 @@ export class MysticHead {
 
         // Magical flickering light (kept subtle, independent of any scale)
         const flicker = 1.0 + (Math.random() - 0.5) * 0.1 + Math.sin(time * 10) * 0.05;
-        this.light.intensity = this.baseLightIntensity * flicker;
+        this.light.intensity = this.baseLightIntensity * flicker * this.fadeFactor;
 
         // Keep emissive intensity steady to avoid visual scaling feel
         this.headMesh.material.emissiveIntensity = 8.0;
     }
 
     setFade(factor) {
-        const opacity = Math.max(0, Math.min(1, factor));
+        this.fadeFactor = Math.max(0, Math.min(1, factor));
+        const opacity = this.fadeFactor;
         this.headMesh.material.opacity = opacity * 0.7;
         this.innerMesh.material.opacity = opacity;
         this.innerMesh.material.transparent = opacity < 1.0;
