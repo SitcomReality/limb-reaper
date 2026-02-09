@@ -38,6 +38,9 @@ export class CombatHandler {
         }
 
         const isPlayerVictim = (target === this.gm.player);
+
+        // Player is invincible if game is not in active PLAYING state (e.g. victory or death sequence)
+        if (isPlayerVictim && this.gm.state !== 'PLAYING') return;
         
         // --- Defense / Mitigation Phase ---
         if (isPlayerVictim) {

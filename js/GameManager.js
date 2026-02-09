@@ -198,7 +198,19 @@ export class GameManager {
 
     startWaveCompleteSpectacle() {
         this.setState('WINNING');
-        this.sequenceTimer = 6; // 3 seconds spectacle
+        this.sequenceTimer = 3.5; // Shorter, punchier spectacle
+        
+        // Stop any incoming enemy attacks immediately
+        this.attackManager.attacks.forEach(att => {
+            if (att.ownerType === 'ENEMY') att.life = 0;
+        });
+
+        // Immediate feedback: Banner and Sound
+        if (this.ui && window.playerRef) {
+            const pos = window.playerRef.root.position.clone().add(new THREE.Vector3(0, 3, 0));
+            this.ui.floatingText.spawn("WAVE CLEAR!", pos, { color: '#33DD22', size: '2.5em', duration: 2.0 });
+            this.audioManager.playSound('level_up');
+        }
         
         // Explode all remaining enemies
         const enemies = [...this.spawnManager.enemies];
@@ -315,14 +327,14 @@ export class GameManager {
             const prevTimer = this.sequenceTimer;
             this.sequenceTimer -= delta;
             
-            // Trigger black screen fade 1.5s before shop transition
-            if (prevTimer > 1.5 && this.sequenceTimer <= 1.5) {
-                this.ui?.showDeathFade?.(1.5);
+            // Trigger black screen fade 1.0s before shop transition
+            if (prevTimer > 1.0 && this.sequenceTimer <= 1.0) {
+                this.ui?.showDeathFade?.(1.0);
             }
 
             // Fade player light
             if (player && player.mysticHead) {
-                const fade = Math.max(0, this.sequenceTimer / 3.0);
+                const fade = Math.max(0, this.sequenceTimer / 3.5);
                 player.mysticHead.setFade(fade);
             }
 
