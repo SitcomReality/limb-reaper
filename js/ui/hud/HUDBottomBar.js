@@ -46,31 +46,33 @@ const PERCENTAGE_STATS = [
 
 const WEAPON_FIELDS_CONFIG = {
     common: [
-        { label: "Damage", key: "damage", fmt: (v) => v.toFixed(1), triggers: ['damageMult', 'dotDuration'] },
-        { label: "Crit Chance", key: "critChance", fmt: (v) => (v * 100).toFixed(1) + '%', triggers: ['critChance', 'aoeDamage'] },
+        { label: "Damage", key: "damage", fmt: (v) => v.toFixed(1), triggers: ['damageMult', 'maxHealth', 'vampirism'] },
+        { label: "Crit Chance", key: "critChance", fmt: (v) => (v * 100).toFixed(1) + '%', triggers: ['critChance', 'luck', 'dodge'] },
         { label: "Crit Damage", key: "critDamage", fmt: (v) => (v * 100).toFixed(0) + '%', triggers: ['critDamage', 'piercing'] }
     ],
     ground: [
-        { label: "Area Length", key: "range", fmt: (v) => v.toFixed(1), triggers: ['range'] },
+        { label: "Area Length", key: "range", fmt: (v) => v.toFixed(1), triggers: ['range', 'moveSpeed', 'pickupRadius'] },
         { label: "Area Width", key: "aoeRadius", fmt: (v) => v.toFixed(1), triggers: ['aoeRadius'] },
-        { label: "Tick Rate", key: "hitInterval", fmt: (v) => (1 / v).toFixed(2) + '/s', triggers: ['dotDamage'] }
+        { label: "Tick Rate", key: "hitInterval", fmt: (v) => (1 / v).toFixed(2) + '/s', triggers: ['dotDamage', 'attackSpeed'] },
+        { label: "Area Duration", key: "duration", fmt: (v) => v.toFixed(1) + 's', triggers: ['dotDuration'] }
     ],
     orbiting: [
-        { label: "Blade Length", key: "range", fmt: (v) => v.toFixed(1), triggers: ['range'] },
-        { label: "Spin Speed", key: "speed", fmt: (v) => v.toFixed(1), triggers: ['attackSpeed'] }
+        { label: "Blade Length", key: "range", fmt: (v) => v.toFixed(1), triggers: ['range', 'pickupRadius', 'moveSpeed'] },
+        { label: "Spin Speed", key: "speed", fmt: (v) => v.toFixed(1), triggers: ['attackSpeed', 'moveSpeed'] }
     ],
     aura: [
-        { label: "Radius", key: "range", fmt: (v) => v.toFixed(1), triggers: ['range', 'aoeRadius'] },
-        { label: "Tick Rate", key: "hitInterval", fmt: (v) => (1 / v).toFixed(2) + '/s', triggers: ['dotDamage'] },
+        { label: "Radius", key: "range", fmt: (v) => v.toFixed(1), triggers: ['range', 'aoeRadius', 'pickupRadius'] },
+        { label: "Tick Rate", key: "hitInterval", fmt: (v) => (1 / v).toFixed(2) + '/s', triggers: ['dotDamage', 'attackSpeed'] },
         { label: "Duration", key: "duration", fmt: (v) => v.toFixed(1) + 's', triggers: ['dotDuration'] }
     ],
     nova: [
-        { label: "Radius", key: "range", fmt: (v) => v.toFixed(1), triggers: ['range', 'aoeRadius'] }
+        { label: "Radius", key: "range", fmt: (v) => v.toFixed(1), triggers: ['range', 'aoeRadius', 'pickupRadius'] },
+        { label: "Splash Dmg", key: "aoeDamage", fmt: (v) => v.toFixed(1), triggers: ['aoeDamage', 'damageMult'] }
     ],
     projectile: [
-        { label: "Range", key: "range", fmt: (v) => v.toFixed(1), triggers: ['range'] },
-        { label: "Projectiles", key: "count", fmt: (v) => v, triggers: [] },
-        { label: "Piercing", key: "piercing", fmt: (v) => v ? 'Yes' : 'No', triggers: [] }
+        { label: "Range", key: "range", fmt: (v) => v.toFixed(1), triggers: ['range', 'pickupRadius', 'moveSpeed'] },
+        { label: "Projectiles", key: "count", fmt: (v) => v, triggers: ['piercing'] },
+        { label: "Piercing", key: "piercing", fmt: (v) => v ? 'Yes' : 'No', triggers: ['piercing'] }
     ]
 };
 

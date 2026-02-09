@@ -14,7 +14,6 @@ export class MeteorShower extends Weapon {
         const p = this.owner.stats;
         const s = this.getStats();
 
-        mapped.damage *= (p.damageMult || 1.0);
         mapped.aoeRadius = (s.aoeRadius || 2.0) * (p.aoeRadius || 1.0);
         mapped.aoeDamage = (s.aoeDamage || 8) * (p.aoeDamage || 1.0);
         mapped.dotDamage = (s.dotDamage || 3) * (p.dotDamage || 1.0);

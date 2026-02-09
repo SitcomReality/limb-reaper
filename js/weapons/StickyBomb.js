@@ -15,7 +15,6 @@ export class StickyBomb extends Weapon {
         const s = this.getStats();
 
         // Damage stats affect the initial hit and zone damage
-        mapped.damage *= (p.damageMult || 1.0);
         mapped.zoneDamage = (s.zoneDamage || 5) * (p.dotDamage || 1.0);
         mapped.zoneDuration = (s.zoneDuration || 3.0) * (p.dotDuration || 1.0);
         mapped.zoneRadius = (s.zoneRadius || 2.0) * (p.aoeRadius || 1.0);

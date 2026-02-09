@@ -15,9 +15,9 @@ export class OrbitalMines extends Weapon {
         const p = this.owner.stats;
         const s = this.getStats();
 
-        mapped.explosionDamage = (s.explosionDamage || 20) * (p.aoeDamage || 1.0) * (p.damageMult || 1.0);
+        mapped.explosionDamage = (s.explosionDamage || 20) * (p.aoeDamage || 1.0) * (p.damageMult || 1.0) * (1 + (p.maxHealth - 100) * 0.001);
         mapped.explosionRadius = (s.explosionRadius || 2.5) * (p.aoeRadius || 1.0);
-        mapped.orbitRadius = (s.orbitRadius || 3.0) * (p.range || 1.0);
+        mapped.orbitRadius = (s.orbitRadius || 3.0) * (p.range || 1.0) * (1 + (p.pickupRadius - 2.0) * 0.1);
         mapped.orbitSpeed = (s.orbitSpeed || 1.5) * (p.attackSpeed || 1.0);
         mapped.dotDamage = (s.dotDamage || 5) * (p.dotDamage || 1.0);
         mapped.dotDuration = (s.dotDuration || 2.0) * (p.dotDuration || 1.0);

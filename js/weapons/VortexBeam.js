@@ -15,11 +15,10 @@ export class VortexBeam extends Weapon {
         const p = this.owner.stats;
         const s = this.getStats();
 
-        mapped.damage *= (p.damageMult || 1.0);
         mapped.pullStrength = (s.pullStrength || 2.0) * (p.knockback || 1.0);
-        mapped.range = (s.range || 5.0) * (p.range || 1.0);
+        mapped.range = (s.range || 5.0) * (p.range || 1.0) * (p.aoeRadius || 1.0);
         mapped.duration = (s.duration || 2.5) * (p.dotDuration || 1.0);
-        mapped.hitInterval = s.hitInterval / (p.dotDamage || 1.0);
+        mapped.hitInterval = (s.hitInterval || 0.15) / (p.dotDamage || 1.0) / (p.attackSpeed || 1.0);
         
         return mapped;
     }

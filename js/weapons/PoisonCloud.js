@@ -40,11 +40,9 @@ export class PoisonCloud extends Weapon {
         const p = this.owner.stats;
         const s = this.getStats();
 
-        mapped.critDamage += (p.piercing || 0) * 0.1;
         mapped.critChance += Math.max(0, (p.aoeDamage || 1.0) - 1.0) * 0.2;
-        mapped.hitInterval /= (p.dotDamage || 1.0);
-        mapped.duration *= (p.dotDuration || 1.0);
-        mapped.range = (s.range || 5) * (p.range || 1.0);
+        mapped.hitInterval = (s.hitInterval || 0.5) / (p.dotDamage || 1.0) / (p.attackSpeed || 1.0);
+        mapped.duration = (s.duration || 3.0) * (p.dotDuration || 1.0);
         mapped.radius = (s.radius || 1.0) * (p.aoeRadius || 1.0);
         mapped.aoeRadius = mapped.radius;
         

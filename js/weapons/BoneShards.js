@@ -14,7 +14,6 @@ export class BoneShards extends Weapon {
         const p = this.owner.stats;
         const s = this.getStats();
 
-        mapped.damage *= (p.damageMult || 1.0);
         mapped.count = s.count + Math.floor((p.piercing || 0) * 2);
         mapped.lifesteal = (s.lifesteal || 0.1) + (p.vampirism || 0);
         mapped.piercing = true;
