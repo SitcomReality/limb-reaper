@@ -1,4 +1,3 @@
-__NEW_FILE__
 import { WEAPON_UPGRADES } from '../upgrades/UpgradeData.js';
 import { createButton } from './UIUtils.js';
 
