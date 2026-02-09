@@ -48,9 +48,12 @@ export class DevTool {
         document.body.appendChild(this.element);
 
         this.element.querySelector('#dev-win').onclick = () => {
-            if (window.gameManagerRef) {
-                window.gameManagerRef.waveTimer = 1;
-                console.info('[DevTool] Fast-forwarding wave');
+            const gm = window.gameManagerRef;
+            const player = window.playerRef;
+            if (gm && player) {
+                gm.waveTimer = 0;
+                gm.completeWave(player);
+                console.info('[DevTool] Forcing wave completion');
             }
         };
 

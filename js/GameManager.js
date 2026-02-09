@@ -347,10 +347,13 @@ export class GameManager {
                 this.bossTimeFrozen = true;
             }
 
-            if (!this.isBossWave && this.waveTimer <= 0) {
-                this.waveTimer = 0;
-                this.completeWave(player);
-                return;
+            if (this.waveTimer <= 0) {
+                // Conclude if it's a normal wave or if the timer has slipped into negatives (safety fallback)
+                if (!this.isBossWave || this.waveTimer < 0) {
+                    this.waveTimer = 0;
+                    this.completeWave(player);
+                    return;
+                }
             }
         }
 
