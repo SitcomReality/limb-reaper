@@ -137,6 +137,10 @@ export class GameManager {
                 window.playerRef.targetRotation = 0;
                 window.playerRef.root.rotation.y = 0;
             }
+            // Ensure player light is restored if it was faded out during spectacle or death
+            if (window.playerRef.mysticHead) {
+                window.playerRef.mysticHead.setFade(1.0);
+            }
         }
         
         const waveConfig = this.waveManager.startWave(this.waveNumber);
