@@ -226,6 +226,190 @@
   filter: drop-shadow(0 2px 2px rgba(0,0,0,0.5));
 }
 
+/* Character Select (also apply to .character-select used by weapon select) */
+#character-select, .character-select {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: 
+    radial-gradient(circle at 30% 40%, rgba(255, 136, 0, 0.08) 0%, transparent 50%),
+    radial-gradient(circle at 70% 60%, rgba(51, 221, 34, 0.06) 0%, transparent 50%),
+    #1A1A1A;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: auto;
+  overflow: hidden;
+}
+
+#character-select .char-scroll-container,
+.character-select .char-scroll-container {
+  flex: 1;
+  width: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 20px 0;
+  -webkit-overflow-scrolling: touch;
+}
+
+#character-select .char-grid,
+.character-select .char-grid {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 1200px;
+  padding: 0 20px;
+}
+
+#character-select .char-card,
+.character-select .char-card {
+  background: rgba(26, 26, 26, 0.85);
+  border: 5px solid #0A0A0A;
+  padding: 28px 24px;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  width: 300px;
+  pointer-events: auto;
+  font-family: 'Fredoka One', sans-serif;
+  text-align: center;
+  position: relative;
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  box-shadow: 
+    0 6px 0 #0A0A0A,
+    0 8px 16px rgba(0, 0, 0, 0.6);
+  transform: translateY(0);
+}
+
+#character-select .char-card::before,
+.character-select .char-card::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  right: -6px;
+  bottom: -6px;
+  background: linear-gradient(135deg, var(--accent) 0%, transparent 50%);
+  border-radius: 18px;
+  opacity: 0;
+  transition: opacity 0.3s;
+  z-index: -1;
+}
+
+#character-select .char-card:hover,
+.character-select .char-card:hover {
+  transform: translateY(-8px) scale(1.05);
+  box-shadow: 
+    0 12px 0 #0A0A0A,
+    0 16px 32px rgba(0, 0, 0, 0.8),
+    0 0 40px var(--accent);
+}
+
+#character-select .char-card:hover::before,
+.character-select .char-card:hover::before {
+  opacity: 0.4;
+}
+
+#character-select .char-card:active,
+.character-select .char-card:active {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 
+    0 4px 0 #0A0A0A,
+    0 6px 12px rgba(0, 0, 0, 0.5);
+}
+
+#character-select .char-glow,
+.character-select .char-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 150%;
+  height: 150%;
+  background: radial-gradient(circle, var(--accent) 0%, transparent 70%);
+  transform: translate(-50%, -50%);
+  opacity: 0.1;
+  transition: opacity 0.3s;
+  z-index: -1;
+  pointer-events: none;
+  animation: glowPulse 2s ease-in-out infinite;
+}
+
+#character-select .char-card:hover .char-glow,
+.character-select .char-card:hover .char-glow {
+  opacity: 0.3;
+}
+
+#character-select .char-name,
+.character-select .char-name {
+  font-size: 1.8em;
+  font-weight: 900;
+  margin-bottom: 14px;
+  color: #F5F5F5;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  position: relative;
+  z-index: 1;
+  text-shadow: 
+    -2px -2px 0 #0A0A0A,  
+     2px -2px 0 #0A0A0A,
+    -2px  2px 0 #0A0A0A,
+     2px  2px 0 #0A0A0A,
+    0 0 10px var(--accent);
+}
+
+#character-select .char-short-desc,
+.character-select .char-short-desc {
+  font-size: 0.85em;
+  color: rgba(245, 245, 245, 0.7);
+  line-height: 1.4;
+  position: relative;
+  z-index: 1;
+  font-family: 'Fredoka One', sans-serif;
+  margin-bottom: 10px;
+  font-style: italic;
+}
+
+#character-select .char-weapon,
+.character-select .char-weapon {
+  font-size: 0.8em;
+  color: rgba(100, 200, 255, 0.9);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  position: relative;
+  z-index: 1;
+}
+
+#character-select .char-stats,
+.character-select .char-stats {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin-top: auto;
+  position: relative;
+  z-index: 1;
+}
+
+#character-select .char-stat-icon,
+.character-select .char-stat-icon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+}
+
 /* Pause Menu */
 #pause-menu {
   position: absolute;
