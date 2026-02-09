@@ -45,12 +45,16 @@ export class AttackManager {
 
         for (let i = this.attacks.length - 1; i >= 0; i--) {
             const attack = this.attacks[i];
+            if (!attack) continue;
+
             attack.life -= delta;
             attack.age += delta;
 
             // Optional custom update logic
             if (attack.onUpdate) {
                 attack.onUpdate(attack, delta);
+                if (this.attacks.length === 0) return;
+                if (!this.attacks[i]) continue;
             } else if (attack.velocity) {
                 attack.position.add(attack.velocity.clone().multiplyScalar(delta));
             }
@@ -92,6 +96,8 @@ export class AttackManager {
                     if (attack.aoeRadius > 0 && onHit) {
                         const fakeEnemy = { state: 'PILLAR', root: { position: attack.position.clone() } };
                         onHit(fakeEnemy, attack);
+                        if (this.attacks.length === 0) return;
+                        if (!this.attacks[i]) continue;
                     }
                     
                     if (!canPierce && !attack.isPersistent) {
@@ -135,6 +141,11 @@ export class AttackManager {
                             
                             if (now - lastHit > cooldown * 1000) {
                                 onHit(enemy, attack); // Delegate to CombatHandler
+                                
+                                // State check: onHit might have cleared the attack manager (e.g. player death)
+                                if (this.attacks.length === 0) return;
+                                if (!this.attacks[i]) continue;
+
                                 attack.hitCooldowns.set(enemy, now);
                                 
                                 // Trigger onHit callback if defined
@@ -159,6 +170,10 @@ export class AttackManager {
                     if (isHit) {
                         // Use onHit callback which maps to combatHandler.processHit
                         onHit(player, attack);
+                        
+                        if (this.attacks.length === 0) return;
+                        if (!this.attacks[i]) continue;
+
                         attack.life = 0; // Destroy projectile
                     }
                 }
