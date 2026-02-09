@@ -1,5 +1,82 @@
 import { Fireball, SpinningBlades, LightningNova, IceShard, Whirlwind, SoulBolt, PoisonCloud, ChainLightning, StickyBomb, OrbitalMines, VortexBeam, MeteorShower, BoneShards } from '../Weapons.js';
 
+export const WEAPON_EFFECTS = {
+    aoe_blast: {
+        id: 'aoe_blast',
+        name: 'AoE Blast',
+        description: 'Adds area damage on hit',
+        cost: 150,
+        rarity: 'uncommon',
+        apply: (weapon) => {
+            const stats = weapon.getStats();
+            if (!stats.aoeRadius) stats.aoeRadius = 1.5;
+            else stats.aoeRadius *= 1.3;
+            if (!stats.aoeDamage) stats.aoeDamage = stats.damage * 0.5;
+            else stats.aoeDamage *= 1.2;
+        }
+    },
+    burning_dot: {
+        id: 'burning_dot',
+        name: 'Burning',
+        description: 'Adds damage over time',
+        cost: 120,
+        rarity: 'uncommon',
+        apply: (weapon) => {
+            const stats = weapon.getStats();
+            if (!stats.dotDamage) stats.dotDamage = stats.damage * 0.3;
+            else stats.dotDamage *= 1.3;
+            if (!stats.dotDuration) stats.dotDuration = 2.0;
+            else stats.dotDuration += 0.5;
+        }
+    },
+    piercing: {
+        id: 'piercing',
+        name: 'Piercing',
+        description: 'Projectiles pierce enemies',
+        cost: 100,
+        rarity: 'common',
+        apply: (weapon) => {
+            const stats = weapon.getStats();
+            stats.pierce = true;
+        }
+    },
+    multi_shot: {
+        id: 'multi_shot',
+        name: 'Multi-Shot',
+        description: 'Fire additional projectiles',
+        cost: 180,
+        rarity: 'rare',
+        apply: (weapon) => {
+            const stats = weapon.getStats();
+            if (!stats.count) stats.count = 2;
+            else stats.count += 1;
+        }
+    },
+    chain: {
+        id: 'chain',
+        name: 'Chain Lightning',
+        description: 'Hits jump to nearby enemies',
+        cost: 220,
+        rarity: 'rare',
+        apply: (weapon) => {
+            const stats = weapon.getStats();
+            if (!stats.chains) stats.chains = 2;
+            else stats.chains += 1;
+        }
+    },
+    homing: {
+        id: 'homing',
+        name: 'Homing',
+        description: 'Projectiles seek enemies',
+        cost: 150,
+        rarity: 'uncommon',
+        apply: (weapon) => {
+            const stats = weapon.getStats();
+            stats.homing = true;
+        }
+    }
+};
+
 export const RARITIES = [
     { name: 'common', multiplier: 1.0, color: '#FFFFFF', weight: 100, cost: 40 },
     { name: 'uncommon', multiplier: 1.5, color: '#33FF00', weight: 40, cost: 64 },

@@ -87,24 +87,20 @@ export class UpgradeScreen {
         this.meatAvailable = meatAvailable;
         this.selectedUpgrade = null;
         
-        this.title.textContent = isBossWave ? 'SHOP' : 'UPGRADE';
+        this.title.textContent = 'FORGE';
 
-        this.confirmBtn.textContent = isBossWave ? 'PURCHASE' : 'CONFIRM';
+        this.confirmBtn.textContent = 'CRAFT';
         this.confirmBtn.disabled = true;
         this.confirmBtn.style.opacity = '0.5';
 
-        // Shop specific controls
-        if (isBossWave) {
-            this.skipBtn.style.display = 'block';
-            this.refreshBtn.style.display = 'block';
-            const canRefresh = meatAvailable >= refreshCost;
-            this.refreshBtn.innerHTML = `<img src="/img/icons/ui/arrow_cycle_green.png" class="btn-icon"> Refresh (${refreshCost})`;
-            this.refreshBtn.disabled = !canRefresh;
-            this.refreshBtn.style.opacity = canRefresh ? '1' : '0.5';
-        } else {
-            this.skipBtn.style.display = 'none';
-            this.refreshBtn.style.display = 'none';
-        }
+        // Forge controls
+        this.skipBtn.style.display = 'block';
+        this.refreshBtn.style.display = 'block';
+        const canRefresh = meatAvailable >= refreshCost;
+        this.refreshBtn.innerHTML = `<img src="/img/icons/ui/arrow_cycle_green.png" class="btn-icon"> Reforge (${refreshCost})`;
+        this.refreshBtn.disabled = !canRefresh;
+        this.refreshBtn.style.opacity = canRefresh ? '1' : '0.5';
+        this.skipBtn.textContent = 'Continue';
 
         this.renderCards(upgrades, meatAvailable);
         
@@ -156,18 +152,24 @@ export class UpgradeScreen {
                 name.textContent = upgrade.name;
             }
             
-            const costShouldShow = this.isBossWave || (upgrade.actualCost && upgrade.actualCost > 0);
-            if (costShouldShow) {
+            if (upgrade.actualCost !== undefined && upgrade.actualCost >= 0) {
                 const cost = document.createElement('div');
                 cost.className = 'upgrade-cost';
-                const costText = upgrade.isUpgrade ? `Upgrade: ${upgrade.actualCost} MEAT` : `Buy: ${upgrade.actualCost} MEAT`;
+                const costText = upgrade.actualCost === 0 ? 'FREE' : `${upgrade.actualCost} MEAT`;
                 cost.textContent = costText;
                 cost.style.cssText = 'font-weight: bold; margin: 4px 0; color: ' + (canAfford ? '#4CAF50' : '#ff4444');
                 card.appendChild(cost);
             }
             
-            const iconPath = upgrade.type === 'stat' ? STAT_ICONS[upgrade.statKey] : 
+            const desc = document.createElement('div');
+            desc.textContent = upgrade.description;
+            desc.className = 'upgrade-desc';
+            
+            card.appendChild(rarity);
+            const iconPath = upgrade.type === 'stat' ? STAT_ICONS[upgrade.statKey] :
                              upgrade.type === 'health' ? '/img/icons/ui/plus.png' :
+                             upgrade.type === 'weapon_upgrade' ? '/img/icons/ui/arrow_up_gold.png' :
+                             upgrade.type === 'weapon_effect' ? '/img/icons/ui/star_gold.png' :
                              '/img/icons/ui/star_blue.png';
 
             if (iconPath) {
@@ -177,12 +179,7 @@ export class UpgradeScreen {
                 card.appendChild(icon);
             }
 
-            const desc = document.createElement('div');
-            desc.textContent = upgrade.description;
-            desc.className = 'upgrade-desc';
-            
-            card.appendChild(rarity);
-            if (this.isBossWave) {
+            if (true) {
                 card.appendChild(name);
             }
             card.appendChild(desc);
@@ -210,7 +207,7 @@ export class UpgradeScreen {
         // Update Button State
         this.confirmBtn.disabled = false;
         this.confirmBtn.style.opacity = '1';
-        this.confirmBtn.textContent = this.isBossWave ? 'PURCHASE' : 'CONFIRM';
+        this.confirmBtn.textContent = 'CRAFT';
 
         // Triggers for specific types
         if (upgrade.type === 'health') {

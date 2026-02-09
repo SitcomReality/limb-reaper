@@ -1,6 +1,55 @@
 import { DeathQuake, Fireball, IceShard, Whirlwind, SoulBolt } from '../Weapons.js';
 
+import { WEAPON_UPGRADES } from '../upgrades/UpgradeData.js';
+
 export const CHARACTER_TYPES = {
+    base_character: {
+        name: 'Reaper',
+        description: 'Standard fighter',
+        shortDesc: 'Balanced stats',
+        weaponClass: null,
+        bestStats: [],
+        appearance: {
+            skinColor: '#FFCCAA',
+            shirtColor: '#FF5555',
+            pantsColor: '#5555FF',
+            accentColor: '#FF8800',
+            outlineColor: '#000000',
+            outlineThickness: 0.03,
+            headScale: 1.0,
+            torsoWidth: 1.0,
+            torsoHeight: 1.0,
+            limbWidth: 1.0,
+            limbLength: 1.0,
+            animationState: 'Idle',
+            walkSpeed: 5.0,
+            walkStride: 0.8,
+            walkArmSwing: 0.8,
+            walkHipBob: 0.1,
+            runSpeed: 10.0,
+            runStride: 1.2,
+            runArmSwing: 1.5,
+            runHipBob: 0.2,
+            walkStepHeight: 0.5
+        },
+        stats: {
+            maxHealth: 100,
+            damageMult: 1.0,
+            moveSpeed: 4.0,
+            attackSpeed: 1.0,
+            range: 1.0,
+            critChance: 0.05,
+            critDamage: 2.0,
+            aoeRadius: 1.0,
+            aoeDamage: 1.0,
+            dotDamage: 1.0,
+            dotDuration: 1.0,
+            vampirism: 0,
+            knockback: 1.0,
+            luck: 1.0,
+            pickupRadius: 2.0
+        }
+    },
     slaughterer: {
         name: 'The Butcher',
         description: 'High-impact melee devastation',

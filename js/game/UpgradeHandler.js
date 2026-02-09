@@ -14,23 +14,23 @@ export class UpgradeHandler {
         return this.baseRefreshCost + 5 + (this.gm.waveNumber * 12) + (this.refreshCount * 25);
     }
 
-    triggerShop() {
-        this.gm.setState('SHOPPING');
+    triggerForge() {
+        this.gm.setState('FORGING');
         this.gm.waitingForNextWave = true;
-        this.refreshCount = 0; // Reset refresh counter for this shop visit
+        this.refreshCount = 0;
         
-        // Generate and persist shop offers
-        const upgrades = this.gm.upgradeManager.getRandomUpgrades(3, true, window.playerRef, this.gm.meat, this.gm.waveNumber);
+        // Generate forge offers
+        const upgrades = this.gm.upgradeManager.getRandomUpgrades(4, true, window.playerRef, this.gm.meat, this.gm.waveNumber);
         this.gm.currentOffers = upgrades;
         
-        // Save state at start of shop
+        // Save state at start of forge
         this.gm.saveGame(window.playerRef);
         
         const nextWave = this.gm.waveNumber + 1;
-        this.gm.onShowUpgrades?.(upgrades, true, this.gm.meat, window.playerRef, nextWave, this.getRefreshCost());
+        this.gm.onShowForge?.(upgrades, this.gm.meat, window.playerRef, nextWave, this.getRefreshCost());
     }
 
-    refreshShop(player) {
+    refreshForge(player) {
         const cost = this.getRefreshCost();
         if (this.gm.meat < cost) return;
 
@@ -39,40 +39,33 @@ export class UpgradeHandler {
         this.gm.runStats.rerollsUsed++;
         this.refreshCount++;
         
-        const upgrades = this.gm.upgradeManager.getRandomUpgrades(3, true, player, this.gm.meat, this.gm.waveNumber);
+        const upgrades = this.gm.upgradeManager.getRandomUpgrades(4, true, player, this.gm.meat, this.gm.waveNumber);
         this.gm.currentOffers = upgrades;
         
         const nextWave = this.gm.waveNumber + 1;
-        this.gm.onShowUpgrades?.(upgrades, true, this.gm.meat, player, nextWave, this.getRefreshCost());
+        this.gm.onShowForge?.(upgrades, this.gm.meat, player, nextWave, this.getRefreshCost());
     }
 
-    startUpgrading(player) {
-        this.gm.setState('UPGRADING');
+    startForging(player) {
+        this.gm.setState('FORGING');
         this.gm.waitingForNextWave = true;
         
         // Generate and persist upgrade offers (with health)
-        const upgrades = this.gm.upgradeManager.getRandomUpgrades(3, false, player, this.gm.meat, this.gm.waveNumber);
+        const upgrades = this.gm.upgradeManager.getRandomUpgrades(4, true, player, this.gm.meat, this.gm.waveNumber);
         this.gm.currentOffers = upgrades;
         
-        // Save state at start of upgrading
+        // Save state at start of forging
         this.gm.saveGame(player);
         
         const nextWave = this.gm.waveNumber + 1;
-        this.gm.onShowUpgrades?.(upgrades, false, this.gm.meat, player, nextWave);
+        this.gm.onShowForge?.(upgrades, this.gm.meat, player, nextWave, this.getRefreshCost());
     }
 
-    skipUpgrade(player) {
-        if (this.gm.state === 'SHOPPING') {
-            // Done shopping, move to upgrade screen
-            this.startUpgrading(player);
-        } else {
-            // Should theoretically not happen for normal upgrades (mandatory), 
-            // but if we add a skip button later, it goes to wave ready.
-            this.gm.finishUpgrading(player);
-        }
+    skipForge(player) {
+        this.gm.finishForging(player);
     }
 
-    selectUpgrade(upgradeId, player, targetSlot = -1) {
+    selectUpgrade(upgradeId, player) {
         // Find the index in currentOffers to mark it as sold
         const offerIndex = this.gm.currentOffers.findIndex(u => u && u.id === upgradeId);
         let upgrade = offerIndex !== -1 ? this.gm.currentOffers[offerIndex] : null;
@@ -92,35 +85,8 @@ export class UpgradeHandler {
             return null;
         }
 
-        // Handle Weapon Slotting Logic
-        if (upgrade.type === 'ability') {
-            const existing = player.getWeapon(upgrade.id);
-            if (!existing) {
-                // It's a NEW weapon
-                if (player.weapons.length < 2) {
-                    // Empty slot available - UpgradeManager's applyUpgrade will handle adding it
-                    this.gm.upgradeManager.applyUpgrade(player, upgradeId, upgrade);
-                } else {
-                    // Both slots full, replace chosen slot
-                    if (targetSlot === -1) {
-                        // Request slot selection UI from game manager
-                        this.gm.ui.showSlotSelection(upgrade, player, (slot) => {
-                            this.selectUpgrade(upgradeId, player, slot);
-                        });
-                        return 'WAITING_FOR_SLOT';
-                    } else {
-                        // Use the selected slot
-                        this.gm.upgradeManager.applyUpgrade(player, upgradeId, upgrade, targetSlot);
-                    }
-                }
-            } else {
-                // It's an upgrade to existing - UpgradeManager handles it
-                this.gm.upgradeManager.applyUpgrade(player, upgradeId, upgrade);
-            }
-        } else {
-            // Standard stat upgrade
-            this.gm.upgradeManager.applyUpgrade(player, upgradeId, upgrade);
-        }
+        // Apply upgrade through manager
+        this.gm.upgradeManager.applyUpgrade(player, upgradeId, upgrade);
         
         this.gm.meat -= cost;
         this.gm.runStats.meatSpent += cost;
@@ -133,16 +99,12 @@ export class UpgradeHandler {
             // defensive: ignore if UI not present
         }
         
-        if (this.gm.state === 'SHOPPING') {
-            // Mark item as sold in current offers
-            this.gm.currentOffers[offerIndex] = null;
-            this.gm.saveGame(player);
-            
-            const nextWave = this.gm.waveNumber + 1;
-            this.gm.onShowUpgrades?.(this.gm.currentOffers, true, this.gm.meat, player, nextWave, this.getRefreshCost());
-        } else {
-            this.gm.finishUpgrading(player);
-        }
+        // Mark item as sold
+        this.gm.currentOffers[offerIndex] = null;
+        this.gm.saveGame(player);
+        
+        const nextWave = this.gm.waveNumber + 1;
+        this.gm.onShowForge?.(this.gm.currentOffers, this.gm.meat, player, nextWave, this.getRefreshCost());
         
         return 'SUCCESS';
     }

@@ -103,7 +103,7 @@ export class LimbHandler {
 
         if (limb.type === 'boss_head') {
             this.gm.waitingForNextWave = true;
-            this.gm.upgradeHandler.triggerShop();
+            this.gm.upgradeHandler.triggerForge();
         }
     }
 

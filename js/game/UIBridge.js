@@ -17,7 +17,7 @@ export class UIBridge {
 
     setupHandlers() {
         this.ui.onNewGame = () => {
-            this.gm.setState('CHARACTER_SELECT');
+            this.gm.setState('WEAPON_SELECT');
         };
 
         this.ui.onContinue = () => {
@@ -28,7 +28,7 @@ export class UIBridge {
                 this.syncHUD();
                 
                 // Resume based on state
-                if (data.state === 'SHOPPING' || data.state === 'UPGRADING' || data.state === 'WAVE_READY') {
+                if (data.state === 'FORGING' || data.state === 'WAVE_READY') {
                     this.gm.setState(data.state);
                 } else {
                     // Default to pre-wave interstitial if interrupted during play or in an unknown state
@@ -37,13 +37,13 @@ export class UIBridge {
                     this.gm.setState('WAVE_READY');
                 }
             } else {
-                this.gm.setState('CHARACTER_SELECT');
+                this.gm.setState('WEAPON_SELECT');
             }
         };
 
-        this.ui.onCharacterSelect = (characterType) => {
-            this.initPlayer(characterType);
-            this.gm.startNewGame(characterType);
+        this.ui.onWeaponSelect = (weaponId) => {
+            this.initPlayer('base_character', weaponId);
+            this.gm.startNewGame(weaponId);
         };
 
         this.gm.onShowUpgrades = (upgrades, isBossWave, headsAvailable, player, nextWave, refreshCost = 0) => {
@@ -67,13 +67,13 @@ export class UIBridge {
         };
     }
 
-    initPlayer(type, data = null) {
+    initPlayer(type, weaponId = null, data = null) {
         if (this.player) {
             this.player.dispose();
         }
-        this.player = new PlayerCharacter(this.scene, type);
+        this.player = new PlayerCharacter(this.scene, type, weaponId);
         this.gm.player = this.player;
-        window.playerRef = this.player; // Keep legacy global for weapons/tools
+        window.playerRef = this.player;
 
         if (data) {
             this.player.stats = data.stats;
@@ -98,8 +98,8 @@ export class UIBridge {
             case 'START_MENU':
                 this.ui.showStartScreen(this.gm.saveManager.hasSave());
                 break;
-            case 'CHARACTER_SELECT':
-                this.ui.showCharacterSelect();
+            case 'WEAPON_SELECT':
+                this.ui.showWeaponSelect();
                 break;
             case 'PLAYING':
                 this.ui.showHUD();
@@ -107,13 +107,9 @@ export class UIBridge {
             case 'PAUSED':
                 this.ui.showPauseMenu();
                 break;
-            case 'SHOPPING':
-            case 'UPGRADING':
-                // Handled via onShowUpgrades usually, but if loading from save we trigger it here
+            case 'FORGING':
                 if (this.gm.currentOffers && this.gm.currentOffers.length > 0) {
-                    const isShop = (state === 'SHOPPING');
-                    const refreshCost = isShop ? this.gm.upgradeHandler.getRefreshCost() : 0;
-                    this.ui.showUpgrades(this.gm.currentOffers, isShop, this.gm.meat, this.player, this.gm.waveNumber + 1, refreshCost);
+                    this.ui.showForge(this.gm.currentOffers, this.gm.meat, this.player, this.gm.waveNumber + 1, this.gm.upgradeHandler.getRefreshCost());
                 }
                 break;
             case 'WAVE_READY':

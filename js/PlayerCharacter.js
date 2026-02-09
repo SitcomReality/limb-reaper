@@ -5,11 +5,12 @@ import { PlayerShadow } from './player/PlayerShadow.js';
 import { MysticHead } from './player/MysticHead.js';
 
 export class PlayerCharacter extends Character {
-    constructor(scene, characterType) {
-        const config = CHARACTER_TYPES[characterType];
+    constructor(scene, characterType, starterWeapon = null) {
+        const config = CHARACTER_TYPES[characterType] || CHARACTER_TYPES['base_character'];
         super(scene, config.appearance, 0, 0);
         
         this.type = characterType;
+        this.starterWeapon = starterWeapon;
         
         // Initialize Mystic Head (light and special visuals)
         if (this.head && this.head.group) {
@@ -49,44 +50,46 @@ export class PlayerCharacter extends Character {
         this.moveDirection = new THREE.Vector2();
         this.targetRotation = 0;
 
-        // Combat
-        this.weapons = [];
-        this.initWeapons();
+        // Combat - Single weapon system
+        this.weapon = null;
+        this.weaponEffects = []; // Modular effects added to weapon
+        this.initWeapon();
     }
 
-    initWeapons() {
-        const config = CHARACTER_TYPES[this.type];
-        if (config && config.weaponClass) {
-            this.addWeapon(config.weaponClass);
+    initWeapon() {
+        if (this.starterWeapon) {
+            const config = WEAPON_UPGRADES[this.starterWeapon];
+            if (config && config.weaponClass) {
+                this.weapon = new config.weaponClass(this, this.scene);
+                this.weapon.enabled = true;
+            }
         }
     }
 
-    addWeapon(WeaponClass) {
-        if (this.weapons.length >= 2) return false;
-        // Prevent duplicate types
-        const testWeapon = new WeaponClass(this, this.scene);
-        if (this.getWeapon(testWeapon.id)) return false;
-        
-        // Mark weapon enabled by default to allow toggling via UI
-        testWeapon.enabled = true;
-        
-        this.weapons.push(testWeapon);
-        return true;
-    }
-
-    getWeapon(id) {
-        return this.weapons.find(w => w.id === id);
-    }
-
-    replaceWeapon(index, WeaponClass) {
-        if (index < 0 || index >= 2) return;
-        const weapon = new WeaponClass(this, this.scene);
-        // Ensure the other slot doesn't have this weapon type
-        const otherIndex = (index + 1) % 2;
-        if (this.weapons[otherIndex] && this.weapons[otherIndex].id === weapon.id) {
-            return; // Cannot duplicate
+    addWeaponEffect(effectId) {
+        if (!this.weaponEffects.includes(effectId)) {
+            this.weaponEffects.push(effectId);
+            this.applyEffectsToWeapon();
         }
-        this.weapons[index] = weapon;
+    }
+
+    applyEffectsToWeapon() {
+        if (!this.weapon) return;
+        
+        // Apply each effect modifier to weapon stats
+        this.weaponEffects.forEach(effectId => {
+            const effect = WEAPON_EFFECTS[effectId];
+            if (effect && effect.apply) {
+                effect.apply(this.weapon);
+            }
+        });
+    }
+
+    upgradeWeapon() {
+        if (this.weapon) {
+            return this.weapon.upgrade();
+        }
+        return null;
     }
 
     setMoveDirection(x, y) {
@@ -173,6 +176,8 @@ export class PlayerCharacter extends Character {
             this.playerShadow.update(this.root.position, this.params, this.currentHealth, delta);
         }
 
-        this.weapons.forEach(weapon => weapon.update(delta, attackManager, enemies));
+        if (this.weapon) {
+            this.weapon.update(delta, attackManager, enemies);
+        }
     }
 }

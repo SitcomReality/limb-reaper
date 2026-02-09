@@ -1,6 +1,6 @@
 import { StartScreen } from './ui/StartScreen.js';
 import { PauseMenu } from './ui/PauseMenu.js';
-import { CharacterSelectScreen } from './ui/CharacterSelectScreen.js';
+import { WeaponSelectScreen } from './ui/WeaponSelectScreen.js';
 import { HUD } from './ui/HUD.js';
 import { UpgradeScreen } from './ui/UpgradeScreen.js';
 import { WaveReadyScreen } from './ui/WaveReadyScreen.js';
@@ -20,9 +20,9 @@ export class UI {
         document.body.appendChild(this.container);
 
         this.startScreen = new StartScreen(this.container, () => this.onNewGame?.(), () => this.onContinue?.(), this.gameManager);
-        this.characterSelect = new CharacterSelectScreen(this.container, (type) => this.onCharacterSelect?.(type));
+        this.weaponSelect = new WeaponSelectScreen(this.container, (weaponId) => this.onWeaponSelect?.(weaponId));
         this.hud = new HUD(this.container, () => this.gameManager.pauseGame());
-        this.upgradeScreen = new UpgradeScreen(this.container, (id) => this.onUpgradeSelect?.(id), () => this.onUpgradeSkip?.(), () => this.gameManager.upgradeHandler.refreshShop(window.playerRef));
+        this.forgeScreen = new UpgradeScreen(this.container, (id) => this.onUpgradeSelect?.(id), () => this.onUpgradeSkip?.(), () => this.gameManager.upgradeHandler.refreshForge(window.playerRef));
         this.waveReady = new WaveReadyScreen(this.container, () => this.onWaveStartConfirm?.());
         this.pauseMenu = new PauseMenu(this.container, this.gameManager, this.audioManager);
         this.gameOver = new GameOverScreen(this.container);
@@ -31,9 +31,9 @@ export class UI {
 
     hideAll() {
         this.startScreen.hide();
-        this.characterSelect.hide();
+        this.weaponSelect.hide();
         this.hud.hide();
-        this.upgradeScreen.hide();
+        this.forgeScreen.hide();
         this.waveReady.hide();
         this.pauseMenu.hide();
         this.gameOver.hide();
@@ -49,9 +49,9 @@ export class UI {
         this.pauseMenu.show();
     }
 
-    showCharacterSelect() {
+    showWeaponSelect() {
         this.hideAll();
-        this.characterSelect.show();
+        this.weaponSelect.show();
     }
 
     showHUD() {
@@ -62,7 +62,7 @@ export class UI {
         this.hud.previewStats(null, null);
     }
 
-    showUpgrades(upgrades, isBossWave, meatAvailable, player, nextWave, refreshCost = 0) {
+    showForge(upgrades, meatAvailable, player, nextWave, refreshCost = 0) {
         this.hideAll();
         this.hideFade();
         this.hud.show();
@@ -75,14 +75,11 @@ export class UI {
             this.updateStats(player);
         }
 
-        this.upgradeScreen.show(upgrades, isBossWave, meatAvailable, player, nextWave, refreshCost);
+        this.forgeScreen.show(upgrades, false, meatAvailable, player, nextWave, refreshCost);
         
-        // Wire up health preview callbacks
-        this.upgradeScreen.onHealthPreview = (percent) => this.hud.showHealthPreview(percent);
-        this.upgradeScreen.onHealthPreviewCancel = () => this.hud.hideHealthPreview();
-        
-        // Wire up stat preview callbacks
-        this.upgradeScreen.onStatPreview = (changes) => this.hud.previewStats(player, changes);
+        this.forgeScreen.onHealthPreview = (percent) => this.hud.showHealthPreview(percent);
+        this.forgeScreen.onHealthPreviewCancel = () => this.hud.hideHealthPreview();
+        this.forgeScreen.onStatPreview = (changes) => this.hud.previewStats(player, changes);
     }
 
     showWaveReady(waveNumber, player) {
@@ -125,7 +122,9 @@ export class UI {
     updateTimer(time) { this.hud.updateTimer(time); }
 
     updateStats(player) { this.hud.updateStats(player); }
-    updateWeapons(weapons) { this.hud.updateWeapons(weapons); }
+    updateWeapon(weapon) { 
+        this.hud.updateWeapons(weapon ? [weapon] : []); 
+    }
 
     showDamage(amount, position, isPlayer, isCrit = false) {
         const text = Math.ceil(amount).toString();

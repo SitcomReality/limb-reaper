@@ -64,7 +64,7 @@ export class SpectacleManager {
             if (this.timer <= 0) this.gm.gameOver();
         } else if (this.gm.state === 'WINNING') {
             this._updateVictorySpectacle(delta, prevTimer, player);
-            if (this.timer <= 0) this.gm.upgradeHandler.triggerShop();
+            if (this.timer <= 0) this.gm.upgradeHandler.triggerForge();
         }
     }
 

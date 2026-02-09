@@ -30,15 +30,43 @@ export class UpgradeManager {
         }
     }
 
-    getRandomUpgrades(count = 3, isBossWave = false, player = null, headsAvailable = 0, waveNumber = 1) {
+    getRandomUpgrades(count = 3, isForge = false, player = null, meatAvailable = 0, waveNumber = 1) {
         // Reset offeredCosts each time we generate a new set so prices shown to the player
         // are the authoritative answers GameManager should consult when charging.
         this.offeredCosts = {};
 
-        const pool = Object.values(this.availableUpgrades);
-        let filtered = isBossWave 
-            ? pool.filter(u => u && u.type === 'ability')
-            : pool.filter(u => u && u.type === 'stat');
+        // Forge offers: weapon upgrades, effects, and stats
+        const pool = [];
+        
+        // Add weapon level upgrade if player has weapon
+        if (player && player.weapon) {
+            pool.push({
+                id: 'weapon_upgrade',
+                name: `Upgrade ${player.weapon.name}`,
+                description: `Level ${player.weapon.level} → ${player.weapon.level + 1}`,
+                type: 'weapon_upgrade',
+                rarity: 'rare',
+                actualCost: 80 + (waveNumber * 15) + (player.weapon.level * 25),
+                isUpgrade: true
+            });
+        }
+        
+        // Add weapon effects
+        Object.values(WEAPON_EFFECTS).forEach(effect => {
+            if (!player || !player.weaponEffects || !player.weaponEffects.includes(effect.id)) {
+                pool.push({
+                    ...effect,
+                    type: 'weapon_effect',
+                    actualCost: effect.cost + (waveNumber * 10)
+                });
+            }
+        });
+        
+        // Add stat upgrades
+        const statUpgrades = Object.values(this.availableUpgrades).filter(u => u && u.type === 'stat');
+        pool.push(...statUpgrades);
+        
+        let filtered = pool;
         
         const selected = [];
         const used = new Set();
@@ -144,15 +172,14 @@ export class UpgradeManager {
             }
         }
 
-        // Add Health Restoration Option ONLY for normal upgrades (not shop/boss wave)
-        if (!isBossWave) {
-            const healthOption = this.generateHealthOption(luck);
-            healthOption.actualCost = 0;
-            
-            this.offeredCosts[healthOption.id] = healthOption.actualCost;
-            this.lastOfferedHealth = healthOption;
-            selected.push(healthOption);
-        }
+        // Always add health option to forge
+        const healthOption = this.generateHealthOption(luck);
+        const healthCost = Math.floor(25 + (waveNumber * 8));
+        healthOption.actualCost = healthCost;
+        
+        this.offeredCosts[healthOption.id] = healthOption.actualCost;
+        this.lastOfferedHealth = healthOption;
+        selected.push(healthOption);
 
         return selected;
     }
@@ -200,8 +227,31 @@ export class UpgradeManager {
         };
     }
 
-    applyUpgrade(player, upgradeId, upgradeObject = null, targetSlot = -1) {
-        // Handle health restoration as a special case
+    applyUpgrade(player, upgradeId, upgradeObject = null) {
+        // Weapon upgrade
+        if (upgradeId === 'weapon_upgrade') {
+            const result = player.upgradeWeapon();
+            this.appliedUpgrades.push({
+                id: upgradeId,
+                name: result || 'Weapon Upgraded',
+                wave: this.appliedUpgrades.length + 1
+            });
+            return result;
+        }
+        
+        // Weapon effect
+        const effect = WEAPON_EFFECTS[upgradeId];
+        if (effect) {
+            player.addWeaponEffect(upgradeId);
+            this.appliedUpgrades.push({
+                id: upgradeId,
+                name: `Added ${effect.name}`,
+                wave: this.appliedUpgrades.length + 1
+            });
+            return `Added ${effect.name} to weapon`;
+        }
+        
+        // Health restoration
         if (upgradeId === 'health_restore_choice') {
             // Use passed object if available (from save/current offers), fallback to lastOffered (legacy/memory)
             const healthData = upgradeObject || this.lastOfferedHealth;
@@ -221,16 +271,12 @@ export class UpgradeManager {
         const upgrade = this.availableUpgrades[upgradeId];
         if (!upgrade) return null;
         
-        // Pass targetSlot if provided (for weapons)
-        const result = (upgrade.type === 'ability') 
-            ? upgrade.apply(player, targetSlot) 
-            : upgrade.apply(player);
+        const result = upgrade.apply(player);
 
         this.appliedUpgrades.push({
             id: upgradeId,
             name: upgrade.name,
-            wave: this.appliedUpgrades.length + 1,
-            targetSlot: targetSlot // Store slot info for reconstruction
+            wave: this.appliedUpgrades.length + 1
         });
         
         return result;

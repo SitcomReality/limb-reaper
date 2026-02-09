@@ -104,13 +104,13 @@ export class GameManager {
         return data;
     }
 
-    startNewGame(characterType) {
+    startNewGame(weaponId) {
         this.saveManager.deleteSave();
         this.waveNumber = 0;
         this.killCount = 0;
         this.meat = 0;
         this.upgradeManager = new UpgradeManager();
-        this.selectedCharacter = characterType;
+        this.selectedWeapon = weaponId;
         this.currentOffers = [];
         this.runStatsManager.reset();
         
@@ -149,9 +149,9 @@ export class GameManager {
 
     completeWave(player) { this.upgradeHandler.completeWave(player); }
     selectUpgrade(upgradeId, player) { return this.upgradeHandler.selectUpgrade(upgradeId, player); }
-    skipUpgrade() { this.upgradeHandler.skipUpgrade(window.playerRef); }
+    skipForge() { this.upgradeHandler.skipForge(window.playerRef); }
     
-    finishUpgrading(player) {
+    finishForging(player) {
         this.setState('WAVE_READY');
         this.waitingForNextWave = false;
         this.currentOffers = [];
