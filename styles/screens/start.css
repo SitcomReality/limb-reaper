@@ -1,5 +1,6 @@
 /* Start Screen */
-#start-screen {
+#start-screen,
+.character-select { /* also target .character-select for reused weapon-select screen */
   position: absolute;
   top: 0;
   left: 0;

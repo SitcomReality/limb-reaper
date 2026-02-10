@@ -1,5 +1,6 @@
 /* Character Select */
-#character-select {
+#character-select,
+.character-select { /* apply same layout to .character-select used by weapon-select */
   position: absolute;
   top: 0;
   left: 0;
@@ -16,7 +17,8 @@
   overflow: hidden;
 }
 
-.char-scroll-container {
+.char-scroll-container,
+.character-select .char-scroll-container {
   flex: 1;
   width: 100%;
   overflow-y: auto;
@@ -28,7 +30,8 @@
   -webkit-overflow-scrolling: touch;
 }
 
-#character-select .char-grid {
+#character-select .char-grid,
+.character-select .char-grid {
   display: flex;
   gap: 24px;
   flex-wrap: wrap;
@@ -37,7 +40,8 @@
   padding: 0 20px;
 }
 
-#character-select .char-card {
+#character-select .char-card,
+.character-select .char-card {
   background: rgba(26, 26, 26, 0.85);
   border: 5px solid #0A0A0A;
   padding: 28px 24px;
