@@ -125,6 +125,10 @@ export class UI {
     updateWeapon(weapon) { 
         this.hud.updateWeapons(weapon ? [weapon] : []); 
     }
+    // Bulk update (used by the main loop)
+    updateWeapons(weapons) {
+        this.hud.updateWeapons(weapons, window.playerRef, this._activeStatPreview || null);
+    }
 
     showDamage(amount, position, isPlayer, isCrit = false) {
         const text = Math.ceil(amount).toString();
