@@ -17,41 +17,39 @@ export class UIBridge {
 
     setupHandlers() {
         this.ui.onNewGame = () => {
-            this.gm.setState('WEAPON_SELECT');
+            this.initPlayer();
+            this.gm.startNewGame();
         };
 
         this.ui.onContinue = () => {
             const data = this.gm.loadGame();
             if (data) {
-                this.initPlayer(data.characterType, data);
+                this.initPlayer(data);
                 this.gm.upgradeManager.reapplyUpgrades(this.player);
                 this.syncHUD();
                 
-                // Resume based on state
-                if (data.state === 'FORGING' || data.state === 'WAVE_READY') {
+                if (data.state === 'FORGING' || data.state === 'WAVE_READY' || data.state === 'WEAPON_EFFECTS') {
                     this.gm.setState(data.state);
                 } else {
-                    // Default to pre-wave interstitial if interrupted during play or in an unknown state
-                    // We decrement waveNumber because startWave() will increment it back to the current wave
                     this.gm.waveNumber = Math.max(0, data.waveNumber - 1);
                     this.gm.setState('WAVE_READY');
                 }
             } else {
-                this.gm.setState('WEAPON_SELECT');
+                this.initPlayer();
+                this.gm.startNewGame();
             }
         };
 
-        this.ui.onWeaponSelect = (weaponId) => {
-            this.initPlayer('base_character', weaponId);
-            this.gm.startNewGame(weaponId);
-        };
-
-        this.ui.onUpgradeSelect = (upgradeId) => {
-            this.gm.selectUpgrade(upgradeId, this.player);
+        this.ui.onUpgradeSelect = (upgradeId, slotIndex) => {
+            this.gm.selectUpgrade(upgradeId, this.player, slotIndex);
         };
 
         this.ui.onUpgradeSkip = () => {
-            this.gm.skipForge();
+            if (this.gm.state === 'WEAPON_EFFECTS') {
+                this.gm.completeWave(this.player);
+            } else {
+                this.gm.skipForge();
+            }
         };
 
         this.ui.onWaveStartConfirm = () => {
@@ -63,11 +61,11 @@ export class UIBridge {
         };
     }
 
-    initPlayer(type, weaponId = null, data = null) {
+    initPlayer(data = null) {
         if (this.player) {
             this.player.dispose();
         }
-        this.player = new PlayerCharacter(this.scene, type, weaponId);
+        this.player = new PlayerCharacter(this.scene);
         this.gm.player = this.player;
         window.playerRef = this.player;
 
@@ -78,14 +76,12 @@ export class UIBridge {
     }
 
     syncHUD() {
-        // Just update values in the HUD components, don't force it to show
-        // because we might be on a menu screen.
         this.ui.updateWave(this.gm.waveNumber);
         this.ui.updateMeat(this.gm.meat);
         if (this.player) {
             this.ui.updateHealth(this.player.currentHealth, this.player.stats.maxHealth);
             this.ui.updateStats(this.player);
-            this.ui.updateWeapons(this.player.weapon ? [this.player.weapon] : []);
+            this.ui.updateWeapons(this.player.weapons || []);
         }
     }
 
@@ -93,9 +89,6 @@ export class UIBridge {
         switch (state) {
             case 'START_MENU':
                 this.ui.showStartScreen(this.gm.saveManager.hasSave());
-                break;
-            case 'WEAPON_SELECT':
-                this.ui.showWeaponSelect();
                 break;
             case 'PLAYING':
                 this.ui.showHUD();
@@ -106,6 +99,11 @@ export class UIBridge {
             case 'FORGING':
                 if (this.gm.currentOffers && this.gm.currentOffers.length > 0) {
                     this.ui.showForge(this.gm.currentOffers, this.gm.meat, this.player, this.gm.waveNumber + 1, this.gm.upgradeHandler.getRefreshCost());
+                }
+                break;
+            case 'WEAPON_EFFECTS':
+                if (this.gm.currentOffers && this.gm.currentOffers.length > 0) {
+                    this.ui.showWeaponEffects(this.gm.currentOffers, this.player);
                 }
                 break;
             case 'WAVE_READY':

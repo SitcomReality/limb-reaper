@@ -25,38 +25,11 @@ export class UpgradeManager {
     }
 
     getRandomUpgrades(count = 3, isForge = false, player = null, meatAvailable = 0, waveNumber = 1) {
-        // Reset offeredCosts each time we generate a new set so prices shown to the player
-        // are the authoritative answers GameManager should consult when charging.
         this.offeredCosts = {};
 
-        // Forge offers: weapon upgrades, effects, and stats
         const pool = [];
         
-        // Add weapon level upgrade if player has weapon
-        if (player && player.weapon) {
-            pool.push({
-                id: 'weapon_upgrade',
-                name: `Upgrade ${player.weapon.name}`,
-                description: `Level ${player.weapon.level} → ${player.weapon.level + 1}`,
-                type: 'weapon_upgrade',
-                rarity: 'rare',
-                actualCost: 80 + (waveNumber * 15) + (player.weapon.level * 25),
-                isUpgrade: true
-            });
-        }
-        
-        // Add weapon effects
-        Object.values(WEAPON_EFFECTS).forEach(effect => {
-            if (!player || !player.weaponEffects || !player.weaponEffects.includes(effect.id)) {
-                pool.push({
-                    ...effect,
-                    type: 'weapon_effect',
-                    actualCost: effect.cost + (waveNumber * 10)
-                });
-            }
-        });
-        
-        // Add stat upgrades
+        // Stat upgrades only
         const statUpgrades = Object.values(this.availableUpgrades).filter(u => u && u.type === 'stat');
         pool.push(...statUpgrades);
         
@@ -170,14 +143,30 @@ export class UpgradeManager {
             }
         }
 
-        // Always add health option to forge
+        // Add health option
         const healthOption = this.generateHealthOption(luck);
-        const healthCost = Math.floor(25 + (waveNumber * 8));
+        const healthCost = Math.floor(8 + (waveNumber * 3));
         healthOption.actualCost = healthCost;
         
         this.offeredCosts[healthOption.id] = healthOption.actualCost;
         this.lastOfferedHealth = healthOption;
         selected.push(healthOption);
+
+        return selected;
+    }
+
+    getRandomWeaponEffects(count = 3, player = null) {
+        const available = Object.values(WEAPON_EFFECTS);
+        const selected = [];
+        const used = new Set();
+
+        while (selected.length < count && selected.length < available.length) {
+            const effect = available[Math.floor(Math.random() * available.length)];
+            if (!used.has(effect.id)) {
+                selected.push({ ...effect, type: 'weapon_effect', actualCost: 0 });
+                used.add(effect.id);
+            }
+        }
 
         return selected;
     }
@@ -225,28 +214,21 @@ export class UpgradeManager {
         };
     }
 
-    applyUpgrade(player, upgradeId, upgradeObject = null) {
-        // Weapon upgrade
-        if (upgradeId === 'weapon_upgrade') {
-            const result = player.upgradeWeapon();
-            this.appliedUpgrades.push({
-                id: upgradeId,
-                name: result || 'Weapon Upgraded',
-                wave: this.appliedUpgrades.length + 1
-            });
-            return result;
-        }
-        
+    applyUpgrade(player, upgradeId, upgradeObject = null, slotIndex = -1) {
         // Weapon effect
         const effect = WEAPON_EFFECTS[upgradeId];
         if (effect) {
-            player.addWeaponEffect(upgradeId);
-            this.appliedUpgrades.push({
-                id: upgradeId,
-                name: `Added ${effect.name}`,
-                wave: this.appliedUpgrades.length + 1
-            });
-            return `Added ${effect.name} to weapon`;
+            if (slotIndex >= 0) {
+                player.addWeaponEffect(upgradeId, slotIndex);
+                this.appliedUpgrades.push({
+                    id: upgradeId,
+                    slotIndex: slotIndex,
+                    name: `${effect.name} (Slot ${slotIndex + 1})`,
+                    wave: this.appliedUpgrades.length + 1
+                });
+                return `Added ${effect.name} to Slot ${slotIndex + 1}`;
+            }
+            return null;
         }
         
         // Health restoration

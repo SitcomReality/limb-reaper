@@ -79,32 +79,39 @@ export class UpgradeScreen {
         this.content.appendChild(this.actionsBar); // Appended inside content to follow the grid
     }
 
-    show(upgrades, isBossWave, meatAvailable = 0, player = null, nextWave = 1, refreshCost = 0) {
+    show(upgrades, screenType = 'stat', meatAvailable = 0, player = null, nextWave = 1, refreshCost = 0) {
         this.element.style.display = 'flex';
-        this.isBossWave = isBossWave;
+        this.screenType = screenType;
         this.player = player;
         this.currentUpgrades = upgrades;
         this.meatAvailable = meatAvailable;
         this.selectedUpgrade = null;
+        this.selectedSlot = -1;
         
-        this.title.textContent = 'FORGE';
+        if (screenType === 'effect') {
+            this.element.style.background = 'radial-gradient(circle at 50% 50%, rgba(163, 53, 238, 0.15) 0%, transparent 50%), #1A1A1A';
+            this.title.textContent = 'CHOOSE WEAPON EFFECT';
+            this.confirmBtn.textContent = 'EQUIP';
+            this.skipBtn.textContent = 'Skip';
+            this.refreshBtn.style.display = 'none';
+        } else {
+            this.element.style.background = 'radial-gradient(circle at 30% 40%, rgba(255, 136, 0, 0.12) 0%, transparent 50%), radial-gradient(circle at 70% 60%, rgba(51, 221, 34, 0.1) 0%, transparent 50%), #1A1A1A';
+            this.title.textContent = 'STAT UPGRADES';
+            this.confirmBtn.textContent = 'PURCHASE';
+            this.skipBtn.textContent = 'Continue';
+            this.refreshBtn.style.display = 'block';
+            const canRefresh = meatAvailable >= refreshCost;
+            this.refreshBtn.innerHTML = `<img src="/img/icons/ui/arrow_cycle_green.png" class="btn-icon"> Reforge (${refreshCost})`;
+            this.refreshBtn.disabled = !canRefresh;
+            this.refreshBtn.style.opacity = canRefresh ? '1' : '0.5';
+        }
 
-        this.confirmBtn.textContent = 'CRAFT';
         this.confirmBtn.disabled = true;
         this.confirmBtn.style.opacity = '0.5';
-
-        // Forge controls
         this.skipBtn.style.display = 'block';
-        this.refreshBtn.style.display = 'block';
-        const canRefresh = meatAvailable >= refreshCost;
-        this.refreshBtn.innerHTML = `<img src="/img/icons/ui/arrow_cycle_green.png" class="btn-icon"> Reforge (${refreshCost})`;
-        this.refreshBtn.disabled = !canRefresh;
-        this.refreshBtn.style.opacity = canRefresh ? '1' : '0.5';
-        this.skipBtn.textContent = 'Continue';
 
         this.renderCards(upgrades, meatAvailable);
         
-        // Reset Previews
         this.onHealthPreviewCancel?.();
         this.onStatPreview?.(null);
     }
@@ -113,7 +120,7 @@ export class UpgradeScreen {
         this.cardsContainer.innerHTML = '';
         
         upgrades.forEach((upgrade, index) => {
-            const cardClass = this.isBossWave ? 'shop-item' : 'upgrade-card';
+            const cardClass = this.screenType === 'effect' ? 'shop-item' : 'upgrade-card';
             const card = document.createElement('button');
             card.classList.add(cardClass);
             
@@ -124,11 +131,12 @@ export class UpgradeScreen {
                 return;
             }
 
-            const canAfford = meatAvailable >= (upgrade.actualCost || 0);
+            const cost = upgrade.actualCost || 0;
+            const canAfford = this.screenType === 'effect' ? true : (meatAvailable >= cost);
             card.classList.add(upgrade.type);
             card.dataset.id = upgrade.id;
             
-            if (!canAfford && this.isBossWave) {
+            if (!canAfford && this.screenType !== 'effect') {
                 card.classList.add('unaffordable');
             }
             
@@ -152,13 +160,13 @@ export class UpgradeScreen {
                 name.textContent = upgrade.name;
             }
             
-            if (upgrade.actualCost !== undefined && upgrade.actualCost >= 0) {
-                const cost = document.createElement('div');
-                cost.className = 'upgrade-cost';
+            if (this.screenType === 'stat' && upgrade.actualCost !== undefined && upgrade.actualCost >= 0) {
+                const costEl = document.createElement('div');
+                costEl.className = 'upgrade-cost';
                 const costText = upgrade.actualCost === 0 ? 'FREE' : `${upgrade.actualCost} MEAT`;
-                cost.textContent = costText;
-                cost.style.cssText = 'font-weight: bold; margin: 4px 0; color: ' + (canAfford ? '#4CAF50' : '#ff4444');
-                card.appendChild(cost);
+                costEl.textContent = costText;
+                costEl.style.cssText = 'font-weight: bold; margin: 4px 0; color: ' + (canAfford ? '#4CAF50' : '#ff4444');
+                card.appendChild(costEl);
             }
             
             const desc = document.createElement('div');
@@ -195,21 +203,16 @@ export class UpgradeScreen {
     selectUpgrade(upgrade, cardElement) {
         this.selectedUpgrade = upgrade;
         
-        // Visual selection
         const allCards = this.cardsContainer.querySelectorAll('button');
         allCards.forEach(c => c.classList.remove('selected'));
         cardElement.classList.add('selected');
 
-        // Reset all previews first
         this.onHealthPreviewCancel?.();
         this.onStatPreview?.(null);
 
-        // Update Button State
         this.confirmBtn.disabled = false;
         this.confirmBtn.style.opacity = '1';
-        this.confirmBtn.textContent = 'CRAFT';
 
-        // Triggers for specific types
         if (upgrade.type === 'health') {
             if (this.player && this.player.currentHealth >= this.player.stats.maxHealth) {
                 this.confirmBtn.disabled = true;
@@ -224,10 +227,56 @@ export class UpgradeScreen {
     }
 
     confirmSelection() {
-        if (this.selectedUpgrade) {
-            this.onUpgradeSelect?.(this.selectedUpgrade.id);
+        if (!this.selectedUpgrade) return;
+        
+        if (this.screenType === 'effect') {
+            // Show slot selection
+            this.showSlotSelection();
+        } else {
+            this.onUpgradeSelect?.(this.selectedUpgrade.id, -1);
             this.selectedUpgrade = null;
         }
+    }
+
+    showSlotSelection() {
+        const overlay = document.createElement('div');
+        overlay.className = 'slot-selection-overlay';
+        overlay.style.cssText = `
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); display: flex; flex-direction: column;
+            align-items: center; justify-content: center; z-index: 1000; pointer-events: auto;
+        `;
+
+        const title = document.createElement('h2');
+        title.textContent = `SELECT WEAPON SLOT`;
+        title.style.cssText = 'color: #F5F5F5; margin-bottom: 30px; text-align: center; font-family: "Fredoka One", sans-serif;';
+        overlay.appendChild(title);
+
+        const btnContainer = document.createElement('div');
+        btnContainer.style.cssText = 'display: flex; gap: 20px;';
+
+        ['Retreat Fire', 'Hunter Bolt'].forEach((name, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'ui-btn';
+            btn.innerHTML = `<span style="font-size: 0.7em; opacity: 0.7;">Slot ${i+1}</span><br>${name}`;
+            btn.onclick = () => {
+                this.onUpgradeSelect?.(this.selectedUpgrade.id, i);
+                document.body.removeChild(overlay);
+                this.selectedUpgrade = null;
+            };
+            btnContainer.appendChild(btn);
+        });
+
+        const cancelBtn = document.createElement('button');
+        cancelBtn.className = 'ui-btn';
+        cancelBtn.style.background = '#444';
+        cancelBtn.style.marginTop = '40px';
+        cancelBtn.textContent = 'CANCEL';
+        cancelBtn.onclick = () => document.body.removeChild(overlay);
+
+        overlay.appendChild(btnContainer);
+        overlay.appendChild(cancelBtn);
+        document.body.appendChild(overlay);
     }
 
     cancelSelection() {

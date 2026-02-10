@@ -67,19 +67,33 @@ export class UI {
         this.hideFade();
         this.hud.show();
         this.hud.setWaveContext(false);
-        this.hud.toggleCollapse(true); // Force collapse to save space during upgrading/shopping
+        this.hud.toggleCollapse(true);
         
-        // Ensure HUD reflects current player state
         if (player) {
-            this.updateWeapons(player.weapon ? [player.weapon] : []);
+            this.updateWeapons(player.weapons || []);
             this.updateStats(player);
         }
 
-        this.forgeScreen.show(upgrades, false, meatAvailable, player, nextWave, refreshCost);
+        this.forgeScreen.show(upgrades, 'stat', meatAvailable, player, nextWave, refreshCost);
         
         this.forgeScreen.onHealthPreview = (percent) => this.hud.showHealthPreview(percent);
         this.forgeScreen.onHealthPreviewCancel = () => this.hud.hideHealthPreview();
         this.forgeScreen.onStatPreview = (changes) => this.hud.previewStats(player, changes);
+    }
+
+    showWeaponEffects(effects, player) {
+        this.hideAll();
+        this.hideFade();
+        this.hud.show();
+        this.hud.setWaveContext(false);
+        this.hud.toggleCollapse(true);
+        
+        if (player) {
+            this.updateWeapons(player.weapons || []);
+            this.updateStats(player);
+        }
+
+        this.forgeScreen.show(effects, 'effect', 0, player, 0, 0);
     }
 
     showWaveReady(waveNumber, player) {
@@ -122,12 +136,8 @@ export class UI {
     updateTimer(time) { this.hud.updateTimer(time); }
 
     updateStats(player) { this.hud.updateStats(player); }
-    updateWeapon(weapon) { 
-        this.hud.updateWeapons(weapon ? [weapon] : []); 
-    }
-    // Bulk update (used by the main loop)
     updateWeapons(weapons) {
-        this.hud.updateWeapons(weapons, window.playerRef, this._activeStatPreview || null);
+        this.hud.updateWeapons(weapons || [], window.playerRef, this._activeStatPreview || null);
     }
 
     showDamage(amount, position, isPlayer, isCrit = false) {

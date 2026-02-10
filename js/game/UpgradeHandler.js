@@ -10,23 +10,26 @@ export class UpgradeHandler {
     }
 
     getRefreshCost() {
-        // Increased base cost and more aggressive scaling per wave and per use
-        return this.baseRefreshCost + 5 + (this.gm.waveNumber * 12) + (this.refreshCount * 25);
+        return this.baseRefreshCost + 3 + (this.gm.waveNumber * 5) + (this.refreshCount * 8);
     }
 
     triggerForge() {
         this.gm.waitingForNextWave = true;
         this.refreshCount = 0;
         
-        // Generate forge offers
+        // Generate stat upgrade offers
         const upgrades = this.gm.upgradeManager.getRandomUpgrades(4, true, window.playerRef, this.gm.meat, this.gm.waveNumber);
         this.gm.currentOffers = upgrades;
         
-        // Trigger state logic AFTER data is prepared so UI syncs correctly
         this.gm.setState('FORGING');
-        
-        // Save state at start of forge
         this.gm.saveGame(window.playerRef);
+    }
+
+    triggerWeaponEffects() {
+        // Called when boss head is collected
+        const effects = this.gm.upgradeManager.getRandomWeaponEffects(3, window.playerRef);
+        this.gm.currentOffers = effects;
+        this.gm.setState('WEAPON_EFFECTS');
     }
 
     refreshForge(player) {
@@ -62,8 +65,7 @@ export class UpgradeHandler {
         this.gm.finishForging(player);
     }
 
-    selectUpgrade(upgradeId, player) {
-        // Find the index in currentOffers to mark it as sold
+    selectUpgrade(upgradeId, player, slotIndex = -1) {
         const offerIndex = this.gm.currentOffers.findIndex(u => u && u.id === upgradeId);
         let upgrade = offerIndex !== -1 ? this.gm.currentOffers[offerIndex] : null;
         
@@ -82,26 +84,21 @@ export class UpgradeHandler {
             return null;
         }
 
-        // Apply upgrade through manager
-        this.gm.upgradeManager.applyUpgrade(player, upgradeId, upgrade);
+        // Apply upgrade
+        this.gm.upgradeManager.applyUpgrade(player, upgradeId, upgrade, slotIndex);
         
         this.gm.meat -= cost;
         this.gm.runStats.meatSpent += cost;
         this.gm.audioManager.playSound('level_up');
 
-        // Ensure any HUD previews (like health preview) are cleared immediately after purchase
         try {
             this.gm.ui?.hideHealthPreview?.();
-        } catch (e) {
-            // defensive: ignore if UI not present
-        }
+        } catch (e) {}
         
-        // Mark item as sold
         this.gm.currentOffers[offerIndex] = null;
         this.gm.saveGame(player);
         
-        // Re-trigger state logic to refresh UI
-        this.gm.setState('FORGING');
+        this.gm.setState(this.gm.state);
         
         return 'SUCCESS';
     }

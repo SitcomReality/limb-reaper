@@ -1,27 +1,50 @@
 import * as THREE from 'three';
 import { Character } from './Character.js';
-import { CHARACTER_TYPES } from './player/CharacterConfigs.js';
 import { PlayerShadow } from './player/PlayerShadow.js';
 import { MysticHead } from './player/MysticHead.js';
-import { WEAPON_UPGRADES, WEAPON_EFFECTS } from './upgrades/UpgradeData.js';
+import { WEAPON_EFFECTS } from './upgrades/UpgradeData.js';
+import { BackwardProjectile } from './weapons/BackwardProjectile.js';
+import { TargetingProjectile } from './weapons/TargetingProjectile.js';
 
 export class PlayerCharacter extends Character {
-    constructor(scene, characterType, starterWeapon = null) {
-        const config = CHARACTER_TYPES[characterType] || CHARACTER_TYPES['base_character'];
-        super(scene, config.appearance, 0, 0);
+    constructor(scene) {
+        const defaultAppearance = {
+            skinColor: '#FFCCAA',
+            shirtColor: '#FF5555',
+            pantsColor: '#5555FF',
+            accentColor: '#FF8800',
+            outlineColor: '#000000',
+            outlineThickness: 0.03,
+            headScale: 1.0,
+            torsoWidth: 1.0,
+            torsoHeight: 1.0,
+            limbWidth: 1.0,
+            limbLength: 1.0,
+            animationState: 'Idle',
+            walkSpeed: 5.0,
+            walkStride: 0.8,
+            walkArmSwing: 0.8,
+            walkHipBob: 0.1,
+            runSpeed: 10.0,
+            runStride: 1.2,
+            runArmSwing: 1.5,
+            runHipBob: 0.2,
+            walkStepHeight: 0.5
+        };
         
-        this.type = characterType;
-        this.starterWeapon = starterWeapon;
+        super(scene, defaultAppearance, 0, 0);
         
-        // Initialize Mystic Head (light and special visuals)
+        this.type = 'player';
+        
+        // Initialize Mystic Head
         if (this.head && this.head.group) {
-            this.mysticHead = new MysticHead(this.head.group, this.head.mesh, config.appearance.shirtColor);
+            this.mysticHead = new MysticHead(this.head.group, this.head.mesh, defaultAppearance.shirtColor);
         }
 
         // Initialize Player Shadow
         this.playerShadow = new PlayerShadow(this.scene);
 
-        // Initialize Expanded Stats System
+        // Initialize Stats
         this.stats = {
             maxHealth: 100,
             damageMult: 1.0,
@@ -31,7 +54,6 @@ export class PlayerCharacter extends Character {
             range: 1.0,
             critChance: 0.05,
             critDamage: 2.0,
-            piercing: 0,
             aoeRadius: 1.0,
             aoeDamage: 1.0,
             dotDamage: 1.0,
@@ -39,8 +61,7 @@ export class PlayerCharacter extends Character {
             vampirism: 0,
             knockback: 1.0,
             luck: 1.0,
-            pickupRadius: 2.0,
-            ...config.stats
+            pickupRadius: 2.0
         };
 
         this.currentHealth = this.stats.maxHealth;
@@ -51,50 +72,33 @@ export class PlayerCharacter extends Character {
         this.moveDirection = new THREE.Vector2();
         this.targetRotation = 0;
 
-        // Combat - Single weapon system
-        this.weapon = null;
-        this.weaponEffects = []; // Modular effects added to weapon
-        this.initWeapon();
+        // Combat - Two weapon slots
+        this.weapons = [];
+        this.initWeapons();
     }
 
-    get weapons() {
-        return this.weapon ? [this.weapon] : [];
-    }
-
-    initWeapon() {
-        if (this.starterWeapon) {
-            const config = WEAPON_UPGRADES[this.starterWeapon];
-            if (config && config.weaponClass) {
-                this.weapon = new config.weaponClass(this, this.scene);
-                this.weapon.enabled = true;
-            }
-        }
-    }
-
-    addWeaponEffect(effectId) {
-        if (!this.weaponEffects.includes(effectId)) {
-            this.weaponEffects.push(effectId);
-            this.applyEffectsToWeapon();
-        }
-    }
-
-    applyEffectsToWeapon() {
-        if (!this.weapon) return;
-        
-        // Apply each effect modifier to weapon stats
-        this.weaponEffects.forEach(effectId => {
-            const effect = WEAPON_EFFECTS[effectId];
-            if (effect && effect.apply) {
-                effect.apply(this.weapon);
-            }
+    initWeapons() {
+        this.weapons = [
+            new BackwardProjectile(this, this.scene),
+            new TargetingProjectile(this, this.scene)
+        ];
+        this.weapons.forEach((w, i) => {
+            w.slotIndex = i;
+            w.effects = {};
         });
     }
 
-    upgradeWeapon() {
-        if (this.weapon) {
-            return this.weapon.upgrade();
+    addWeaponEffect(effectId, slotIndex) {
+        if (slotIndex < 0 || slotIndex >= this.weapons.length) return;
+        const weapon = this.weapons[slotIndex];
+        const effect = WEAPON_EFFECTS[effectId];
+        if (effect && effect.apply) {
+            effect.apply(weapon);
         }
-        return null;
+    }
+
+    get weapon() {
+        return this.weapons[0];
     }
 
     setMoveDirection(x, y) {
@@ -181,8 +185,6 @@ export class PlayerCharacter extends Character {
             this.playerShadow.update(this.root.position, this.params, this.currentHealth, delta);
         }
 
-        if (this.weapon) {
-            this.weapon.update(delta, attackManager, enemies);
-        }
+        this.weapons.forEach(w => w.update(delta, attackManager, enemies));
     }
 }

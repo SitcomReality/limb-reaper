@@ -104,18 +104,21 @@ export class GameManager {
         return data;
     }
 
-    startNewGame(weaponId) {
+    startNewGame() {
         this.saveManager.deleteSave();
         this.waveNumber = 0;
         this.killCount = 0;
         this.meat = 0;
         this.upgradeManager = new UpgradeManager();
-        this.selectedWeapon = weaponId;
         this.currentOffers = [];
         this.runStatsManager.reset();
         
         this.setState('WAVE_READY');
         this.saveGame(window.playerRef);
+    }
+
+    selectUpgrade(upgradeId, player, slotIndex = -1) {
+        return this.upgradeHandler.selectUpgrade(upgradeId, player, slotIndex);
     }
 
     startWave() {
