@@ -3,6 +3,7 @@ import { Character } from './Character.js';
 import { CHARACTER_TYPES } from './player/CharacterConfigs.js';
 import { PlayerShadow } from './player/PlayerShadow.js';
 import { MysticHead } from './player/MysticHead.js';
+import { WEAPON_UPGRADES, WEAPON_EFFECTS } from './upgrades/UpgradeData.js';
 
 export class PlayerCharacter extends Character {
     constructor(scene, characterType, starterWeapon = null) {
