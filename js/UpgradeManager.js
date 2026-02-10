@@ -14,14 +14,8 @@ export class UpgradeManager {
     // removed initializeUpgrades() {}
 
     applyWeapon(player, WeaponClass, id, targetSlot = -1) {
-        const existing = (player.weapon && player.weapon.id === id) ? player.weapon : null;
-        if (existing) {
-            return existing.upgrade();
-        } else {
-            player.weapon = new WeaponClass(player, player.scene);
-            player.weapon.id = id; // Ensure instance has ID for future upgrade checks
-            return 'Equipped New Weapon!';
-        }
+        // Legacy single weapon apply logic
+        return null;
     }
 
     getRandomUpgrades(count = 3, isForge = false, player = null, meatAvailable = 0, waveNumber = 1) {

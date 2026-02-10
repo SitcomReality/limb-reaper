@@ -1,4 +1,3 @@
-import { WEAPON_UPGRADES } from '../upgrades/UpgradeData.js';
 import { createButton } from './UIUtils.js';
 
 export class WeaponSelectScreen {
@@ -23,11 +22,11 @@ export class WeaponSelectScreen {
         const buttonContainer = document.createElement('div');
         buttonContainer.className = 'char-grid';
 
-        // Starter weapons selection
-        const starters = ['death_quake', 'fireball', 'ice_shard', 'soul_bolt', 'whirlwind', 'spinning_blades'];
+        // Starter weapons selection (Legacy)
+        const starters = [];
         
         starters.forEach(id => {
-            const config = WEAPON_UPGRADES[id];
+            const config = {};
             const button = document.createElement('button');
             button.className = 'char-card';
             button.style.setProperty('--accent', '#FF8800');

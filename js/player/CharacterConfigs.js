@@ -1,7 +1,5 @@
 import { DeathQuake, Fireball, IceShard, Whirlwind, SoulBolt } from '../Weapons.js';
 
-import { WEAPON_UPGRADES } from '../upgrades/UpgradeData.js';
-
 export const CHARACTER_TYPES = {
     base_character: {
         name: 'Reaper',

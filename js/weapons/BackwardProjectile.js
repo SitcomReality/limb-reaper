@@ -1,5 +1,3 @@
-__DELETE_ME__
-
 import * as THREE from 'three';
 import { Weapon } from './Weapon.js';
 

@@ -1,4 +1,4 @@
-import { STAT_DEFINITIONS, RARITIES, WEAPON_UPGRADES } from './UpgradeData.js';
+import { STAT_DEFINITIONS, RARITIES } from './UpgradeData.js';
 
 export function initializeUpgradePool(applyWeaponFn) {
     const PERCENTAGE_STATS = [
@@ -55,14 +55,5 @@ export function initializeUpgradePool(applyWeaponFn) {
         });
     });
 
-    const weapons = {};
-    Object.keys(WEAPON_UPGRADES).forEach(key => {
-        const u = WEAPON_UPGRADES[key];
-        weapons[key] = {
-            ...u,
-            apply: (player, targetSlot = -1) => applyWeaponFn(player, u.weaponClass, u.id, targetSlot)
-        };
-    });
-
-    return { ...stats, ...weapons };
+    return { ...stats };
 }
