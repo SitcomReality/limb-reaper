@@ -27,12 +27,24 @@ export class WaveReadyScreen {
     show(waveNumber, player) {
         this.element.style.display = 'flex';
         this.title.textContent = `PREPARE FOR WAVE ${waveNumber + 1}`;
-        
-        if (player) {
+
+        if (player && player.stats) {
+            const curHP = Number.isFinite(player.currentHealth) ? Math.floor(player.currentHealth) : 0;
+            const maxHP = Number.isFinite(player.stats.maxHealth) ? Math.floor(player.stats.maxHealth) : 0;
+            const dmgPct = Number.isFinite(player.stats.damageMult) ? (player.stats.damageMult * 100).toFixed(0) : '0';
+            const weaponCount = Array.isArray(player.weapons) ? player.weapons.length : 0;
+
             this.statsSummary.innerHTML = `
-                <div>HEALTH: ${Math.floor(player.currentHealth)} / ${Math.floor(player.stats.maxHealth)}</div>
-                <div>DAMAGE: ${(player.stats.damageMult * 100).toFixed(0)}%</div>
-                <div>WEAPONS: ${player.weapons.length}</div>
+                <div>HEALTH: ${curHP} / ${maxHP}</div>
+                <div>DAMAGE: ${dmgPct}%</div>
+                <div>WEAPONS: ${weaponCount}</div>
+            `;
+        } else {
+            // Fallback content when player isn't available yet
+            this.statsSummary.innerHTML = `
+                <div>HEALTH: N/A</div>
+                <div>DAMAGE: N/A</div>
+                <div>WEAPONS: 0</div>
             `;
         }
     }
