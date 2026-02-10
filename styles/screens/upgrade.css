@@ -1,4 +1,3 @@
-/* Upgrade Screen */
 #upgrade-screen {
   position: fixed;
   top: 0;
@@ -14,7 +13,7 @@
   pointer-events: auto;
   overflow: hidden;
   z-index: 40;
-  padding-top: 15px; /* Reduced top padding */
+  padding-top: 15px;
 }
 
 .upgrade-header {
@@ -28,7 +27,7 @@
   overflow-y: auto;
   padding: 10px 12px 100px 12px;
   display: flex;
-  flex-direction: column; /* Stack grid and actions */
+  flex-direction: column;
   align-items: center;
   -webkit-overflow-scrolling: touch;
 }
@@ -147,6 +146,24 @@
   }
 }
 
+.upgrade-preview-panel h3 {
+  color: #F5F5F5;
+  font-size: 1.2em;
+  margin-bottom: 12px;
+  text-shadow: 
+    -2px -2px 0 #0A0A0A,  
+     2px -2px 0 #0A0A0A,
+    -2px  2px 0 #0A0A0A,
+     2px  2px 0 #0A0A0A;
+}
+
+@media (min-width: 768px) {
+  .upgrade-preview-panel h3 {
+    font-size: 1.6em;
+    margin-bottom: 16px;
+  }
+}
+
 .preview-content {
   margin: 12px 0;
   color: #F5F5F5;
@@ -160,24 +177,40 @@
   }
 }
 
-/* Mobile responsive */
-@media (max-width: 768px) {
-  .upgrade-content {
-    flex-direction: column;
-    padding: 12px;
+.preview-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+@media (min-width: 768px) {
+  .preview-actions {
+    gap: 16px;
+    margin-top: 20px;
   }
-  
-  .upgrade-sidebar {
-    width: 100%;
-    max-height: 30vh;
+}
+
+.preview-actions button {
+  flex: 1;
+  padding: 12px 16px;
+  font-size: 0.9em;
+}
+
+@media (min-width: 768px) {
+  .preview-actions button {
+    padding: 16px 24px;
+    font-size: 1em;
   }
-  
-  .upgrade-grid {
-    max-width: 100%;
-  }
-  
-  .upgrade-preview-panel {
-    min-width: 90%;
-    padding: 20px;
+}
+
+.upgrade-skip-btn {
+  margin: 4px auto;
+  width: 90%;
+  max-width: 300px;
+}
+
+@media (min-width: 768px) {
+  .upgrade-skip-btn {
+    margin: 20px auto;
   }
 }
