@@ -49,11 +49,10 @@ export class DevTool {
 
         this.element.querySelector('#dev-win').onclick = () => {
             const gm = window.gameManagerRef;
-            const player = window.playerRef;
-            if (gm && player) {
-                gm.waveTimer = 0;
-                gm.completeWave(player);
-                console.info('[DevTool] Forcing wave completion');
+            if (gm) {
+                // Set timer to 1 second remaining so it triggers the transition logic naturally
+                gm.waveTimer = 1.0;
+                console.info('[DevTool] Advancing wave timer to 1s');
             }
         };
 

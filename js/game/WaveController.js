@@ -25,22 +25,16 @@ export class WaveController {
 
         this.elapsed += delta;
 
-        if (!this.isBossWave || !this.bossTimeFrozen) {
-            this.timer -= delta;
+        // Decrease timer, clamping at 0
+        this.timer = Math.max(0, this.timer - delta);
+
+        // If timer is 0, normal waves end immediately. 
+        // Boss waves persist until the boss head is collected.
+        if (this.timer <= 0 && !this.isBossWave) {
+            this.timer = 0;
+            return true; // Wave completed
         }
 
-        // Freeze timer after 60s in boss waves until boss dies
-        if (this.isBossWave && !this.bossTimeFrozen && this.elapsed >= 60) {
-            this.bossTimeFrozen = true;
-        }
-
-        if (this.timer <= 0) {
-            // Conclude if it's a normal wave or if the timer has slipped into negatives
-            if (!this.isBossWave || this.timer < 0) {
-                this.timer = 0;
-                return true; // Wave completed
-            }
-        }
         return false;
     }
 }

@@ -121,6 +121,7 @@ export class GameManager {
     startWave() {
         this.waveNumber++;
         this.waveController.reset(this.waveNumber);
+        this.bossAnnounced = false;
 
         if (window.playerRef && window.playerRef.root) {
             window.playerRef.root.position.set(0, 0, 0);
@@ -208,6 +209,16 @@ export class GameManager {
             if (waveFinished) {
                 this.completeWave(player);
                 return;
+            }
+
+            // In boss waves, trigger an announcement when the timer hits zero
+            if (this.waveController.isBossWave && this.waveController.timer <= 0 && !this.bossAnnounced) {
+                this.bossAnnounced = true;
+                if (this.ui) {
+                    const pos = player.root.position.clone().add(new THREE.Vector3(0, 3, 0));
+                    this.ui.floatingText.spawn("BOSS INCOMING", pos, { color: '#FF4400', size: '2.5em', duration: 2.5 });
+                    this.audioManager.playSound('impact_heavy', 0.5);
+                }
             }
         }
 

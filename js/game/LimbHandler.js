@@ -102,8 +102,8 @@ export class LimbHandler {
         }
 
         if (limb.type === 'boss_head') {
-            this.gm.waitingForNextWave = true;
-            this.gm.upgradeHandler.triggerForge();
+            // Boss waves now only complete when the head is collected
+            this.gm.completeWave(window.playerRef);
         }
     }
 

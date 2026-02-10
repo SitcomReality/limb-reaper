@@ -108,6 +108,15 @@ export class HUDTopBar {
 
     updateTimer(timeRemaining) {
         const seconds = Math.ceil(timeRemaining);
+        
+        if (seconds <= 0) {
+            // Show ominous skull when time is up in a boss fight
+            this.timerDisplay.innerHTML = `<img src="/img/icons/ui/skull_cream.png" style="height: 1em; width: auto; vertical-align: middle; filter: drop-shadow(0 0 5px #ff0000);">`;
+            this.timerDisplay.style.color = '#ff4444';
+            this.timerDisplay.style.transform = `scale(${1.2 + Math.sin(Date.now() * 0.005) * 0.1})`;
+            return;
+        }
+
         this.timerDisplay.textContent = seconds;
         
         if (seconds <= 10) {
