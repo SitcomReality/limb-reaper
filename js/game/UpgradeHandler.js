@@ -15,7 +15,6 @@ export class UpgradeHandler {
     }
 
     triggerForge() {
-        this.gm.setState('FORGING');
         this.gm.waitingForNextWave = true;
         this.refreshCount = 0;
         
@@ -23,11 +22,11 @@ export class UpgradeHandler {
         const upgrades = this.gm.upgradeManager.getRandomUpgrades(4, true, window.playerRef, this.gm.meat, this.gm.waveNumber);
         this.gm.currentOffers = upgrades;
         
+        // Trigger state logic AFTER data is prepared so UI syncs correctly
+        this.gm.setState('FORGING');
+        
         // Save state at start of forge
         this.gm.saveGame(window.playerRef);
-        
-        const nextWave = this.gm.waveNumber + 1;
-        this.gm.onShowForge?.(upgrades, this.gm.meat, window.playerRef, nextWave, this.getRefreshCost());
     }
 
     refreshForge(player) {
@@ -42,23 +41,21 @@ export class UpgradeHandler {
         const upgrades = this.gm.upgradeManager.getRandomUpgrades(4, true, player, this.gm.meat, this.gm.waveNumber);
         this.gm.currentOffers = upgrades;
         
-        const nextWave = this.gm.waveNumber + 1;
-        this.gm.onShowForge?.(upgrades, this.gm.meat, player, nextWave, this.getRefreshCost());
+        // Re-trigger state logic to refresh UI
+        this.gm.setState('FORGING');
     }
 
     startForging(player) {
-        this.gm.setState('FORGING');
         this.gm.waitingForNextWave = true;
         
         // Generate and persist upgrade offers (with health)
         const upgrades = this.gm.upgradeManager.getRandomUpgrades(4, true, player, this.gm.meat, this.gm.waveNumber);
         this.gm.currentOffers = upgrades;
         
+        this.gm.setState('FORGING');
+        
         // Save state at start of forging
         this.gm.saveGame(player);
-        
-        const nextWave = this.gm.waveNumber + 1;
-        this.gm.onShowForge?.(upgrades, this.gm.meat, player, nextWave, this.getRefreshCost());
     }
 
     skipForge(player) {
@@ -103,8 +100,8 @@ export class UpgradeHandler {
         this.gm.currentOffers[offerIndex] = null;
         this.gm.saveGame(player);
         
-        const nextWave = this.gm.waveNumber + 1;
-        this.gm.onShowForge?.(this.gm.currentOffers, this.gm.meat, player, nextWave, this.getRefreshCost());
+        // Re-trigger state logic to refresh UI
+        this.gm.setState('FORGING');
         
         return 'SUCCESS';
     }

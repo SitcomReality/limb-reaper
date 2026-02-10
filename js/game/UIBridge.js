@@ -46,16 +46,12 @@ export class UIBridge {
             this.gm.startNewGame(weaponId);
         };
 
-        this.gm.onShowUpgrades = (upgrades, isBossWave, headsAvailable, player, nextWave, refreshCost = 0) => {
-            this.ui.showUpgrades(upgrades, isBossWave, headsAvailable, player, nextWave, refreshCost);
-        };
-
         this.ui.onUpgradeSelect = (upgradeId) => {
             this.gm.selectUpgrade(upgradeId, this.player);
         };
 
         this.ui.onUpgradeSkip = () => {
-            this.gm.skipUpgrade();
+            this.gm.skipForge();
         };
 
         this.ui.onWaveStartConfirm = () => {

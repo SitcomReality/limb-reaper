@@ -79,6 +79,10 @@ export class UpgradeManager {
                 const currentLevel = existing ? existing.level : 0;
                 return { ...u, actualCost, isUpgrade: !!existing, currentLevel };
             }
+            
+            // Preserve already calculated costs (e.g. for weapon_upgrade or weapon_effect)
+            if (u.actualCost !== undefined) return { ...u, isUpgrade: u.isUpgrade || false };
+
             // STANDARD stat upgrades are free when offered (no head cost)
             return { ...u, actualCost: 0, isUpgrade: false };
         });
