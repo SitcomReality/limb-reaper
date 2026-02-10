@@ -17,18 +17,16 @@ export class WaveManager {
         const baseInterval = Math.max(0.4, 3.0 - (waveNumber * 0.15));
         let currentTime = 0;
         
-        while (currentTime < duration) {
+        // Regular enemy loop: stops 1s before the boss/wave end
+        const spawnCutoff = duration - 1;
+
+        while (currentTime < spawnCutoff) {
             let currentInterval = baseInterval;
             if (currentTime < 30) currentInterval = baseInterval * (1.5 - (currentTime / 60));
-            else if (currentTime < 60) currentInterval = baseInterval * 0.8;
-            else currentInterval = baseInterval * 1.2;
-
-            if (isBossWave && currentTime >= bossDelay && currentTime < duration) {
-                currentInterval *= 2.0;
-            }
+            else currentInterval = baseInterval * 0.8;
 
             currentTime += currentInterval;
-            if (currentTime >= duration) break;
+            if (currentTime >= spawnCutoff) break;
 
             const type = this.pickEnemyType(waveNumber);
             enemies.push({ type: type, delay: currentTime });

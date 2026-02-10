@@ -48,6 +48,17 @@ export class SpawnManager {
         }
     }
 
+    /**
+     * Instantly spawns everything remaining in the queue.
+     * Used to snap-spawn the boss when the timer hits zero.
+     */
+    forceSpawnRemaining(playerPos) {
+        while (this.spawnQueue.length > 0) {
+            const spawn = this.spawnQueue.shift();
+            this.spawnEnemy(spawn.type, playerPos);
+        }
+    }
+
     getActiveEnemies() {
         return this.enemies.filter(e => e.state !== 'DEAD');
     }
