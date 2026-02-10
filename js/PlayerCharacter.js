@@ -57,6 +57,10 @@ export class PlayerCharacter extends Character {
         this.initWeapon();
     }
 
+    get weapons() {
+        return this.weapon ? [this.weapon] : [];
+    }
+
     initWeapon() {
         if (this.starterWeapon) {
             const config = WEAPON_UPGRADES[this.starterWeapon];

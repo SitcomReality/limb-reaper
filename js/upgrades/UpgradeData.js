@@ -1,4 +1,4 @@
-import { Fireball, SpinningBlades, LightningNova, IceShard, Whirlwind, SoulBolt, PoisonCloud, ChainLightning, StickyBomb, OrbitalMines, VortexBeam, MeteorShower, BoneShards } from '../Weapons.js';
+import { DeathQuake, Fireball, SpinningBlades, LightningNova, IceShard, Whirlwind, SoulBolt, PoisonCloud, ChainLightning, StickyBomb, OrbitalMines, VortexBeam, MeteorShower, BoneShards } from '../Weapons.js';
 
 export const WEAPON_EFFECTS = {
     aoe_blast: {
@@ -247,5 +247,16 @@ export const WEAPON_UPGRADES = {
         cost: 200,
         upgradeCost: 110,
         weaponClass: BoneShards
+    },
+    death_quake: {
+        id: 'death_quake',
+        name: 'Death Quake',
+        description: 'Melee slam that cracks the earth',
+        type: 'ability',
+        rarity: 'uncommon',
+        weight: 20,
+        cost: 220,
+        upgradeCost: 120,
+        weaponClass: DeathQuake
     }
 };

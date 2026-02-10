@@ -24,7 +24,7 @@ export class WeaponSelectScreen {
         buttonContainer.className = 'char-grid';
 
         // Starter weapons selection
-        const starters = ['fireball', 'ice_shard', 'soul_bolt', 'whirlwind', 'spinning_blades'];
+        const starters = ['death_quake', 'fireball', 'ice_shard', 'soul_bolt', 'whirlwind', 'spinning_blades'];
         
         starters.forEach(id => {
             const config = WEAPON_UPGRADES[id];

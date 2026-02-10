@@ -47,8 +47,8 @@ export class GameStateSerializer {
             }] : [],
             
             // Progression
-            upgrades: gameManager.upgradeManager.appliedUpgrades,
-            currentOffers: gameManager.currentOffers,
+            upgrades: (gameManager.upgradeManager.appliedUpgrades || []),
+            currentOffers: (gameManager.currentOffers || []),
 
             // Analytics
             runStats: gameManager.runStatsManager.stats

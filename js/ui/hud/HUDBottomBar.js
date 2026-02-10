@@ -210,11 +210,11 @@ export class HUDBottomBar {
         }
     }
 
-    updateWeapons(weapons, player, previewChanges = null) {
+    updateWeapons(weapons = [], player, previewChanges = null) {
         const activeWeaponIdx = this.currentTab.startsWith('weapon-') ? parseInt(this.currentTab.split('-')[1]) : -1;
         
         this.attackTabs.forEach((tab, i) => {
-            const weapon = weapons[i];
+            const weapon = Array.isArray(weapons) ? weapons[i] : null;
             const bar = tab.progressBar;
             
             if (weapon) {

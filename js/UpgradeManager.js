@@ -1,4 +1,5 @@
 import { initializeUpgradePool } from './upgrades/UpgradeManagerUtils.js';
+import { WEAPON_EFFECTS } from './upgrades/UpgradeData.js';
 
 export class UpgradeManager {
     constructor() {
