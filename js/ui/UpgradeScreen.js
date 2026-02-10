@@ -255,14 +255,15 @@ export class UpgradeScreen {
         const btnContainer = document.createElement('div');
         btnContainer.style.cssText = 'display: flex; gap: 20px;';
 
-        ['Retreat Fire', 'Hunter Bolt'].forEach((name, i) => {
+        (this.player?.weapons || []).forEach((w, i) => {
             const btn = document.createElement('button');
             btn.className = 'ui-btn';
-            btn.innerHTML = `<span style="font-size: 0.7em; opacity: 0.7;">Slot ${i+1}</span><br>${name}`;
+            btn.innerHTML = `<span style="font-size: 0.7em; opacity: 0.7;">Slot ${i+1}</span><br>${w.name}`;
             btn.onclick = () => {
-                this.onUpgradeSelect?.(this.selectedUpgrade.id, i);
-                document.body.removeChild(overlay);
+                const upgradeId = this.selectedUpgrade.id;
                 this.selectedUpgrade = null;
+                document.body.removeChild(overlay);
+                this.onUpgradeSelect?.(upgradeId, i);
             };
             btnContainer.appendChild(btn);
         });

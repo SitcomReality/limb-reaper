@@ -58,6 +58,7 @@ export class GameManager {
         this.combatHandler = new CombatHandler(this);
         this.limbHandler = new LimbHandler(this);
         this.upgradeHandler = new UpgradeHandler(this);
+        this.isBossVictory = false;
         this.waveController = new WaveController(this);
         this.spectacleManager = new SpectacleManager(this);
     }
@@ -171,6 +172,12 @@ export class GameManager {
 
     startWaveCompleteSpectacle() {
         if (this.state === 'WINNING') return;
+        
+        // Check if this was a boss wave
+        if (this.waveController.isBossWave) {
+            this.isBossVictory = true;
+        }
+
         this.setState('WINNING');
         
         // Stop incoming enemy attacks

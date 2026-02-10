@@ -15,6 +15,14 @@ export class UpgradeHandler {
 
     triggerForge() {
         this.gm.waitingForNextWave = true;
+        
+        // If this was a boss victory and we haven't offered weapon effects yet, do that first
+        if (this.gm.isBossVictory) {
+            this.gm.isBossVictory = false; // Consume the flag
+            this.triggerWeaponEffects();
+            return;
+        }
+
         this.refreshCount = 0;
         
         // Generate stat upgrade offers
@@ -98,7 +106,12 @@ export class UpgradeHandler {
         this.gm.currentOffers[offerIndex] = null;
         this.gm.saveGame(player);
         
-        this.gm.setState(this.gm.state);
+        // If we just picked a weapon effect, now show the regular stat upgrades
+        if (this.gm.state === 'WEAPON_EFFECTS') {
+            this.triggerForge();
+        } else {
+            this.gm.setState(this.gm.state);
+        }
         
         return 'SUCCESS';
     }

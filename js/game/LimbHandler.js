@@ -102,8 +102,8 @@ export class LimbHandler {
         }
 
         if (limb.type === 'boss_head') {
-            // Boss head collected - trigger weapon effect screen
-            this.gm.upgradeHandler.triggerWeaponEffects();
+            // Boss head collected - this completes the wave on boss rounds
+            this.gm.completeWave(window.playerRef);
         }
     }
 
