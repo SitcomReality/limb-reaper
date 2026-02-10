@@ -34,7 +34,7 @@ export class HUD {
         this._activeStatPreview = changes;
         this.bottomBar.renderStats(player, changes);
         if (window.playerRef) {
-            this.bottomBar.updateWeapons(window.playerRef.weapons, window.playerRef, changes);
+            this.bottomBar.updateWeapons(window.playerRef.weapon ? [window.playerRef.weapon] : [], window.playerRef, changes);
         }
     }
     updateStats(player) {

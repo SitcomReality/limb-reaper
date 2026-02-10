@@ -89,7 +89,7 @@ export class UIBridge {
         if (this.player) {
             this.ui.updateHealth(this.player.currentHealth, this.player.stats.maxHealth);
             this.ui.updateStats(this.player);
-            this.ui.updateWeapons(this.player.weapons);
+            this.ui.updateWeapons(this.player.weapon ? [this.player.weapon] : []);
         }
     }
 

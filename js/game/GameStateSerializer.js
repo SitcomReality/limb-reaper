@@ -39,12 +39,12 @@ export class GameStateSerializer {
             
             // Stats & Abilities
             stats: cleanStats,
-            abilities: player.weapons.map((w, i) => ({
-                id: w.id,
-                level: w.level,
-                type: w.type,
-                slot: i
-            })),
+            abilities: player.weapon ? [{
+                id: player.weapon.id,
+                level: player.weapon.level,
+                type: player.weapon.type,
+                slot: 0
+            }] : [],
             
             // Progression
             upgrades: gameManager.upgradeManager.appliedUpgrades,

@@ -15,7 +15,7 @@ export class SpectacleManager {
         this.timeScale = 0.02;
 
         if (player) {
-            player.weapons.forEach(w => w.deactivate());
+            if (player.weapon) player.weapon.deactivate();
 
             // Explode player limbs
             ['lArm', 'rArm', 'lLeg', 'rLeg'].forEach(p => {

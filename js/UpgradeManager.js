@@ -13,20 +13,13 @@ export class UpgradeManager {
     // removed initializeUpgrades() {}
 
     applyWeapon(player, WeaponClass, id, targetSlot = -1) {
-        const existing = player.getWeapon(id);
+        const existing = (player.weapon && player.weapon.id === id) ? player.weapon : null;
         if (existing) {
             return existing.upgrade();
         } else {
-            // Try to add
-            if (player.weapons.length < 2) {
-                player.addWeapon(WeaponClass);
-                return 'Equipped New Weapon!';
-            } else {
-                // Slots full
-                const slot = targetSlot === -1 ? 1 : targetSlot;
-                player.replaceWeapon(slot, WeaponClass);
-                return `Replaced Weapon in Slot ${slot + 1}`;
-            }
+            player.weapon = new WeaponClass(player, player.scene);
+            player.weapon.id = id; // Ensure instance has ID for future upgrade checks
+            return 'Equipped New Weapon!';
         }
     }
 
@@ -79,7 +72,7 @@ export class UpgradeManager {
 
         let processedPool = filtered.map(u => {
             if (u.type === 'ability') {
-                const existing = player ? player.getWeapon(u.id) : null;
+                const existing = (player && player.weapon && player.weapon.id === u.id) ? player.weapon : null;
                 let baseActual = existing ? (u.upgradeCost || Math.ceil(u.cost * 0.5)) : u.cost;
                 const actualCost = Math.floor(baseActual * costMultiplier);
                 const currentLevel = existing ? existing.level : 0;
@@ -98,7 +91,7 @@ export class UpgradeManager {
                 .filter(u => u && !processedPool.some(p => p.id === u.id))
                 .map(u => {
                     if (u.type === 'ability') {
-                        const existing = player ? player.getWeapon(u.id) : null;
+                        const existing = (player && player.weapon && player.weapon.id === u.id) ? player.weapon : null;
                         const actualCost = existing ? (u.upgradeCost || Math.ceil(u.cost * 0.5)) : u.cost;
                         return { ...u, actualCost, isUpgrade: !!existing };
                     }

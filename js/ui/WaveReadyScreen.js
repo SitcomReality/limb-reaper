@@ -32,7 +32,7 @@ export class WaveReadyScreen {
             const curHP = Number.isFinite(player.currentHealth) ? Math.floor(player.currentHealth) : 0;
             const maxHP = Number.isFinite(player.stats.maxHealth) ? Math.floor(player.stats.maxHealth) : 0;
             const dmgPct = Number.isFinite(player.stats.damageMult) ? (player.stats.damageMult * 100).toFixed(0) : '0';
-            const weaponCount = Array.isArray(player.weapons) ? player.weapons.length : 0;
+            const weaponCount = player.weapon ? 1 : 0;
 
             this.statsSummary.innerHTML = `
                 <div>HEALTH: ${curHP} / ${maxHP}</div>

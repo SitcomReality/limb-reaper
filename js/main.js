@@ -93,7 +93,7 @@ function animate() {
         ui.updateMeat(gameManager.meat);
         ui.updateTimer(gameManager.waveTimer);
         ui.updateStats(player);
-        ui.updateWeapons(player.weapons);
+        ui.updateWeapons(player.weapon ? [player.weapon] : []);
         
     } else {
         // No player yet (Start Menu / Char Select)

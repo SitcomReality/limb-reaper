@@ -71,7 +71,7 @@ export class UI {
         
         // Ensure HUD reflects current player state
         if (player) {
-            this.updateWeapons(player.weapons);
+            this.updateWeapons(player.weapon ? [player.weapon] : []);
             this.updateStats(player);
         }
 
