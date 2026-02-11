@@ -52,8 +52,8 @@ export class CharacterSelectScreen {
             // Weapon display
             const weaponDiv = document.createElement('div');
             weaponDiv.className = 'char-weapon';
-            const testWeapon = new config.weaponClass({ stats: {} }, null);
-            weaponDiv.innerHTML = `<img src="/img/icons/ui/star_blue.png" class="char-stat-icon"> ${testWeapon.name}`;
+            const weaponName = config.weaponClass ? (new config.weaponClass({ stats: {} }, null)).name : "Dual Projectiles";
+            weaponDiv.innerHTML = `<img src="/img/icons/ui/star_blue.png" class="char-stat-icon"> ${weaponName}`;
 
             // Best stats display
             const statsDiv = document.createElement('div');

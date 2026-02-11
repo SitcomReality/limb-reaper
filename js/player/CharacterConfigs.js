@@ -1,5 +1,3 @@
-import { DeathQuake, Fireball, IceShard, Whirlwind, SoulBolt } from '../Weapons.js';
-
 export const CHARACTER_TYPES = {
     base_character: {
         name: 'Reaper',
@@ -52,7 +50,7 @@ export const CHARACTER_TYPES = {
         name: 'The Butcher',
         description: 'High-impact melee devastation',
         shortDesc: 'Melee • Knockback • Lifesteal',
-        weaponClass: DeathQuake,
+        weaponClass: null,
         bestStats: ['knockback', 'vampirism', 'damageMult'],
         appearance: {
             skinColor: '#FF6600', // high-sat orange
@@ -93,7 +91,7 @@ export const CHARACTER_TYPES = {
         name: 'Solar Disciple',
         description: 'Explosive area damage over time',
         shortDesc: 'Ranged • DoT • AoE',
-        weaponClass: Fireball,
+        weaponClass: null,
         bestStats: ['dotDamage', 'dotDuration', 'aoeRadius'],
         appearance: {
             skinColor: '#FF0099', // Hot pink skin
@@ -134,7 +132,7 @@ export const CHARACTER_TYPES = {
         name: 'Asylum Stalker',
         description: 'Piercing ice with massive knockback',
         shortDesc: 'Ranged • Knockback • Piercing',
-        weaponClass: IceShard,
+        weaponClass: null,
         bestStats: ['knockback', 'piercing', 'critChance'],
         appearance: {
             skinColor: '#00FFFF', // Electric Cyan
@@ -175,7 +173,7 @@ export const CHARACTER_TYPES = {
         name: 'Tumor Brute',
         description: 'Fast whirlwind through enemy hordes',
         shortDesc: 'Melee • Speed • AoE',
-        weaponClass: Whirlwind,
+        weaponClass: null,
         bestStats: ['moveSpeed', 'vampirism', 'critChance'],
         appearance: {
             skinColor: '#AAFF00', // Neon Yellow-Green
@@ -215,7 +213,7 @@ export const CHARACTER_TYPES = {
         name: 'Void Knight',
         description: 'Rapid multi-shot critical striker',
         shortDesc: 'Ranged • Crit • Multi-shot',
-        weaponClass: SoulBolt,
+        weaponClass: null,
         bestStats: ['critChance', 'critDamage', 'attackSpeed'],
         appearance: {
             skinColor: '#6600CC', // Deep Purple
