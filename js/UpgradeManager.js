@@ -50,8 +50,10 @@ export class UpgradeManager {
             // Preserve already calculated costs (e.g. for weapon_upgrade or weapon_effect)
             if (u.actualCost !== undefined) return { ...u, isUpgrade: u.isUpgrade || false };
 
-            // STANDARD stat upgrades are free when offered (no head cost)
-            return { ...u, actualCost: 0, isUpgrade: false };
+            // Stat upgrades cost meat based on rarity
+            const baseCost = u.cost || 0;
+            const actualCost = Math.floor(baseCost * costMultiplier);
+            return { ...u, actualCost, isUpgrade: false };
         });
 
         // Ensure there are enough candidates to choose from.

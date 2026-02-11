@@ -28,7 +28,9 @@ export class AttackManager {
             origin: config.position.clone(),
             maxRange: config.maxRange || Infinity,
             hitCooldowns: new Map(),
-            age: 0
+            age: 0,
+            trailTimer: 0,
+            auraHitCooldowns: new Map()
         };
 
         if (attack.mesh) {
@@ -49,6 +51,20 @@ export class AttackManager {
 
             attack.life -= delta;
             attack.age += delta;
+
+            // Trail effect - leave damage zones along path
+            if (attack.trail && attack.velocity && attack.velocity.length() > 0) {
+                attack.trailTimer += delta;
+                if (attack.trailTimer >= attack.trail.interval) {
+                    attack.trailTimer = 0;
+                    this.spawnTrailZone(attack);
+                }
+            }
+
+            // Aura effect - damage nearby enemies
+            if (attack.aura && attack.owner === player) {
+                this.processAura(attack, enemies, onHit, now, delta);
+            }
 
             // Optional custom update logic
             if (attack.onUpdate) {
@@ -192,6 +208,69 @@ export class AttackManager {
                     window.gameManagerRef.fxManager.releaseBillboard(attack.fxRef);
                 }
                 this.attacks.splice(i, 1);
+            }
+        }
+    }
+
+    spawnTrailZone(attack) {
+        const trail = attack.trail;
+        const baseDmg = attack.damage || 10;
+        const trailDmg = baseDmg * trail.damage;
+        
+        const geo = new THREE.CircleGeometry(trail.size, 16);
+        geo.rotateX(-Math.PI / 2);
+        const mat = new THREE.MeshBasicMaterial({
+            color: attack.hitColor || '#ffffff',
+            transparent: true,
+            opacity: 0.4,
+            side: THREE.DoubleSide,
+            depthWrite: false
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        
+        this.addAttack({
+            mesh: mesh,
+            position: attack.position.clone(),
+            life: trail.duration,
+            damage: trailDmg,
+            owner: attack.owner,
+            piercing: true,
+            isPersistent: true,
+            hitInterval: 0.3,
+            radius: trail.size,
+            onUpdate: (att, dt) => {
+                att.mesh.material.opacity = 0.4 * (att.life / trail.duration);
+            }
+        });
+    }
+
+    processAura(attack, enemies, onHit, now, delta) {
+        const aura = attack.aura;
+        const auraRadius = aura.radius;
+        const baseDmg = attack.damage || 10;
+        const auraDmg = baseDmg * aura.damage;
+        
+        const auraCircle = { x: attack.position.x, z: attack.position.z, radius: auraRadius };
+        
+        for (const enemy of enemies) {
+            if (enemy.state !== 'ACTIVE') continue;
+            
+            const enemyCircle = { x: enemy.root.position.x, z: enemy.root.position.z, radius: enemy.radius || 0.4 };
+            const isInAura = CollisionUtils.checkCircleCircle(auraCircle, enemyCircle);
+            
+            if (isInAura) {
+                const lastHit = attack.auraHitCooldowns.get(enemy) || 0;
+                const cooldown = 0.2; // Aura hits every 0.2s
+                
+                if (now - lastHit > cooldown * 1000) {
+                    onHit(enemy, {
+                        ...attack,
+                        damage: auraDmg,
+                        piercing: true,
+                        hitSound: null // Don't spam sound
+                    });
+                    attack.auraHitCooldowns.set(enemy, now);
+                }
             }
         }
     }

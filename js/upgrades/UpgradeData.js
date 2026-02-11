@@ -71,7 +71,34 @@ export const WEAPON_EFFECTS = {
             else weapon.effects.count += 1;
         }
     },
-
+    trail: {
+        id: 'trail',
+        name: 'Blazing Trail',
+        description: 'Leaves damaging zones along flight path',
+        rarity: 'rare',
+        apply: (weapon) => {
+            if (!weapon.effects) weapon.effects = {};
+            if (!weapon.effects.trail) weapon.effects.trail = { interval: 0.15, damage: 0.3, size: 1.0, duration: 0.8 };
+            else {
+                weapon.effects.trail.damage += 0.2;
+                weapon.effects.trail.duration += 0.3;
+            }
+        }
+    },
+    aura: {
+        id: 'aura',
+        name: 'Damaging Aura',
+        description: 'Projectile damages nearby enemies',
+        rarity: 'rare',
+        apply: (weapon) => {
+            if (!weapon.effects) weapon.effects = {};
+            if (!weapon.effects.aura) weapon.effects.aura = { radius: 1.5, damage: 0.4 };
+            else {
+                weapon.effects.aura.radius += 0.3;
+                weapon.effects.aura.damage += 0.2;
+            }
+        }
+    }
 };
 
 export const RARITIES = [

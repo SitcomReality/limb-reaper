@@ -301,7 +301,9 @@ export class HUDBottomBar {
         };
 
         const fields = [
-            ...WEAPON_FIELDS_CONFIG.common.map(f => ({ ...f, isDynamic: true }))
+            ...WEAPON_FIELDS_CONFIG.common.map(f => ({ ...f, isDynamic: true })),
+            { label: "Trail", key: "trail", fmt: (v) => v ? "ON" : "OFF", triggers: [], isDynamic: true },
+            { label: "Aura", key: "aura", fmt: (v) => v ? "ON" : "OFF", triggers: [], isDynamic: true }
         ];
 
         const rows = fields.map(f => f.isDynamic ? renderRow(f.label, f.key, f.fmt, f.triggers) : `<div class="weapon-stat-row"><span>${f.label}:</span><span>${f.val}</span></div>`);

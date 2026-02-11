@@ -78,6 +78,8 @@ export class Weapon {
             chains: (s.chains || 0) + (e.chains || 0),
             zoneSize: ((s.zoneSize || 0) + (e.zoneSize || 0)) * (p.aoeRadius || 1.0),
             zoneDuration: ((s.zoneDuration || 0) + (e.zoneDuration || 0)) * (p.dotDuration || 1.0),
+            trail: e.trail || null,
+            aura: e.aura || null,
             
             color: s.color || '#ffffff',
             knockback: (s.knockback || 1.0) * (p.knockback || 1.0),

@@ -68,7 +68,7 @@ export class UpgradeScreen {
         this.refreshBtn = document.createElement('button');
         this.refreshBtn.className = 'ui-btn upgrade-refresh-btn';
         this.refreshBtn.onclick = () => this.onRefresh?.();
-        this.refreshBtn.textContent = 'Refresh';
+        this.refreshBtn.textContent = 'Reroll';
 
         this.actionsBar.appendChild(this.confirmBtn);
         this.actionsBar.appendChild(this.refreshBtn);
@@ -101,7 +101,7 @@ export class UpgradeScreen {
             this.skipBtn.textContent = 'Continue';
             this.refreshBtn.style.display = 'block';
             const canRefresh = meatAvailable >= refreshCost;
-            this.refreshBtn.innerHTML = `<img src="/img/icons/ui/arrow_cycle_green.png" class="btn-icon"> Reforge (${refreshCost})`;
+            this.refreshBtn.innerHTML = `<img src="/img/icons/ui/arrow_cycle_green.png" class="btn-icon"> Reroll (${refreshCost})`;
             this.refreshBtn.disabled = !canRefresh;
             this.refreshBtn.style.opacity = canRefresh ? '1' : '0.5';
         }
