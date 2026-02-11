@@ -22,7 +22,7 @@ export class UI {
         this.startScreen = new StartScreen(this.container, () => this.onNewGame?.(), () => this.onContinue?.(), this.gameManager);
         this.weaponSelect = new WeaponSelectScreen(this.container, (weaponId) => this.onWeaponSelect?.(weaponId));
         this.hud = new HUD(this.container, () => this.gameManager.pauseGame());
-        this.forgeScreen = new UpgradeScreen(this.container, (id) => this.onUpgradeSelect?.(id), () => this.onUpgradeSkip?.(), () => this.gameManager.upgradeHandler.refreshForge(window.playerRef));
+        this.forgeScreen = new UpgradeScreen(this.container, (id, slot) => this.onUpgradeSelect?.(id, slot), () => this.onUpgradeSkip?.(), () => this.gameManager.upgradeHandler.refreshForge(window.playerRef));
         this.waveReady = new WaveReadyScreen(this.container, () => this.onWaveStartConfirm?.());
         this.pauseMenu = new PauseMenu(this.container, this.gameManager, this.audioManager);
         this.gameOver = new GameOverScreen(this.container);

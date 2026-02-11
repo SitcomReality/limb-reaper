@@ -151,6 +151,11 @@ export class CombatHandler {
             if (!isPlayerVictim && attackData.dotDamage > 0 && attackData.dotDuration > 0) {
                 target.applyDoT(attackData.dotDamage, attackData.dotDuration);
             }
+
+            // Chaining logic for any weapon with the property
+            if (!isPlayerVictim && attackData.chains > 0) {
+                this.triggerChain(target, attackData, source);
+            }
         }
 
         // Trigger AoE Chain
@@ -243,5 +248,31 @@ export class CombatHandler {
     handleAttackHit(source, target, attack) {
         // Forward to the new pipeline
         this.processHit(source, target, attack);
+    }
+
+    triggerChain(target, attackData, source) {
+        const chainsLeft = attackData.chains;
+        if (chainsLeft <= 0) return;
+
+        const enemies = this.gm.getEnemies();
+        const rangeSq = 36; // Search radius for chaining
+        const sourcePos = target.root.position;
+
+        // Find an active enemy that isn't the current target and is within range
+        const nextTarget = enemies.find(e => 
+            e !== target && 
+            e.state === 'ACTIVE' && 
+            e.root.position.distanceToSquared(sourcePos) < rangeSq
+        );
+
+        if (nextTarget) {
+            // Recursive hit processing with decremented chain count
+            this.processHit(source, nextTarget, {
+                ...attackData,
+                chains: chainsLeft - 1,
+                damage: attackData.damage * 0.8, // Slight damage decay per jump
+                aoeRadius: 0 // Prevent recursive AoE explosions from jumps
+            });
+        }
     }
 }
