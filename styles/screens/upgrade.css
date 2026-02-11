@@ -214,3 +214,58 @@
     margin: 20px auto;
   }
 }
+
+/* Slot Selection Overlay */
+.slot-selection-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(10, 10, 10, 0.92);
+  backdrop-filter: blur(10px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  pointer-events: auto;
+  padding: 20px;
+}
+
+.slot-selection-title {
+  color: #F5F5F5;
+  margin-bottom: 40px;
+  text-align: center;
+  font-family: "Luckiest Guy", sans-serif;
+  font-size: 2.2em;
+  letter-spacing: 2px;
+  text-shadow: 0 0 20px rgba(255, 136, 0, 0.5);
+}
+
+.slot-btn-container {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.slot-btn {
+  min-width: 180px;
+  padding: 20px;
+  background: linear-gradient(135deg, #444 0%, #222 100%);
+}
+
+.slot-btn .slot-label {
+  display: block;
+  font-size: 0.7em;
+  opacity: 0.6;
+  margin-bottom: 4px;
+  text-transform: uppercase;
+}
+
+.slot-cancel-btn {
+  background: linear-gradient(135deg, #882222 0%, #441111 100%) !important;
+  margin-top: 50px;
+  max-width: 200px;
+}

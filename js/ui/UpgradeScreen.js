@@ -241,39 +241,34 @@ export class UpgradeScreen {
     showSlotSelection() {
         const overlay = document.createElement('div');
         overlay.className = 'slot-selection-overlay';
-        overlay.style.cssText = `
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.85); display: flex; flex-direction: column;
-            align-items: center; justify-content: center; z-index: 1000; pointer-events: auto;
-        `;
 
         const title = document.createElement('h2');
-        title.textContent = `SELECT WEAPON SLOT`;
-        title.style.cssText = 'color: #F5F5F5; margin-bottom: 30px; text-align: center; font-family: "Fredoka One", sans-serif;';
+        title.className = 'slot-selection-title';
+        title.textContent = `UPGRADE WEAPON SLOT`;
         overlay.appendChild(title);
 
         const btnContainer = document.createElement('div');
-        btnContainer.style.cssText = 'display: flex; gap: 20px;';
+        btnContainer.className = 'slot-btn-container';
 
         (this.player?.weapons || []).forEach((w, i) => {
             const btn = document.createElement('button');
-            btn.className = 'ui-btn';
-            btn.innerHTML = `<span style="font-size: 0.7em; opacity: 0.7;">Slot ${i+1}</span><br>${w.name}`;
+            btn.className = 'ui-btn slot-btn';
+            btn.innerHTML = `<span class="slot-label">Slot ${i+1}</span>${w.name}`;
             btn.onclick = () => {
                 const upgradeId = this.selectedUpgrade.id;
                 this.selectedUpgrade = null;
-                document.body.removeChild(overlay);
+                if (overlay.parentNode) document.body.removeChild(overlay);
                 this.onUpgradeSelect?.(upgradeId, i);
             };
             btnContainer.appendChild(btn);
         });
 
         const cancelBtn = document.createElement('button');
-        cancelBtn.className = 'ui-btn';
-        cancelBtn.style.background = '#444';
-        cancelBtn.style.marginTop = '40px';
+        cancelBtn.className = 'ui-btn slot-cancel-btn';
         cancelBtn.textContent = 'CANCEL';
-        cancelBtn.onclick = () => document.body.removeChild(overlay);
+        cancelBtn.onclick = () => {
+            if (overlay.parentNode) document.body.removeChild(overlay);
+        };
 
         overlay.appendChild(btnContainer);
         overlay.appendChild(cancelBtn);

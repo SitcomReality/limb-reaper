@@ -153,7 +153,6 @@ export class GameManager {
     resumeGame() { if (this.state === 'PAUSED') this.setState('PLAYING'); }
 
     completeWave(player) { this.upgradeHandler.completeWave(player); }
-    selectUpgrade(upgradeId, player) { return this.upgradeHandler.selectUpgrade(upgradeId, player); }
     skipForge() { this.upgradeHandler.skipForge(window.playerRef); }
     
     finishForging(player) {
