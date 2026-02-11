@@ -254,24 +254,62 @@ export class CombatHandler {
         const chainsLeft = attackData.chains;
         if (chainsLeft <= 0) return;
 
+        // Track history to avoid hitting the same enemy twice in a chain
+        const history = attackData.chainHistory || [];
+        if (!history.includes(target)) {
+            history.push(target);
+        }
+
         const enemies = this.gm.getEnemies();
-        const rangeSq = 36; // Search radius for chaining
+        const rangeSq = 225; // 15 unit jump radius
         const sourcePos = target.root.position;
 
-        // Find an active enemy that isn't the current target and is within range
-        const nextTarget = enemies.find(e => 
-            e !== target && 
-            e.state === 'ACTIVE' && 
-            e.root.position.distanceToSquared(sourcePos) < rangeSq
-        );
+        // Find nearest active enemy that isn't already hit in this chain history
+        let nextTarget = null;
+        let minDistSq = rangeSq;
+
+        enemies.forEach(e => {
+            if (e.state === 'ACTIVE' && !history.includes(e)) {
+                const dSq = e.root.position.distanceToSquared(sourcePos);
+                if (dSq < minDistSq) {
+                    minDistSq = dSq;
+                    nextTarget = e;
+                }
+            }
+        });
 
         if (nextTarget) {
-            // Recursive hit processing with decremented chain count
-            this.processHit(source, nextTarget, {
-                ...attackData,
+            const startPos = sourcePos.clone().add(new THREE.Vector3(0, 1.0, 0));
+            const endPos = nextTarget.root.position.clone().add(new THREE.Vector3(0, 1.0, 0));
+            const dir = endPos.sub(startPos).normalize();
+            
+            // Jump projectile properties
+            const jumpSpeed = 18;
+            const velocity = dir.multiplyScalar(jumpSpeed);
+            const hitColor = attackData.hitColor || '#FFF200';
+
+            // Spawn the "jumping" projectile instead of instant damage
+            this.gm.attackManager.addAttack({
+                mesh: null,
+                position: startPos,
+                velocity: velocity,
+                life: 2.0,
+                damage: (attackData.damage || 10) * 0.85, // 15% damage decay per jump
                 chains: chainsLeft - 1,
-                damage: attackData.damage * 0.8, // Slight damage decay per jump
-                aoeRadius: 0 // Prevent recursive AoE explosions from jumps
+                chainHistory: [...history], // Clone history for this branch
+                owner: source,
+                radius: 0.4,
+                hitColor: hitColor,
+                aoeRadius: 0, // Disable AoE on jumps to prevent recursive explosions
+                hitSound: 'shoot_lightning',
+                fxRef: this.gm.fxManager?.spawnBillboard({
+                    sprite: 'spark',
+                    position: startPos,
+                    velocity: velocity,
+                    scale: 0.7,
+                    color: hitColor,
+                    life: 2.0
+                })
             });
         }
     }
