@@ -101,6 +101,5 @@ export class BackwardProjectile extends Weapon {
                 att.mesh.material.opacity = 0.2 + Math.sin(att.age * 10) * 0.1;
             }
         });
-        }
     }
 }
