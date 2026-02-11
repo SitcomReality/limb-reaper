@@ -267,6 +267,16 @@ export class GameManager {
         }
     }
 
+    killAllEnemies() {
+        const enemies = [...this.spawnManager.enemies];
+        enemies.forEach(e => {
+            if (e.state === 'ACTIVE' || e.state === 'SPAWNING') {
+                e.takeDamage(999999);
+                this.combatHandler.onEnemyKilled(e);
+            }
+        });
+    }
+
     getEnemies() {
         return this.spawnManager.enemies;
     }

@@ -11,6 +11,8 @@ export class Weapon {
         this.name = 'Weapon';
         this.type = 'base'; // projectile, melee, orbital, area
         this.description = '';
+        this.effects = {};
+        this.enabled = true;
     }
 
     getStats() {
@@ -66,16 +68,16 @@ export class Weapon {
             range: (s.range || 5) * (p.range || 1.0) * (1 + (p.pickupRadius - 2.0) * 0.05) * (1 + (p.moveSpeed - 4.0) * 0.02),
             speed: (s.speed || 10) * (1 + (p.moveSpeed - 4.0) * 0.05),
             
-            // Effects
+            // Effects: Combine native weapon stats with slotted effect upgrades
             count: (s.count || 1) + (e.count || 0),
-            aoeRadius: (e.aoeRadius || 0) * (p.aoeRadius || 1.0),
-            aoeDamage: (e.aoeDamage || 0) * (p.aoeDamage || 1.0),
-            dotDamage: (e.dotDamage || 0) * (p.dotDamage || 1.0),
-            dotDuration: (e.dotDuration || 0) * (p.dotDuration || 1.0),
-            piercing: (e.piercing || 0) + (p.piercing || 0),
-            chains: (e.chains || 0),
-            zoneSize: (e.zoneSize || 0) * (p.aoeRadius || 1.0),
-            zoneDuration: (e.zoneDuration || 0) * (p.dotDuration || 1.0),
+            aoeRadius: ((s.aoeRadius || 0) + (e.aoeRadius || 0)) * (p.aoeRadius || 1.0),
+            aoeDamage: ((s.aoeDamage || 0) + (e.aoeDamage || 0)) * (p.aoeDamage || 1.0),
+            dotDamage: ((s.dotDamage || 0) + (e.dotDamage || 0)) * (p.dotDamage || 1.0),
+            dotDuration: ((s.dotDuration || 0) + (e.dotDuration || 0)) * (p.dotDuration || 1.0),
+            piercing: (s.piercing || 0) + (e.piercing || 0) + (p.piercing || 0),
+            chains: (s.chains || 0) + (e.chains || 0),
+            zoneSize: ((s.zoneSize || 0) + (e.zoneSize || 0)) * (p.aoeRadius || 1.0),
+            zoneDuration: ((s.zoneDuration || 0) + (e.zoneDuration || 0)) * (p.dotDuration || 1.0),
             
             color: s.color || '#ffffff',
             knockback: (s.knockback || 1.0) * (p.knockback || 1.0),

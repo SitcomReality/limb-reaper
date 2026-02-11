@@ -37,6 +37,7 @@ export class DevTool {
             </div>
             <div style="display:flex; flex-direction:column; gap:12px">
                 <button id="dev-win" class="dev-btn" style="background:#ff4444; color:#fff; border:none; padding:10px; cursor:pointer; font-weight:bold; border-radius:6px; transition: opacity 0.2s;">WIN WAVE (1s)</button>
+                <button id="dev-kill-all" class="dev-btn" style="background:#800000; color:#fff; border:none; padding:10px; cursor:pointer; font-weight:bold; border-radius:6px; transition: opacity 0.2s;">KILL ALL ENEMIES</button>
                 <button id="dev-meat" class="dev-btn" style="background:#ffa500; color:#fff; border:none; padding:10px; cursor:pointer; font-weight:bold; border-radius:6px; transition: opacity 0.2s;">+1000 MEAT</button>
                 <button id="dev-kill" class="dev-btn" style="background:#000; color:#ff4444; border:1px solid #ff4444; padding:10px; cursor:pointer; font-weight:bold; border-radius:6px; transition: opacity 0.2s;">KILL PLAYER</button>
             </div>
@@ -53,6 +54,14 @@ export class DevTool {
                 // Set timer to 1 second remaining so it triggers the transition logic naturally
                 gm.waveTimer = 1.0;
                 console.info('[DevTool] Advancing wave timer to 1s');
+            }
+        };
+
+        this.element.querySelector('#dev-kill-all').onclick = () => {
+            const gm = window.gameManagerRef;
+            if (gm) {
+                gm.killAllEnemies();
+                console.info('[DevTool] Killing all enemies');
             }
         };
 
