@@ -71,7 +71,6 @@ export const WEAPON_EFFECTS = {
             else weapon.effects.count += 1;
         }
     },
-
 };
 
 export const RARITIES = [

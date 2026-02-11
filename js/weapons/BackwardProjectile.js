@@ -58,7 +58,16 @@ export class BackwardProjectile extends Weapon {
             maxRange: stats.range,
             hitColor: stats.color,
             fxRef: fxRef,
-            weaponSlot: this.slotIndex
+            weaponSlot: this.slotIndex,
+            // Pass through weapon effects
+            chains: stats.chains,
+            piercing: stats.piercing,
+            aoeRadius: stats.aoeRadius,
+            aoeDamage: stats.aoeDamage,
+            dotDamage: stats.dotDamage,
+            dotDuration: stats.dotDuration,
+            zoneSize: stats.zoneSize,
+            zoneDuration: stats.zoneDuration
         });
     }
 }
