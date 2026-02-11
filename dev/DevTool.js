@@ -40,6 +40,7 @@ export class DevTool {
                 <button id="dev-kill-all" class="dev-btn" style="background:#800000; color:#fff; border:none; padding:10px; cursor:pointer; font-weight:bold; border-radius:6px; transition: opacity 0.2s;">KILL ALL ENEMIES</button>
                 <button id="dev-meat" class="dev-btn" style="background:#ffa500; color:#fff; border:none; padding:10px; cursor:pointer; font-weight:bold; border-radius:6px; transition: opacity 0.2s;">+1000 MEAT</button>
                 <button id="dev-kill" class="dev-btn" style="background:#000; color:#ff4444; border:1px solid #ff4444; padding:10px; cursor:pointer; font-weight:bold; border-radius:6px; transition: opacity 0.2s;">KILL PLAYER</button>
+                <button id="dev-debug-weapons" class="dev-btn" style="background:#00838F; color:#fff; border:none; padding:10px; cursor:pointer; font-weight:bold; border-radius:6px; transition: opacity 0.2s;">LOG WEAPON STATE</button>
             </div>
             <div style="margin-top:15px; font-size:0.75em; opacity:0.6; text-align:center;">
                 CHEATS ENABLED
@@ -83,6 +84,29 @@ export class DevTool {
                 gm.startDeathSequence();
                 console.info('[DevTool] Triggering player death');
             }
+        };
+
+        this.element.querySelector('#dev-debug-weapons').onclick = () => {
+            const player = window.playerRef;
+            if (!player) {
+                console.warn('[DevTool] No player found to debug.');
+                return;
+            }
+            console.group('%c 🛠️ WEAPON DEBUG REPORT ', 'background: #00838F; color: white; font-weight: bold;');
+            player.weapons.forEach((w, i) => {
+                const stats = w.getStats();
+                const mapped = w.getMappedStats();
+                console.group(`Slot ${i + 1}: ${w.name} (${w.id})`);
+                console.log('Level:', w.level);
+                console.log('Enabled:', w.enabled);
+                console.log('Raw Effects Object:', { ...w.effects });
+                console.log('Base Stats:', stats);
+                console.log('Mapped Stats (Applied):', mapped);
+                console.groupEnd();
+            });
+            console.log('Player Global Stats:', { ...player.stats });
+            console.groupEnd();
+            alert('Weapon state logged to browser console (F12).');
         };
         
         // Add hover effects

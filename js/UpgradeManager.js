@@ -212,6 +212,8 @@ export class UpgradeManager {
     }
 
     applyUpgrade(player, upgradeId, upgradeObject = null, slotIndex = -1) {
+        console.log(`[UpgradeManager] Applying upgrade: ${upgradeId} to slot: ${slotIndex}`);
+        
         // Weapon effect
         const effect = WEAPON_EFFECTS[upgradeId];
         if (effect) {
@@ -223,7 +225,10 @@ export class UpgradeManager {
                     name: `${effect.name} (Slot ${slotIndex + 1})`,
                     wave: this.appliedUpgrades.length + 1
                 });
+                console.log(`[UpgradeManager] Weapon effect applied: ${effect.name} to slot ${slotIndex}`);
                 return `Added ${effect.name} to Slot ${slotIndex + 1}`;
+            } else {
+                console.error(`[UpgradeManager] Attempted to apply weapon effect ${upgradeId} without a valid slotIndex.`);
             }
             return null;
         }

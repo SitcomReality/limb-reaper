@@ -89,11 +89,22 @@ export class PlayerCharacter extends Character {
     }
 
     addWeaponEffect(effectId, slotIndex) {
-        if (slotIndex < 0 || slotIndex >= this.weapons.length) return;
+        if (slotIndex < 0 || slotIndex >= this.weapons.length) {
+            console.error(`[PlayerCharacter] Invalid slotIndex ${slotIndex} for effect ${effectId}`);
+            return;
+        }
         const weapon = this.weapons[slotIndex];
         const effect = WEAPON_EFFECTS[effectId];
+        
+        console.log(`[PlayerCharacter] Adding effect ${effectId} to weapon in slot ${slotIndex} (${weapon.name})`);
+        
         if (effect && effect.apply) {
+            // Ensure effects object exists
+            if (!weapon.effects) weapon.effects = {};
             effect.apply(weapon);
+            console.log(`[PlayerCharacter] Effect ${effectId} successfully applied. New effects state:`, { ...weapon.effects });
+        } else {
+            console.error(`[PlayerCharacter] Effect definition for ${effectId} not found or has no apply function.`);
         }
     }
 
