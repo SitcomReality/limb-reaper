@@ -32,7 +32,7 @@ export class StickyBomb extends Weapon {
             knockback: 3.0 + (this.level * 0.5),
             cooldown: Math.max(1.5, 3.0 - (this.level * 0.2)),
             range: 12,
-            speed: 10,
+            speed: 5,
             color: '#FFD700'
         };
     }

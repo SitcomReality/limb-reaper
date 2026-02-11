@@ -28,7 +28,7 @@ export class BoneShards extends Weapon {
             lifesteal: 0.1 + (this.level * 0.02),
             cooldown: Math.max(1.0, 2.5 - (this.level * 0.2)),
             range: 15,
-            speed: 18,
+            speed: 9,
             color: '#F5F5DC'
         };
     }

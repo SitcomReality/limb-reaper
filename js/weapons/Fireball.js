@@ -18,7 +18,7 @@ export class Fireball extends Weapon {
             dotDuration: 3.0,
             cooldown: Math.max(1.2, 3.4 - (this.level * 0.3)),
             range: 15,
-            speed: 15,
+            speed: 7.5,
             count: this.level >= 3 ? 2 : 1,
             explode: true,
             color: '#00E5FF',

@@ -13,9 +13,9 @@ export class TargetingProjectile extends Weapon {
     getStats() {
         return {
             damage: 10,
-            cooldown: 1.0,
+            cooldown: 2.5,
             range: 15,
-            speed: 12,
+            speed: 6,
             count: 1,
             color: '#00E5FF'
         };

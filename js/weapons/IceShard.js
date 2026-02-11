@@ -18,7 +18,7 @@ export class IceShard extends Weapon {
             dotDuration: 1.5,
             cooldown: Math.max(0.8, 2.2 - (this.level * 0.2)),
             range: 12,
-            speed: 12,
+            speed: 6,
             pierce: this.level >= 4,
             count: this.level >= 3 ? 2 : 1,
             color: '#33FF00'

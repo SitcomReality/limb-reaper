@@ -13,9 +13,9 @@ export class BackwardProjectile extends Weapon {
     getStats() {
         return {
             damage: 8,
-            cooldown: 0.6,
+            cooldown: 1.2,
             range: 12,
-            speed: 14,
+            speed: 7,
             count: 1,
             color: '#FF6600'
         };

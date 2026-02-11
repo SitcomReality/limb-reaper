@@ -18,7 +18,7 @@ export class SoulBolt extends Weapon {
             dotDuration: 5.0,
             cooldown: Math.max(0.5, 1.4 - (this.level * 0.15)),
             range: 12,
-            speed: 10,
+            speed: 5,
             count: 1 + (this.level * 2),
             color: '#FF00FF'
         };

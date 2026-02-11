@@ -14,7 +14,7 @@ export class WaveManager {
         const duration = 60;
         const bossDelay = 60;
         
-        const baseInterval = Math.max(0.4, 3.0 - (waveNumber * 0.15));
+        const baseInterval = Math.max(1.0, 4.5 - (waveNumber * 0.2));
         let currentTime = 0;
         
         // Regular enemy loop: stops 1s before the boss/wave end

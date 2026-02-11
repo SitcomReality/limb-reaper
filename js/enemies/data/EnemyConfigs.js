@@ -8,7 +8,7 @@ export const ENEMY_TYPES = {
             animationState: 'Idle', walkSpeed: 5.0, walkStride: 0.8, walkArmSwing: 0.8, walkHipBob: 0.1,
             runSpeed: 10.0, runStride: 1.2, runArmSwing: 1.5, runHipBob: 0.2, walkStepHeight: 0.5
         },
-        stats: { maxHealth: 20, damage: 10, moveSpeed: 2.5, worth: 10 },
+        stats: { maxHealth: 20, damage: 10, moveSpeed: 2.0, worth: 10 },
         abilities: ['melee'],
         spawnDuration: 0.5
     },
@@ -21,7 +21,7 @@ export const ENEMY_TYPES = {
             animationState: 'Idle', walkSpeed: 5.0, walkStride: 0.8, walkArmSwing: 0.8, walkHipBob: 0.1,
             runSpeed: 12.0, runStride: 1.4, runArmSwing: 1.8, runHipBob: 0.25, walkStepHeight: 0.5
         },
-        stats: { maxHealth: 10, damage: 8, moveSpeed: 4.5, worth: 15 },
+        stats: { maxHealth: 10, damage: 8, moveSpeed: 3.8, worth: 15 },
         abilities: ['melee'],
         spawnDuration: 0.3
     },
@@ -34,7 +34,7 @@ export const ENEMY_TYPES = {
             animationState: 'Idle', walkSpeed: 5.0, walkStride: 0.8, walkArmSwing: 0.8, walkHipBob: 0.1,
             runSpeed: 8.0, runStride: 0.9, runArmSwing: 1.2, runHipBob: 0.15, walkStepHeight: 0.5
         },
-        stats: { maxHealth: 60, damage: 25, moveSpeed: 1.5, worth: 25 },
+        stats: { maxHealth: 60, damage: 25, moveSpeed: 1.2, worth: 25 },
         abilities: ['melee'],
         spawnDuration: 1.0
     },
@@ -47,7 +47,7 @@ export const ENEMY_TYPES = {
             animationState: 'Idle', walkSpeed: 6.0, runSpeed: 11.0,
             runStride: 1.4, runArmSwing: 1.8, runHipBob: 0.3
         },
-        stats: { maxHealth: 15, damage: 20, moveSpeed: 5.5, worth: 20 },
+        stats: { maxHealth: 15, damage: 20, moveSpeed: 4.5, worth: 20 },
         abilities: ['explode'],
         spawnDuration: 0.4
     },
@@ -60,7 +60,7 @@ export const ENEMY_TYPES = {
             animationState: 'Idle', walkSpeed: 3.0, runSpeed: 4.0,
             runStride: 0.8, runArmSwing: 0.5, runHipBob: 0.1
         },
-        stats: { maxHealth: 25, damage: 12, moveSpeed: 2.0, worth: 18 },
+        stats: { maxHealth: 25, damage: 12, moveSpeed: 1.7, worth: 18 },
         abilities: ['shoot'],
         spawnDuration: 0.8
     },
@@ -73,7 +73,7 @@ export const ENEMY_TYPES = {
             animationState: 'Idle', walkSpeed: 1.0, runSpeed: 1.0,
             runStride: 0.5, runArmSwing: 0.2, runHipBob: 0.05
         },
-        stats: { maxHealth: 40, damage: 25, moveSpeed: 0.5, worth: 30 },
+        stats: { maxHealth: 40, damage: 25, moveSpeed: 0.4, worth: 30 },
         abilities: ['snipe'],
         spawnDuration: 1.5
     },
@@ -86,7 +86,7 @@ export const ENEMY_TYPES = {
             animationState: 'Idle', walkSpeed: 5.0, runSpeed: 9.0,
             runStride: 1.0, runArmSwing: 1.3, runHipBob: 0.18
         },
-        stats: { maxHealth: 300, damage: 40, moveSpeed: 2.5, worth: 100 },
+        stats: { maxHealth: 300, damage: 40, moveSpeed: 2.0, worth: 100 },
         abilities: ['melee'],
         spawnDuration: 2.0
     },
@@ -99,7 +99,7 @@ export const ENEMY_TYPES = {
             animationState: 'Idle', walkSpeed: 4.0, runSpeed: 7.0,
             runStride: 1.2, runArmSwing: 1.5, runHipBob: 0.2
         },
-        stats: { maxHealth: 250, damage: 30, moveSpeed: 2.0, worth: 150 },
+        stats: { maxHealth: 250, damage: 30, moveSpeed: 1.6, worth: 150 },
         abilities: ['summon', 'shoot'],
         spawnDuration: 2.0
     },
@@ -112,7 +112,7 @@ export const ENEMY_TYPES = {
             animationState: 'Idle', walkSpeed: 6.0, runSpeed: 12.0,
             runStride: 1.4, runArmSwing: 2.0, runHipBob: 0.3
         },
-        stats: { maxHealth: 220, damage: 35, moveSpeed: 4.0, worth: 150 },
+        stats: { maxHealth: 220, damage: 35, moveSpeed: 3.2, worth: 150 },
         abilities: ['teleport', 'melee'],
         spawnDuration: 1.5
     },
@@ -125,7 +125,7 @@ export const ENEMY_TYPES = {
             animationState: 'Idle', walkSpeed: 3.0, runSpeed: 6.0,
             runStride: 0.8, runArmSwing: 1.0, runHipBob: 0.1
         },
-        stats: { maxHealth: 400, damage: 45, moveSpeed: 1.8, worth: 200 },
+        stats: { maxHealth: 400, damage: 45, moveSpeed: 1.5, worth: 200 },
         abilities: ['shield', 'melee'],
         spawnDuration: 2.5
     },
@@ -138,7 +138,7 @@ export const ENEMY_TYPES = {
             animationState: 'Idle', walkSpeed: 5.0, runSpeed: 9.5,
             runStride: 1.05, runArmSwing: 1.3, runHipBob: 0.18
         },
-        stats: { maxHealth: 150, damage: 25, moveSpeed: 3.0, worth: 60 },
+        stats: { maxHealth: 150, damage: 25, moveSpeed: 2.4, worth: 60 },
         abilities: ['melee'],
         spawnDuration: 1.5
     }
