@@ -99,7 +99,7 @@ export const ENEMY_ABILITIES = {
             const targetPos = player.root.position.clone().add(new THREE.Vector3(0, 0.5, 0));
             const dir = targetPos.sub(startPos).normalize();
             
-            const speed = 6.0;
+            const speed = 0.6;
             const dmg = enemy.stats.damage * 2.0;
             
              gameManager.attackManager.addAttack({
