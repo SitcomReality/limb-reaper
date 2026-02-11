@@ -169,7 +169,8 @@ export class UpgradeManager {
         const history = [...this.appliedUpgrades];
         this.appliedUpgrades = []; // Re-populate during re-application
         history.forEach(u => {
-            this.applyUpgrade(player, u.id, null, u.targetSlot);
+            // Restore effect to the correct slot if it was a weapon effect
+            this.applyUpgrade(player, u.id, null, u.slotIndex !== undefined ? u.slotIndex : -1);
         });
     }
 

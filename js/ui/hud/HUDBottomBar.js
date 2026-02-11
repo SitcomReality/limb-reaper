@@ -240,7 +240,8 @@ export class HUDBottomBar {
                 }
 
                 if (i === activeWeaponIdx) {
-                    const signature = `${weapon.id}-${weapon.level}-${this.currentTab}-${previewChanges ? JSON.stringify(previewChanges) : ''}`;
+                    const effectsStr = weapon.effects ? JSON.stringify(weapon.effects) : '';
+                    const signature = `${weapon.id}-${weapon.level}-${this.currentTab}-${effectsStr}-${weapon.enabled}-${previewChanges ? JSON.stringify(previewChanges) : ''}`;
                     if (this._lastWeaponContentSignature !== signature) {
                         this._lastWeaponContentSignature = signature;
                         this.renderWeaponDetails(weapon, player, previewChanges);

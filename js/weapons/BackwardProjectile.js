@@ -68,12 +68,39 @@ export class BackwardProjectile extends Weapon {
                 fxRef: fxRef,
                 weaponSlot: this.slotIndex,
                 onHit: (enemy, attack) => {
-                    if (stats.zoneSize > 0) {
-                        const StickyBomb = Object.values(window.gameManagerRef.upgradeManager.availableUpgrades).find(u => u.id === 'sticky_bomb')?.WeaponClass;
-                        // Manual zone spawn if logic exists in StickyBomb or similar
+                    if (stats.zoneSize > 0 && window.gameManagerRef) {
+                        this.spawnLingeringZone(attack.position, stats, window.gameManagerRef.attackManager);
                     }
                 }
             });
+        }
+    }
+
+    spawnLingeringZone(position, stats, attackManager) {
+        const geo = new THREE.CircleGeometry(stats.zoneSize, 32);
+        geo.rotateX(-Math.PI / 2);
+        const mat = new THREE.MeshBasicMaterial({
+            color: stats.color,
+            transparent: true,
+            opacity: 0.4,
+            side: THREE.DoubleSide,
+            depthWrite: false
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        attackManager.addAttack({
+            mesh: mesh,
+            position: position.clone().add(new THREE.Vector3(0, 0.1, 0)),
+            life: stats.zoneDuration,
+            damage: stats.damage * 0.5,
+            owner: this.owner,
+            piercing: true,
+            isPersistent: true,
+            hitInterval: 0.4,
+            radius: stats.zoneSize,
+            onUpdate: (att, dt) => {
+                att.mesh.material.opacity = 0.2 + Math.sin(att.age * 10) * 0.1;
+            }
+        });
         }
     }
 }

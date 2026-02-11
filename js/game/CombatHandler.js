@@ -146,6 +146,11 @@ export class CombatHandler {
                     this.onEnemyKilled(target);
                 }
             }
+
+            // Apply DoT to primary target if applicable
+            if (!isPlayerVictim && attackData.dotDamage > 0 && attackData.dotDuration > 0) {
+                target.applyDoT(attackData.dotDamage, attackData.dotDuration);
+            }
         }
 
         // Trigger AoE Chain
