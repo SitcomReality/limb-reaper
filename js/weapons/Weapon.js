@@ -60,52 +60,27 @@ export class Weapon {
         const e = this.effects || {};
         
         // Base Mappings with cross-stat influences for 100% upgrade coverage
-        const mapped = {
-            // Damage scales with DamageMult, MaxHealth (Vitality Scaling), and Vampirism
+        return {
             damage: (s.damage || 0) * (p.damageMult || 1.0) * (1 + (p.maxHealth - 100) * 0.001) * (1 + (p.vampirism || 0)),
-            
-            // Crit Chance scales with Luck and Dodge (Agility Scaling)
-            critChance: (p.critChance || 0) + ((p.luck || 1.0) - 1.0) * 0.05 + (p.dodge || 0) * 0.1,
-            
-            critDamage: (p.critDamage || 2.0) + (p.piercing || 0) * 0.1,
-            
             cooldown: (s.cooldown || 1.0) / (p.attackSpeed || 1.0),
-            
-            // Range scales with Range, Pickup Radius (Magnetism Reach), and MoveSpeed (Momentum)
             range: (s.range || 5) * (p.range || 1.0) * (1 + (p.pickupRadius - 2.0) * 0.05) * (1 + (p.moveSpeed - 4.0) * 0.02),
-            
             speed: (s.speed || 10) * (1 + (p.moveSpeed - 4.0) * 0.05),
             
-            radius: (s.radius || 1.0) * (p.aoeRadius || 1.0),
-            aoeRadius: (s.aoeRadius || 0) * (p.aoeRadius || 1.0),
-            aoeDamage: (s.aoeDamage || 0) * (p.aoeDamage || 1.0),
-            
-            duration: (s.duration || 1.0) * (p.dotDuration || 1.0),
-            
-            dotDamage: (s.dotDamage || 0) * (p.dotDamage || 1.0),
-            dotDuration: (s.dotDuration || 0) * (p.dotDuration || 1.0),
-            
-            // hitInterval (tick rate) benefits from AttackSpeed and DoT Damage scaling
-            hitInterval: (s.hitInterval || 0.5) / (p.attackSpeed || 1.0) / (p.dotDamage || 1.0),
+            // Effects
+            count: (s.count || 1) + (e.count || 0),
+            aoeRadius: (e.aoeRadius || 0) * (p.aoeRadius || 1.0),
+            aoeDamage: (e.aoeDamage || 0) * (p.aoeDamage || 1.0),
+            dotDamage: (e.dotDamage || 0) * (p.dotDamage || 1.0),
+            dotDuration: (e.dotDuration || 0) * (p.dotDuration || 1.0),
+            piercing: (e.piercing || 0) + (p.piercing || 0),
+            chains: (e.chains || 0),
+            zoneSize: (e.zoneSize || 0) * (p.aoeRadius || 1.0),
+            zoneDuration: (e.zoneDuration || 0) * (p.dotDuration || 1.0),
             
             color: s.color || '#ffffff',
             knockback: (s.knockback || 1.0) * (p.knockback || 1.0),
             lifesteal: (s.lifesteal || 0) + (p.vampirism || 0)
         };
-
-        // Merge Weapon Upgrades (Effects)
-        mapped.count = (s.count || 1) + (e.count || 0);
-        mapped.piercing = (s.pierce || false) || (p.piercing > 0) || (e.piercing || 0);
-        mapped.chains = e.chains || 0;
-        mapped.zoneSize = e.zoneSize || 0;
-        mapped.zoneDuration = e.zoneDuration || 0;
-
-        if (e.aoeRadius) mapped.aoeRadius += e.aoeRadius;
-        if (e.aoeDamage) mapped.aoeDamage += e.aoeDamage;
-        if (e.dotDamage) mapped.dotDamage += e.dotDamage;
-        if (e.dotDuration) mapped.dotDuration += e.dotDuration;
-
-        return mapped;
     }
 
     update(delta, attackManager, enemies) {

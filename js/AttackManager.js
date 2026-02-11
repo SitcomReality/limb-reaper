@@ -82,7 +82,7 @@ export class AttackManager {
                 }
             }
             
-            let canPierce = attack.piercing === true;
+            let canPierce = (typeof attack.piercing === 'number' && attack.piercing > 0) || (attack.piercing === true);
             if (!canPierce && attack.owner && attack.owner.stats && typeof attack.owner.stats.piercing === 'number') {
                 canPierce = attack.owner.stats.piercing >= 1;
             }
@@ -153,6 +153,13 @@ export class AttackManager {
                                     attack.onHit(enemy, attack);
                                 }
 
+                                if (canPierce) {
+                                    if (typeof attack.piercing === 'number') {
+                                        attack.piercing--;
+                                        if (attack.piercing < 0) canPierce = false;
+                                    }
+                                }
+                                
                                 if (!canPierce && !attack.isPersistent) {
                                     attack.life = 0;
                                     break;

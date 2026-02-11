@@ -48,34 +48,37 @@ const WEAPON_FIELDS_CONFIG = {
     common: [
         { label: "Damage", key: "damage", fmt: (v) => v.toFixed(1), triggers: ['damageMult', 'maxHealth', 'vampirism'] },
         { label: "Cooldown", key: "cooldown", fmt: (v) => v.toFixed(2) + 's', triggers: ['attackSpeed'] },
-        { label: "Range", key: "range", fmt: (v) => v.toFixed(1), triggers: ['range', 'moveSpeed', 'pickupRadius'] }
-    ],
-    projectile: [
-        { label: "Multi-Shot", key: "count", fmt: (v) => v > 1 ? `x${v}` : '1', triggers: [] },
-        { label: "Piercing", key: "piercing", fmt: (v) => v ? (typeof v === 'number' ? `Yes (${v})` : 'Yes') : 'No', triggers: ['piercing'] },
-        { label: "Chains", key: "chains", fmt: (v) => v > 0 ? v : 'None', triggers: [] },
-        { label: "AoE Radius", key: "aoeRadius", fmt: (v) => v > 0 ? v.toFixed(1) : 'None', triggers: ['aoeRadius'] },
-        { label: "Lingering", key: "zoneSize", fmt: (v) => v > 0 ? `${v.toFixed(1)}m` : 'None', triggers: [] },
-        { label: "DoT Potency", key: "dotDamage", fmt: (v) => v > 0 ? v.toFixed(1) : 'None', triggers: ['dotDamage'] }
+        { label: "Range", key: "range", fmt: (v) => v.toFixed(1), triggers: ['range'] },
+        { label: "Projectiles", key: "count", fmt: (v) => v, triggers: [] },
+        { label: "AoE", key: "aoeRadius", fmt: (v) => v > 0 ? "ON" : "OFF", triggers: ['aoeRadius'] },
+        { label: "DoT", key: "dotDamage", fmt: (v) => v > 0 ? "ON" : "OFF", triggers: ['dotDamage'] },
+        { label: "Lingering", key: "zoneSize", fmt: (v, stats) => v > 0 ? "ON" : "OFF", triggers: ['aoeRadius', 'dotDuration'] },
+        { label: "Chaining", key: "chains", fmt: (v) => v > 0 ? v : "OFF", triggers: [] },
+        { label: "Piercing", key: "piercing", fmt: (v) => v > 0 ? v : "OFF", triggers: [] }
     ],
     ground: [
-        { label: "Area Length", key: "range", fmt: (v) => v.toFixed(1), triggers: ['range', 'moveSpeed'] },
+        { label: "Area Length", key: "range", fmt: (v) => v.toFixed(1), triggers: ['range', 'moveSpeed', 'pickupRadius'] },
         { label: "Area Width", key: "aoeRadius", fmt: (v) => v.toFixed(1), triggers: ['aoeRadius'] },
         { label: "Tick Rate", key: "hitInterval", fmt: (v) => (1 / v).toFixed(2) + '/s', triggers: ['dotDamage', 'attackSpeed'] },
         { label: "Area Duration", key: "duration", fmt: (v) => v.toFixed(1) + 's', triggers: ['dotDuration'] }
     ],
     orbiting: [
-        { label: "Orbit Radius", key: "range", fmt: (v) => v.toFixed(1), triggers: ['range'] },
+        { label: "Blade Length", key: "range", fmt: (v) => v.toFixed(1), triggers: ['range', 'pickupRadius', 'moveSpeed'] },
         { label: "Spin Speed", key: "speed", fmt: (v) => v.toFixed(1), triggers: ['attackSpeed', 'moveSpeed'] }
     ],
     aura: [
-        { label: "Radius", key: "range", fmt: (v) => v.toFixed(1), triggers: ['range', 'aoeRadius'] },
+        { label: "Radius", key: "range", fmt: (v) => v.toFixed(1), triggers: ['range', 'aoeRadius', 'pickupRadius'] },
         { label: "Tick Rate", key: "hitInterval", fmt: (v) => (1 / v).toFixed(2) + '/s', triggers: ['dotDamage', 'attackSpeed'] },
         { label: "Duration", key: "duration", fmt: (v) => v.toFixed(1) + 's', triggers: ['dotDuration'] }
     ],
     nova: [
-        { label: "Radius", key: "range", fmt: (v) => v.toFixed(1), triggers: ['range', 'aoeRadius'] },
+        { label: "Radius", key: "range", fmt: (v) => v.toFixed(1), triggers: ['range', 'aoeRadius', 'pickupRadius'] },
         { label: "Splash Dmg", key: "aoeDamage", fmt: (v) => v.toFixed(1), triggers: ['aoeDamage', 'damageMult'] }
+    ],
+    projectile: [
+        { label: "Range", key: "range", fmt: (v) => v.toFixed(1), triggers: ['range', 'pickupRadius', 'moveSpeed'] },
+        { label: "Projectiles", key: "count", fmt: (v) => v, triggers: ['piercing'] },
+        { label: "Piercing", key: "piercing", fmt: (v) => v ? 'Yes' : 'No', triggers: ['piercing'] }
     ]
 };
 
@@ -281,7 +284,7 @@ export class HUDBottomBar {
         const renderRow = (label, key, formatter, triggers) => {
             const curVal = currentMapped[key];
             const isAffected = triggers.some(t => affectedStatKeys.has(t)) || affectedStatKeys.has('damageMult');
-            let valueHtml = `<span>${formatter(curVal)}</span>`;
+            let valueHtml = `<span>${formatter(curVal, currentMapped)}</span>`;
             let rowClass = "weapon-stat-row";
 
             if (isAffected && previewMapped) {
@@ -289,7 +292,7 @@ export class HUDBottomBar {
                 if (Math.abs(newVal - curVal) > 0.0001) {
                     const diff = newVal - curVal;
                     const diffStr = (diff > 0 ? '+' : '') + (Number.isInteger(diff) ? diff : diff.toFixed(2));
-                    valueHtml = `<span class="stat-preview">${formatter(newVal)} <span class="stat-delta">(${diffStr})</span></span>`;
+                    valueHtml = `<span class="stat-preview">${formatter(newVal, previewMapped)} <span class="stat-delta">(${diffStr})</span></span>`;
                     rowClass += " highlighted";
                 }
             }
@@ -297,10 +300,7 @@ export class HUDBottomBar {
         };
 
         const fields = [
-            { label: "Type", val: weapon.type },
-            ...WEAPON_FIELDS_CONFIG.common.map(f => ({ ...f, isDynamic: true })),
-            ...(weapon.type !== 'orbiting' ? [{ label: "Cooldown", key: "cooldown", fmt: (v) => v.toFixed(2) + 's', triggers: ['attackSpeed'], isDynamic: true }] : []),
-            ...(WEAPON_FIELDS_CONFIG[weapon.type] || []).map(f => ({ ...f, isDynamic: true }))
+            ...WEAPON_FIELDS_CONFIG.common.map(f => ({ ...f, isDynamic: true }))
         ];
 
         const rows = fields.map(f => f.isDynamic ? renderRow(f.label, f.key, f.fmt, f.triggers) : `<div class="weapon-stat-row"><span>${f.label}:</span><span>${f.val}</span></div>`);

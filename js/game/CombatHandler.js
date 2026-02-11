@@ -148,87 +148,10 @@ export class CombatHandler {
             }
         }
 
-        // --- Post-Hit Effects Phase ---
-
-        // Trigger AoE
+        // Trigger AoE Chain
         if (attackData.aoeRadius > 0) {
             this.triggerAoE(attackData.position || target.root.position, attackData, source);
         }
-
-        // Trigger Chain Lightning (only for player weapons)
-        if (!isPlayerVictim && attackData.chains > 0 && !attackData._hasChainedThisTick) {
-            // Prevent recursive chain loops within the same logic tick
-            attackData._hasChainedThisTick = true;
-            this.handleChain(source, target, attackData);
-        }
-
-        // Trigger Lingering Zone
-        if (!isPlayerVictim && attackData.zoneSize > 0 && !attackData.isPersistent) {
-            this.spawnLingeringZone(attackData.position || target.root.position, attackData, source);
-        }
-    }
-
-    handleChain(source, target, attackData) {
-        const enemies = this.gm.getEnemies();
-        const chainRange = 6.0;
-        const chainRangeSq = chainRange * chainRange;
-        
-        // Find nearest enemy that isn't the target
-        let nearest = null;
-        let minDistSq = Infinity;
-        
-        enemies.forEach(enemy => {
-            if (enemy === target || enemy.state !== 'ACTIVE') return;
-            const distSq = target.root.position.distanceToSquared(enemy.root.position);
-            if (distSq < chainRangeSq && distSq < minDistSq) {
-                minDistSq = distSq;
-                nearest = enemy;
-            }
-        });
-
-        if (nearest) {
-            // Visual for chain
-            this.gm.particleManager.spawnImpact(target.root.position, attackData.hitColor || '#ffffff', 2);
-            
-            // Recursive hit with reduced chains
-            const nextAttackData = {
-                ...attackData,
-                chains: attackData.chains - 1,
-                damage: attackData.damage * 0.8, // Falloff
-                aoeRadius: 0, // Don't re-trigger massive AoE on every jump
-                _hasChainedThisTick: false 
-            };
-            
-            this.processHit(source, nearest, nextAttackData);
-        }
-    }
-
-    spawnLingeringZone(position, attackData, source) {
-        const geo = new THREE.CircleGeometry(attackData.zoneSize, 24);
-        geo.rotateX(-Math.PI / 2);
-        const mat = new THREE.MeshBasicMaterial({
-            color: attackData.hitColor || '#ffffff',
-            transparent: true,
-            opacity: 0.4,
-            side: THREE.DoubleSide,
-            depthWrite: false
-        });
-        const mesh = new THREE.Mesh(geo, mat);
-        
-        this.gm.attackManager.addAttack({
-            mesh: mesh,
-            position: position.clone().add(new THREE.Vector3(0, 0.1, 0)),
-            life: attackData.zoneDuration || 2.0,
-            damage: attackData.damage * 0.3, // Continuous low damage
-            owner: source,
-            piercing: true,
-            isPersistent: true,
-            hitInterval: 0.4,
-            radius: attackData.zoneSize,
-            onUpdate: (att, dt) => {
-                att.mesh.material.opacity = (att.life / (attackData.zoneDuration || 2.0)) * 0.4;
-            }
-        });
     }
 
     triggerAoE(position, attackData, source) {
