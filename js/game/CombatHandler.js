@@ -208,7 +208,10 @@ export class CombatHandler {
     onEnemyKilled(enemy) {
         this.gm.runStatsManager.addKill();
 
-        if (enemy.type === 'boss') {
+        // Identify if this is a main boss (any boss variant that isn't a mini-boss)
+        const isMainBoss = enemy.type.startsWith('boss') && enemy.type !== 'boss_mini';
+
+        if (isMainBoss) {
             this.gm.spawnManager.stopSpawning();
         }
 
@@ -220,7 +223,8 @@ export class CombatHandler {
             if (data) {
                 const isHead = (partName === 'head');
                 let type = 'basic';
-                if (isHead && enemy.type === 'boss') type = 'boss_head';
+                // Only the main bosses drop the special boss_head which ends the wave
+                if (isHead && isMainBoss) type = 'boss_head';
                 this.gm.limbHandler.spawnLimb(data, isHead, type);
             }
         });
