@@ -32,20 +32,3 @@
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.02); }
 }
-
-.start-logo {
-  width: min(92vw, 1200px);
-  max-height: 500px;
-  object-fit: contain;
-  display: block;
-  margin: 0 auto 24px;
-}
-
-.start-fallback {
-  font-size: 2.6em;
-  color: #e74c3c;
-  text-shadow: 0 0 20px #c0392b;
-  letter-spacing: 5px;
-  text-align: center;
-  display: none;
-}

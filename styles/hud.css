@@ -626,21 +626,6 @@
   border-top: 2px solid rgba(255, 136, 0, 0.2);
 }
 
-.effects-title {
-  font-weight: bold;
-  margin-bottom: 8px;
-  font-size: 0.9em;
-  opacity: 0.8;
-}
-
-.weapon-toggle-btn.state-on { background: #33DD22; }
-.weapon-toggle-btn.state-off { background: #777; }
-
-.weapon-toggle-btn {
-  font-size: 0.85em !important;
-  padding: 6px 12px !important;
-}
-
 .weapon-effects-grid {
   display: flex;
   flex-wrap: wrap;
@@ -650,27 +635,6 @@
 .weapon-effect-badge {
   flex: 0 0 auto;
   min-width: fit-content;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--badge-color) 14%, transparent), color-mix(in srgb, var(--badge-color) 7%, transparent));
-  border: 2px solid var(--badge-color);
-  border-radius: 8px;
-  padding: 6px 10px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.85em;
-  color: var(--badge-color);
-}
-
-.badge-icon {
-  width: 18px;
-  height: 18px;
-  filter: drop-shadow(0 0 4px var(--badge-color));
-}
-
-.no-effects-msg {
-  opacity: 0.5;
-  font-style: italic;
-  font-size: 0.9em;
 }
 
 /* Floating Damage Text */

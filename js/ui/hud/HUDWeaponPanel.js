@@ -54,10 +54,10 @@ export class HUDWeaponPanel {
         if (currentMapped.lifesteal > 0) effectBadges.push({ label: 'Lifesteal', icon: '/img/icons/heart_broken.png', color: '#FF0099' });
 
         const effectsHtml = effectBadges.length > 0 ? effectBadges.map(e => `
-            <div class="weapon-effect-badge" style="--badge-color: ${e.color};">
-                <img src="${e.icon}" class="badge-icon"> ${e.label}
+            <div class="weapon-effect-badge" style="background: linear-gradient(135deg, ${e.color}22, ${e.color}11); border: 2px solid ${e.color}; border-radius: 8px; padding: 6px 10px; display: flex; align-items: center; gap: 6px; font-size: 0.85em; color: ${e.color};">
+                <img src="${e.icon}" style="width: 18px; height: 18px; filter: drop-shadow(0 0 4px ${e.color});"> ${e.label}
             </div>
-        `).join('') : '<div class="no-effects-msg">No effects equipped</div>';
+        `).join('') : '<div style="opacity: 0.5; font-style: italic; font-size: 0.9em;">No effects equipped</div>';
 
         const renderStat = (label, value, icon, isHighlight = false) => {
             const hlClass = isHighlight ? ' highlighted' : '';
@@ -87,8 +87,8 @@ export class HUDWeaponPanel {
         this.element.innerHTML = `
             <div class="weapon-details-panel">
                 <div class="weapon-header-row">
-                    <div class="weapon-title">${weapon.name} <span class="opacity-60 font-sm">Lvl ${weapon.level}</span></div>
-                    <button class="ui-btn weapon-toggle-btn ${isEnabled ? 'state-on' : 'state-off'}" id="weapon-toggle-btn">
+                    <div class="weapon-title">${weapon.name} <span style="opacity: 0.6; font-size: 0.8em;">Lvl ${weapon.level}</span></div>
+                    <button class="ui-btn weapon-toggle-btn" id="weapon-toggle-btn" style="background: ${isEnabled ? '#33DD22' : '#777'}; font-size: 0.85em; padding: 6px 12px;">
                         ${isEnabled ? 'ON' : 'OFF'}
                     </button>
                 </div>
@@ -96,7 +96,7 @@ export class HUDWeaponPanel {
                     ${statsHtml}
                 </div>
                 <div class="weapon-effects-section">
-                    <div class="effects-title">EFFECTS</div>
+                    <div style="font-weight: bold; margin-bottom: 8px; font-size: 0.9em; opacity: 0.8;">EFFECTS</div>
                     <div class="weapon-effects-grid">
                         ${effectsHtml}
                     </div>
