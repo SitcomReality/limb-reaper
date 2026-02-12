@@ -13,36 +13,20 @@ export class DevTool {
     createUI() {
         this.element = document.createElement('div');
         this.element.id = 'dev-tool-panel';
-        this.element.style.cssText = `
-            position: fixed; 
-            top: 20px; 
-            left: 20px;
-            background: rgba(30, 0, 0, 0.95); 
-            border: 2px solid #ff4444;
-            padding: 20px; 
-            border-radius: 12px; 
-            color: #ff4444;
-            font-family: 'Fredoka One', monospace; 
-            z-index: 10001; 
-            display: none;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
-            width: 240px;
-            pointer-events: auto;
-        `;
 
         this.element.innerHTML = `
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
-                <h2 style="margin:0; font-size:1.2em;">DEv TOOL</h2>
-                <span style="font-size:0.7em; background:#ff4444; color:#000; padding:2px 6px; border-radius:4px;">V</span>
+            <div class="dev-header">
+                <h2>DEv TOOL</h2>
+                <span class="dev-key-hint">V</span>
             </div>
-            <div style="display:flex; flex-direction:column; gap:12px">
-                <button id="dev-win" class="dev-btn" style="background:#ff4444; color:#fff; border:none; padding:10px; cursor:pointer; font-weight:bold; border-radius:6px; transition: opacity 0.2s;">WIN WAVE (1s)</button>
-                <button id="dev-kill-all" class="dev-btn" style="background:#800000; color:#fff; border:none; padding:10px; cursor:pointer; font-weight:bold; border-radius:6px; transition: opacity 0.2s;">KILL ALL ENEMIES</button>
-                <button id="dev-meat" class="dev-btn" style="background:#ffa500; color:#fff; border:none; padding:10px; cursor:pointer; font-weight:bold; border-radius:6px; transition: opacity 0.2s;">+1000 MEAT</button>
-                <button id="dev-kill" class="dev-btn" style="background:#000; color:#ff4444; border:1px solid #ff4444; padding:10px; cursor:pointer; font-weight:bold; border-radius:6px; transition: opacity 0.2s;">KILL PLAYER</button>
-                <button id="dev-debug-weapons" class="dev-btn" style="background:#00838F; color:#fff; border:none; padding:10px; cursor:pointer; font-weight:bold; border-radius:6px; transition: opacity 0.2s;">LOG WEAPON STATE</button>
+            <div class="dev-btn-group">
+                <button id="dev-win" class="dev-btn dev-btn-win">WIN WAVE (1s)</button>
+                <button id="dev-kill-all" class="dev-btn dev-btn-kill-all">KILL ALL ENEMIES</button>
+                <button id="dev-meat" class="dev-btn dev-btn-meat">+1000 MEAT</button>
+                <button id="dev-kill" class="dev-btn dev-btn-kill-player">KILL PLAYER</button>
+                <button id="dev-debug-weapons" class="dev-btn dev-btn-debug">LOG WEAPON STATE</button>
             </div>
-            <div style="margin-top:15px; font-size:0.75em; opacity:0.6; text-align:center;">
+            <div class="dev-footer">
                 CHEATS ENABLED
             </div>
         `;

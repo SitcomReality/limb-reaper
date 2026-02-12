@@ -13,7 +13,7 @@ export class WeaponSelectScreen {
 
         const desc = document.createElement('p');
         desc.textContent = 'Select a weapon to forge and upgrade throughout your run';
-        desc.style.cssText = 'color: #aaa; text-align: center; margin-bottom: 30px; font-size: 1.1em;';
+        desc.className = 'weapon-select-desc';
         this.element.appendChild(desc);
 
         const scrollContainer = document.createElement('div');

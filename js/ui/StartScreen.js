@@ -11,21 +11,12 @@ export class StartScreen {
             src: '/img/limbreaper.jpg',
             alt: 'Limb Reaper',
             loading: 'eager',
-            style: {
-                width: 'min(92vw, 1200px)',
-                maxHeight: '500px',
-                objectFit: 'contain',
-                display: 'block',
-                margin: '0 auto 24px'
-            }
+            className: 'start-logo'
         });
 
         const fallback = el('div', {
             textContent: 'Limb Reaper',
-            style: {
-                fontSize: '2.6em', color: '#e74c3c', textShadow: '0 0 20px #c0392b',
-                letterSpacing: '5px', textAlign: 'center', display: 'none'
-            }
+            className: 'start-fallback'
         });
 
         logoImg.addEventListener('error', () => {

@@ -172,6 +172,13 @@
   filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
 }
 
+.weapon-select-desc {
+  color: #aaa;
+  text-align: center;
+  margin-bottom: 30px;
+  font-size: 1.1em;
+}
+
 .upgrade-icon-main {
   width: 48px;
   height: 48px;

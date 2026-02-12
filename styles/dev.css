@@ -1,0 +1,201 @@
+/* dev.css — Styles for Balance Analyzer and Developer Tool */
+
+/* Balance Tool Panel */
+#balance-tool-panel {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 95%;
+  max-width: 1000px;
+  max-height: 85vh;
+  background: rgba(10, 10, 15, 0.98);
+  border: 3px solid #00E5FF;
+  border-radius: 16px;
+  padding: 20px;
+  color: #00E5FF;
+  font-family: 'Fredoka One', monospace;
+  overflow-y: auto;
+  z-index: 10000;
+  display: none;
+  box-shadow: 0 0 50px rgba(0, 229, 255, 0.3);
+  pointer-events: auto;
+}
+
+@media (min-width: 768px) {
+  #balance-tool-panel {
+    padding: 30px;
+    width: 90%;
+  }
+}
+
+.balance-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+
+.balance-header h1 {
+  margin: 0;
+  font-size: 1.5em;
+}
+
+@media (min-width: 768px) {
+  .balance-header h1 {
+    font-size: 2em;
+  }
+}
+
+.balance-close-btn {
+  background: #00E5FF;
+  color: #000;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: bold;
+  font-family: inherit;
+}
+
+.balance-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+}
+
+@media (min-width: 768px) {
+  .balance-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+  }
+}
+
+.balance-section-title {
+  color: #fff;
+  font-size: 1.1em;
+  border-bottom: 2px solid #333;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+}
+
+.balance-stats-list {
+  font-size: 0.9em;
+  opacity: 0.8;
+  line-height: 1.6;
+}
+
+.balance-recommendations {
+  margin-top: 30px;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 20px;
+  border-radius: 12px;
+}
+
+.balance-recommendations ul {
+  margin: 10px 0;
+  padding-left: 20px;
+}
+
+.balance-recommendations li {
+  margin: 5px 0;
+}
+
+.balance-ttk-table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+  margin-top: 10px;
+}
+
+.balance-ttk-table th {
+  opacity: 0.6;
+  font-size: 0.8em;
+  padding-bottom: 8px;
+}
+
+.balance-ttk-table td {
+  padding: 8px 0;
+  border-bottom: 1px solid #222;
+}
+
+.balance-copy-btn {
+  width: 100%;
+  margin-top: 30px;
+  padding: 15px;
+  background: #00E5FF;
+  color: #000;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: bold;
+  font-family: inherit;
+}
+
+/* Dev Tool Panel */
+#dev-tool-panel {
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  background: rgba(30, 0, 0, 0.95);
+  border: 2px solid #ff4444;
+  padding: 20px;
+  border-radius: 12px;
+  color: #ff4444;
+  font-family: 'Fredoka One', monospace;
+  z-index: 10001;
+  display: none;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+  width: 240px;
+  pointer-events: auto;
+}
+
+.dev-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+}
+
+.dev-header h2 {
+  margin: 0;
+  font-size: 1.2em;
+}
+
+.dev-key-hint {
+  font-size: 0.7em;
+  background: #ff4444;
+  color: #000;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.dev-btn-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dev-btn {
+  color: #fff;
+  border: none;
+  padding: 10px;
+  cursor: pointer;
+  font-weight: bold;
+  border-radius: 6px;
+  transition: opacity 0.2s;
+  font-family: inherit;
+}
+
+.dev-btn-win { background: #ff4444; }
+.dev-btn-kill-all { background: #800000; }
+.dev-btn-meat { background: #ffa500; }
+.dev-btn-kill-player { background: #000; border: 1px solid #ff4444 !important; color: #ff4444; }
+.dev-btn-debug { background: #00838F; }
+
+.dev-footer {
+  margin-top: 15px;
+  font-size: 0.75em;
+  opacity: 0.6;
+  text-align: center;
+}
