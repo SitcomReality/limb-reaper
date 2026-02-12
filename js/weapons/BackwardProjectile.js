@@ -64,6 +64,7 @@ export class BackwardProjectile extends Weapon {
                 trail: stats.trail,
                 aura: stats.aura,
                 chains: stats.chains,
+                lifesteal: stats.lifesteal,
                 owner: this.owner,
                 radius: 0.3,
                 maxRange: stats.range,

@@ -4,7 +4,7 @@ export function initializeUpgradePool(applyWeaponFn) {
     const PERCENTAGE_STATS = [
         'damageMult', 'luck', 'attackSpeed', 'dodge', 'range',
         'critChance', 'critDamage', 'aoeRadius', 'aoeDamage',
-        'dotDamage', 'dotDuration', 'vampirism', 'knockback'
+        'dotDamage', 'dotDuration', 'knockback'
     ];
 
     const stats = {};

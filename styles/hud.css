@@ -560,6 +560,83 @@
   box-shadow: 0 0 6px rgba(51, 221, 34, 0.6);
 }
 
+.weapon-details-panel {
+  padding: 16px;
+  width: 100%;
+}
+
+.weapon-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+@media (min-width: 768px) {
+  .weapon-stats-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.weapon-stat-card {
+  background: rgba(10, 10, 10, 0.6);
+  border: 2px solid rgba(255, 136, 0, 0.3);
+  border-radius: 8px;
+  padding: 10px;
+  text-align: center;
+  transition: all 0.3s;
+}
+
+.weapon-stat-card.highlighted {
+  background: rgba(255, 242, 0, 0.15);
+  border-color: #FFF200;
+  box-shadow: 0 0 12px rgba(255, 242, 0, 0.4);
+  transform: scale(1.05);
+}
+
+.weapon-stat-icon {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 6px;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+}
+
+.weapon-stat-value {
+  font-size: 1.1em;
+  font-weight: bold;
+  color: #F5F5F5;
+  margin-bottom: 2px;
+  text-shadow: 
+    -1px -1px 0 #0A0A0A,  
+     1px -1px 0 #0A0A0A,
+    -1px  1px 0 #0A0A0A,
+     1px  1px 0 #0A0A0A;
+}
+
+.weapon-stat-label {
+  font-size: 0.75em;
+  opacity: 0.7;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.weapon-effects-section {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 2px solid rgba(255, 136, 0, 0.2);
+}
+
+.weapon-effects-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.weapon-effect-badge {
+  flex: 0 0 auto;
+  min-width: fit-content;
+}
+
 /* Floating Damage Text */
 .floating-text {
   position: absolute;

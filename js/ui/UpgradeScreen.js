@@ -8,12 +8,10 @@ const STAT_ICONS = {
     range: '/img/icons/magnifying_glass.png',
     critChance: '/img/icons/target_red.png',
     critDamage: '/img/icons/target_gold.png',
-    piercing: '/img/icons/sword.png',
     aoeRadius: '/img/icons/cloud.png',
     aoeDamage: '/img/icons/cloud_thunderstorm.png',
     dotDamage: '/img/icons/clock_gold.png',
     dotDuration: '/img/icons/clock_red.png',
-    vampirism: '/img/icons/heart_broken.png',
     knockback: '/img/icons/hammer.png',
     pickupRadius: '/img/icons/magnet.png'
 };

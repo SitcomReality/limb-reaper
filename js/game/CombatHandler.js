@@ -112,12 +112,7 @@ export class CombatHandler {
                 this.gm.audioManager.playSound('hit', 0.2);
             }
 
-            // Vampirism (Player Attacking)
-            if (source && source === this.gm.player && source.stats && source.stats.vampirism > 0) {
-                this.handleVampirism(source, damage, target.root.position);
-            }
-            
-            // Weapon-specific Lifesteal
+            // Weapon Lifesteal (Player Attacking)
             if (attackData.lifesteal && attackData.lifesteal > 0 && source && source === this.gm.player) {
                 this.handleVampirism(source, damage * attackData.lifesteal, target.root.position);
             }

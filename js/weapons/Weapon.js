@@ -74,16 +74,16 @@ export class Weapon {
             aoeDamage: ((s.aoeDamage || 0) + (e.aoeDamage || 0)) * (p.aoeDamage || 1.0),
             dotDamage: ((s.dotDamage || 0) + (e.dotDamage || 0)) * (p.dotDamage || 1.0),
             dotDuration: ((s.dotDuration || 0) + (e.dotDuration || 0)) * (p.dotDuration || 1.0),
-            piercing: (s.piercing || 0) + (e.piercing || 0) + (p.piercing || 0),
+            piercing: (s.piercing || 0) + (e.piercing || 0),
             chains: (s.chains || 0) + (e.chains || 0),
+            lifesteal: (s.lifesteal || 0) + (e.lifesteal || 0),
             zoneSize: ((s.zoneSize || 0) + (e.zoneSize || 0)) * (p.aoeRadius || 1.0),
             zoneDuration: ((s.zoneDuration || 0) + (e.zoneDuration || 0)) * (p.dotDuration || 1.0),
             trail: e.trail || null,
             aura: e.aura || null,
             
             color: s.color || '#ffffff',
-            knockback: (s.knockback || 1.0) * (p.knockback || 1.0),
-            lifesteal: (s.lifesteal || 0) + (p.vampirism || 0)
+            knockback: (s.knockback || 1.0) * (p.knockback || 1.0)
         };
     }
 

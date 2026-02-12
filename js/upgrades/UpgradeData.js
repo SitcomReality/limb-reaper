@@ -1,4 +1,14 @@
 export const WEAPON_EFFECTS = {
+    targeting: {
+        id: 'targeting',
+        name: 'Auto-Targeting',
+        description: 'Projectiles track nearest enemy',
+        rarity: 'uncommon',
+        apply: (weapon) => {
+            if (!weapon.effects) weapon.effects = {};
+            weapon.effects.targeting = true;
+        }
+    },
     enable_aoe: {
         id: 'enable_aoe',
         name: 'Enable AoE',
@@ -98,6 +108,17 @@ export const WEAPON_EFFECTS = {
                 weapon.effects.aura.damage += 0.2;
             }
         }
+    },
+    lifesteal: {
+        id: 'lifesteal',
+        name: 'Life Drain',
+        description: 'Heal from damage dealt',
+        rarity: 'rare',
+        apply: (weapon) => {
+            if (!weapon.effects) weapon.effects = {};
+            if (!weapon.effects.lifesteal) weapon.effects.lifesteal = 0.05;
+            else weapon.effects.lifesteal += 0.03;
+        }
     }
 };
 
@@ -122,7 +143,6 @@ export const STAT_DEFINITIONS = [
     { key: 'aoeDamage', name: 'Splash Damage', desc: 'Increase damage of area effects (requires AoE effect)', baseIncr: 0.04 },
     { key: 'dotDamage', name: 'DoT Potency', desc: 'Damage over time ticks harder (requires DoT effect)', baseIncr: 0.08 },
     { key: 'dotDuration', name: 'DoT Duration', desc: 'Damage over time lasts longer (requires DoT effect)', baseIncr: 0.1 },
-    { key: 'vampirism', name: 'Life Leech', desc: 'Heal from damage dealt', baseIncr: 0.003 },
     { key: 'knockback', name: 'Knockback', desc: 'Push enemies further back', baseIncr: 0.05 },
     { key: 'luck', name: 'Luck', desc: 'Higher chance for rare upgrades', baseIncr: 0.04 },
     { key: 'pickupRadius', name: 'Magnetism', desc: 'Pick up limbs from further away', baseIncr: 0.4, type: 'flat' }

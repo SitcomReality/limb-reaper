@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { Weapon } from './Weapon.js';
 
-export class TargetingProjectile extends Weapon {
+export class ForwardProjectile extends Weapon {
     constructor(owner, scene) {
         super(owner, scene);
-        this.id = 'targeting_projectile';
+        this.id = 'forward_projectile';
         this.name = 'Hunter Bolt';
         this.type = 'projectile';
         this.slotIndex = 1;
@@ -25,17 +25,27 @@ export class TargetingProjectile extends Weapon {
         return `Level ${level} - Damage increased`;
     }
 
-    needsTarget() { return true; }
-
     fire(attackManager, target, stats) {
-        if (!target || !target.root) return;
         const count = stats.count || 1;
         
-        const baseDir = new THREE.Vector3().subVectors(target.root.position, this.owner.root.position).normalize();
-
         for (let i = 0; i < count; i++) {
+            let dir;
             const spread = count > 1 ? (i - (count - 1) / 2) * 0.15 : 0;
-            const dir = baseDir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), spread);
+            
+            // Check if this weapon has targeting enabled via effect
+            if (this.effects && this.effects.targeting && target && target.root) {
+                // Target nearest enemy
+                const baseDir = new THREE.Vector3().subVectors(target.root.position, this.owner.root.position).normalize();
+                dir = baseDir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), spread);
+            } else {
+                // Shoot forward in facing direction
+                dir = new THREE.Vector3(
+                    Math.sin(this.owner.root.rotation.y + spread),
+                    0,
+                    Math.cos(this.owner.root.rotation.y + spread)
+                ).normalize();
+            }
+            
             const velocity = dir.multiplyScalar(stats.speed);
 
             let fxRef = null;
@@ -64,6 +74,7 @@ export class TargetingProjectile extends Weapon {
                 trail: stats.trail,
                 aura: stats.aura,
                 chains: stats.chains,
+                lifesteal: stats.lifesteal,
                 owner: this.owner,
                 radius: 0.3,
                 maxRange: stats.range,
@@ -77,6 +88,11 @@ export class TargetingProjectile extends Weapon {
                 }
             });
         }
+    }
+
+    needsTarget() {
+        // Only needs target if targeting effect is enabled
+        return !!(this.effects && this.effects.targeting);
     }
 
     spawnLingeringZone(position, stats, attackManager) {

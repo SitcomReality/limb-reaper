@@ -5,4 +5,4 @@
 
 export { Weapon } from './weapons/Weapon.js';
 export { BackwardProjectile } from './weapons/BackwardProjectile.js';
-export { TargetingProjectile } from './weapons/TargetingProjectile.js';
+export { ForwardProjectile } from './weapons/ForwardProjectile.js';

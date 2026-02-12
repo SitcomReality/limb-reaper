@@ -4,7 +4,7 @@ import { PlayerShadow } from './player/PlayerShadow.js';
 import { MysticHead } from './player/MysticHead.js';
 import { WEAPON_EFFECTS } from './upgrades/UpgradeData.js';
 import { BackwardProjectile } from './weapons/BackwardProjectile.js';
-import { TargetingProjectile } from './weapons/TargetingProjectile.js';
+import { ForwardProjectile } from './weapons/ForwardProjectile.js';
 
 export class PlayerCharacter extends Character {
     constructor(scene) {
@@ -58,7 +58,6 @@ export class PlayerCharacter extends Character {
             aoeDamage: 1.0,
             dotDamage: 1.0,
             dotDuration: 1.0,
-            vampirism: 0,
             knockback: 1.0,
             luck: 1.0,
             pickupRadius: 2.0
@@ -80,7 +79,7 @@ export class PlayerCharacter extends Character {
     initWeapons() {
         this.weapons = [
             new BackwardProjectile(this, this.scene),
-            new TargetingProjectile(this, this.scene)
+            new ForwardProjectile(this, this.scene)
         ];
         this.weapons.forEach((w, i) => {
             w.slotIndex = i;
