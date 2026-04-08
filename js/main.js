@@ -14,11 +14,15 @@ import { ContactHandler } from './game/ContactHandler.js';
 import { IndicatorSystem } from './game/IndicatorSystem.js';
 import { BalanceTool } from '../dev/BalanceTool.js';
 import { DevTool } from '../dev/DevTool.js';
+import { createLoadingOverlay, preload } from './utils/AssetManager.js';
 
 /**
  * entry point for "Heads or Fails".
  * Orchestrates core systems and handles the main animation loop.
  */
+
+// Show loading overlay immediately, before the start screen appears.
+const loadingOverlay = createLoadingOverlay();
 
 // --- Foundation ---
 const graphics = new GraphicsContext();
@@ -121,6 +125,9 @@ window.addEventListener('keydown', (e) => {
     }
 });
 
-// Kickoff
-gameManager.setState('START_MENU');
-animate();
+// Kickoff: preload startup images, then reveal start menu and begin rendering.
+preload(loadingOverlay).then(() => {
+    loadingOverlay.remove();
+    gameManager.setState('START_MENU');
+    animate();
+});

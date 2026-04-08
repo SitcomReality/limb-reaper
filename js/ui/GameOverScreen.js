@@ -1,4 +1,5 @@
 import { createButton, el } from './UIUtils.js';
+import { img } from '../utils/AssetManager.js';
 
 export class GameOverScreen {
     constructor(parent) {
@@ -8,14 +9,14 @@ export class GameOverScreen {
         this.element = el('div', { id: 'game-over', className: 'game-over' });
         
         // Title
-        this.element.appendChild(el('h1', { innerHTML: '<img src="/img/icons/ui/skull_white.png" style="height: 1em; vertical-align: middle;"> GAME OVER' }));
+        this.element.appendChild(el('h1', { innerHTML: `<img src="${img('/img/icons/ui/skull_white.png')}" style="height: 1em; vertical-align: middle;"> GAME OVER` }));
 
         // Stats area
         this.element.appendChild(this.statsDisplay);
 
         // Restart button
         const restartBtn = createButton('RESTART', () => location.reload());
-        restartBtn.innerHTML = '<img src="/img/icons/ui/arrow_cycle_red.png" class="btn-icon"> RESTART';
+        restartBtn.innerHTML = `<img src="${img('/img/icons/ui/arrow_cycle_red.png')}" class="btn-icon"> RESTART`;
         restartBtn.style.padding = '15px 40px';
         this.element.appendChild(restartBtn);
 

@@ -1,5 +1,6 @@
 import { HUDStatsPanel } from './HUDStatsPanel.js';
 import { HUDWeaponPanel } from './HUDWeaponPanel.js';
+import { img } from '../../utils/AssetManager.js';
 
 // removed const STAT_FORMATTERS = {}
 // removed const STAT_ICONS = {}
@@ -17,14 +18,14 @@ export class HUDBottomBar {
         
         this.statsTab = document.createElement('button');
         this.statsTab.className = 'hud-tab active';
-        this.statsTab.innerHTML = '<img src="/img/icons/ui/stats.png" class="tab-icon"> Stats';
+        this.statsTab.innerHTML = `<img src="${img('/img/icons/ui/stats.png')}" class="tab-icon"> Stats`;
         this.statsTab.onclick = () => this.switchTab('stats');
 
         this.attackTabs = [];
         for (let i = 0; i < 2; i++) {
             const tab = document.createElement('button');
             tab.className = 'hud-tab';
-            tab.innerHTML = `<img src="/img/icons/ui/axe.png" class="tab-icon"><span class="tab-label">Atk ${i + 1}</span><div class="tab-progress"></div>`;
+            tab.innerHTML = `<img src="${img('/img/icons/ui/axe.png')}" class="tab-icon"><span class="tab-label">Atk ${i + 1}</span><div class="tab-progress"></div>`;
             tab.onclick = () => this.switchTab(`weapon-${i}`);
             this.tabControls.appendChild(tab);
             this.attackTabs.push({
@@ -36,7 +37,7 @@ export class HUDBottomBar {
         
         this.collapseBtn = document.createElement('button');
         this.collapseBtn.className = 'hud-collapse-btn';
-        this.collapseBtn.innerHTML = '<img src="/img/icons/ui/arrow_up_green.png" class="collapse-icon">';
+        this.collapseBtn.innerHTML = `<img src="${img('/img/icons/ui/arrow_up_green.png')}" class="collapse-icon">`;
         this.collapseBtn.onclick = () => this.toggleCollapse();
         
         this.tabControls.appendChild(this.statsTab);

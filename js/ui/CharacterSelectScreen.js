@@ -1,4 +1,6 @@
 import { CHARACTER_TYPES } from '../player/CharacterConfigs.js';
+import { STAT_ICONS } from './hud/HUDConstants.js';
+import { img } from '../utils/AssetManager.js';
 
 export class CharacterSelectScreen {
     constructor(parent, onSelect) {
@@ -16,21 +18,6 @@ export class CharacterSelectScreen {
 
         const buttonContainer = document.createElement('div');
         buttonContainer.className = 'char-grid';
-
-        const STAT_ICONS = {
-            maxHealth: '/img/icons/heart.png',
-            damageMult: '/img/icons/bicep.png',
-            moveSpeed: '/img/icons/skip.png',
-            attackSpeed: '/img/icons/lightning_blue.png',
-            knockback: '/img/icons/hammer.png',
-            vampirism: '/img/icons/heart_broken.png',
-            critChance: '/img/icons/target_red.png',
-            critDamage: '/img/icons/target_gold.png',
-            piercing: '/img/icons/sword.png',
-            dotDamage: '/img/icons/clock_gold.png',
-            dotDuration: '/img/icons/clock_red.png',
-            aoeRadius: '/img/icons/cloud.png'
-        };
 
         Object.keys(CHARACTER_TYPES).forEach(id => {
             const config = CHARACTER_TYPES[id];
@@ -53,7 +40,7 @@ export class CharacterSelectScreen {
             const weaponDiv = document.createElement('div');
             weaponDiv.className = 'char-weapon';
             const weaponName = config.weaponClass ? (new config.weaponClass({ stats: {} }, null)).name : "Dual Projectiles";
-            weaponDiv.innerHTML = `<img src="/img/icons/ui/star_blue.png" class="char-stat-icon"> ${weaponName}`;
+            weaponDiv.innerHTML = `<img src="${img('/img/icons/ui/star_blue.png')}" class="char-stat-icon"> ${weaponName}`;
 
             // Best stats display
             const statsDiv = document.createElement('div');

@@ -1,3 +1,5 @@
+import { img } from '../../utils/AssetManager.js';
+
 export class HUDTopBar {
     constructor(parent, onPause) {
         this.element = document.createElement('div');
@@ -52,10 +54,10 @@ export class HUDTopBar {
 
         this.meatDisplay = document.createElement('div');
         this.meatDisplay.className = 'meat-display';
-        this.meatDisplay.innerHTML = `<img src="/img/icons/ui/meatchunk.png" class="hud-icon-sm" alt="Meat"> <div class="wave-display" style="margin:0">0</div>`;
+        this.meatDisplay.innerHTML = `<img src="${img('/img/icons/ui/meatchunk.png')}" class="hud-icon-sm" alt="Meat"> <div class="wave-display" style="margin:0">0</div>`;
 
         const pauseBtn = document.createElement('button');
-        pauseBtn.innerHTML = '<img src="/img/icons/ui/cog.png" class="hud-icon" alt="Pause">';
+        pauseBtn.innerHTML = `<img src="${img('/img/icons/ui/cog.png')}" class="hud-icon" alt="Pause">`;
         pauseBtn.className = 'pause-btn';
         pauseBtn.onclick = onPause;
 
@@ -111,7 +113,7 @@ export class HUDTopBar {
         
         if (seconds <= 0) {
             // Show ominous skull when time is up in a boss fight
-            this.timerDisplay.innerHTML = `<img src="/img/icons/ui/skull_cream.png" style="height: 1em; width: auto; vertical-align: middle; filter: drop-shadow(0 0 5px #ff0000);">`;
+            this.timerDisplay.innerHTML = `<img src="${img('/img/icons/ui/skull_cream.png')}" style="height: 1em; width: auto; vertical-align: middle; filter: drop-shadow(0 0 5px #ff0000);">`;
             this.timerDisplay.style.color = '#ff4444';
             this.timerDisplay.style.transform = `scale(${1.2 + Math.sin(Date.now() * 0.005) * 0.1})`;
             return;

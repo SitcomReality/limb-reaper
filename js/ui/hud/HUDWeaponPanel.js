@@ -1,3 +1,5 @@
+import { img } from '../../utils/AssetManager.js';
+
 export class HUDWeaponPanel {
     constructor(parent) {
         this.element = document.createElement('div');
@@ -43,15 +45,15 @@ export class HUDWeaponPanel {
         const isEnabled = (weapon.enabled === undefined) ? true : weapon.enabled;
         
         const effectBadges = [];
-        if (currentMapped.targeting) effectBadges.push({ label: 'Targeting', icon: '/img/icons/target_red.png', color: '#00E5FF' });
-        if (currentMapped.aoeRadius > 0) effectBadges.push({ label: 'AoE', icon: '/img/icons/cloud.png', color: '#FF6600' });
-        if (currentMapped.dotDamage > 0) effectBadges.push({ label: 'DoT', icon: '/img/icons/clock_gold.png', color: '#FFA500' });
-        if (currentMapped.piercing > 0) effectBadges.push({ label: `Pierce x${currentMapped.piercing}`, icon: '/img/icons/sword.png', color: '#33DD22' });
-        if (currentMapped.chains > 0) effectBadges.push({ label: `Chain x${currentMapped.chains}`, icon: '/img/icons/lightning_blue.png', color: '#FFF200' });
-        if (currentMapped.trail) effectBadges.push({ label: 'Trail', icon: '/img/icons/skip.png', color: '#0070dd' });
-        if (currentMapped.aura) effectBadges.push({ label: 'Aura', icon: '/img/icons/cloud_thunderstorm.png', color: '#a335ee' });
-        if (currentMapped.zoneSize > 0) effectBadges.push({ label: 'Lingering', icon: '/img/icons/clock_red.png', color: '#ff8000' });
-        if (currentMapped.lifesteal > 0) effectBadges.push({ label: 'Lifesteal', icon: '/img/icons/heart_broken.png', color: '#FF0099' });
+        if (currentMapped.targeting) effectBadges.push({ label: 'Targeting', icon: img('/img/icons/target_red.png'), color: '#00E5FF' });
+        if (currentMapped.aoeRadius > 0) effectBadges.push({ label: 'AoE', icon: img('/img/icons/cloud.png'), color: '#FF6600' });
+        if (currentMapped.dotDamage > 0) effectBadges.push({ label: 'DoT', icon: img('/img/icons/clock_gold.png'), color: '#FFA500' });
+        if (currentMapped.piercing > 0) effectBadges.push({ label: `Pierce x${currentMapped.piercing}`, icon: img('/img/icons/sword.png'), color: '#33DD22' });
+        if (currentMapped.chains > 0) effectBadges.push({ label: `Chain x${currentMapped.chains}`, icon: img('/img/icons/lightning_blue.png'), color: '#FFF200' });
+        if (currentMapped.trail) effectBadges.push({ label: 'Trail', icon: img('/img/icons/skip.png'), color: '#0070dd' });
+        if (currentMapped.aura) effectBadges.push({ label: 'Aura', icon: img('/img/icons/cloud_thunderstorm.png'), color: '#a335ee' });
+        if (currentMapped.zoneSize > 0) effectBadges.push({ label: 'Lingering', icon: img('/img/icons/clock_red.png'), color: '#ff8000' });
+        if (currentMapped.lifesteal > 0) effectBadges.push({ label: 'Lifesteal', icon: img('/img/icons/heart_broken.png'), color: '#FF0099' });
 
         const effectsHtml = effectBadges.length > 0 ? effectBadges.map(e => `
             <div class="weapon-effect-badge" style="background: linear-gradient(135deg, ${e.color}22, ${e.color}11); border: 2px solid ${e.color}; border-radius: 8px; padding: 6px 10px; display: flex; align-items: center; gap: 6px; font-size: 0.85em; color: ${e.color};">
@@ -78,10 +80,10 @@ export class HUDWeaponPanel {
         };
 
         const statsHtml = `
-            ${renderStat('Damage', currentMapped.damage.toFixed(1), '/img/icons/bicep.png', checkHighlight('damage', ['damageMult']))}
-            ${renderStat('Cooldown', currentMapped.cooldown.toFixed(2) + 's', '/img/icons/lightning_blue.png', checkHighlight('cooldown', ['attackSpeed']))}
-            ${renderStat('Range', currentMapped.range.toFixed(1), '/img/icons/magnifying_glass.png', checkHighlight('range', ['range']))}
-            ${currentMapped.count > 1 ? renderStat('Count', currentMapped.count, '/img/icons/target_gold.png') : ''}
+            ${renderStat('Damage', currentMapped.damage.toFixed(1), img('/img/icons/bicep.png'), checkHighlight('damage', ['damageMult']))}
+            ${renderStat('Cooldown', currentMapped.cooldown.toFixed(2) + 's', img('/img/icons/lightning_blue.png'), checkHighlight('cooldown', ['attackSpeed']))}
+            ${renderStat('Range', currentMapped.range.toFixed(1), img('/img/icons/magnifying_glass.png'), checkHighlight('range', ['range']))}
+            ${currentMapped.count > 1 ? renderStat('Count', currentMapped.count, img('/img/icons/target_gold.png')) : ''}
         `;
 
         this.element.innerHTML = `
