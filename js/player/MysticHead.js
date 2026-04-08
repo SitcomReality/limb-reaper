@@ -1,13 +1,14 @@
 import * as THREE from 'three';
+import { img } from '../utils/AssetManager.js';
 
 const HEAD_LIGHT_INTENSITY = 60;
 const HEAD_LIGHT_DISTANCE = 5000;
 const HEAD_LIGHT_DECAY = 2.2;
 
 const textureLoader = new THREE.TextureLoader();
-const smokeTex = textureLoader.load('/img/texture_smoke.png');
+const smokeTex = textureLoader.load(img('/img/texture_smoke.png'));
 smokeTex.wrapS = smokeTex.wrapT = THREE.RepeatWrapping;
-const cracksTex = textureLoader.load('/img/texture_cracks.png');
+const cracksTex = textureLoader.load(img('/img/texture_cracks.png'));
 cracksTex.wrapS = cracksTex.wrapT = THREE.RepeatWrapping;
 
 export class MysticHead {

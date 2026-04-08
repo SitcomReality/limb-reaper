@@ -1,4 +1,5 @@
 import { createButton, el } from './UIUtils.js';
+import { img } from '../utils/AssetManager.js';
 
 export class StartScreen {
     constructor(parent, onNewGame, onContinue, gameManager) {
@@ -8,7 +9,7 @@ export class StartScreen {
 
         // Title: use image logo with accessible text fallback
         const logoImg = el('img', {
-            src: '/img/limbreaper.jpg',
+            src: img('/img/limbreaper.jpg'),
             alt: 'Limb Reaper',
             loading: 'eager',
             style: {

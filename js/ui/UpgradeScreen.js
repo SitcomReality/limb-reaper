@@ -1,20 +1,5 @@
-const STAT_ICONS = {
-    maxHealth: '/img/icons/heart.png',
-    damageMult: '/img/icons/bicep.png',
-    luck: '/img/icons/clover.png',
-    moveSpeed: '/img/icons/skip.png',
-    attackSpeed: '/img/icons/lightning_blue.png',
-    dodge: '/img/icons/shield.png',
-    range: '/img/icons/magnifying_glass.png',
-    critChance: '/img/icons/target_red.png',
-    critDamage: '/img/icons/target_gold.png',
-    aoeRadius: '/img/icons/cloud.png',
-    aoeDamage: '/img/icons/cloud_thunderstorm.png',
-    dotDamage: '/img/icons/clock_gold.png',
-    dotDuration: '/img/icons/clock_red.png',
-    knockback: '/img/icons/hammer.png',
-    pickupRadius: '/img/icons/magnet.png'
-};
+import { STAT_ICONS } from './hud/HUDConstants.js';
+import { img } from '../utils/AssetManager.js';
 
 export class UpgradeScreen {
     constructor(parent, onUpgradeSelect, onSkip, onRefresh) {
@@ -99,7 +84,7 @@ export class UpgradeScreen {
             this.skipBtn.textContent = 'Continue';
             this.refreshBtn.style.display = 'block';
             const canRefresh = meatAvailable >= refreshCost;
-            this.refreshBtn.innerHTML = `<img src="/img/icons/ui/arrow_cycle_green.png" class="btn-icon"> Reroll (${refreshCost})`;
+            this.refreshBtn.innerHTML = `<img src="${img('/img/icons/ui/arrow_cycle_green.png')}" class="btn-icon"> Reroll (${refreshCost})`;
             this.refreshBtn.disabled = !canRefresh;
             this.refreshBtn.style.opacity = canRefresh ? '1' : '0.5';
         }
@@ -173,10 +158,10 @@ export class UpgradeScreen {
             
             card.appendChild(rarity);
             const iconPath = upgrade.type === 'stat' ? STAT_ICONS[upgrade.statKey] :
-                             upgrade.type === 'health' ? '/img/icons/ui/plus.png' :
-                             upgrade.type === 'weapon_upgrade' ? '/img/icons/ui/arrow_up_gold.png' :
-                             upgrade.type === 'weapon_effect' ? '/img/icons/ui/star_gold.png' :
-                             '/img/icons/ui/star_blue.png';
+                             upgrade.type === 'health' ? img('/img/icons/ui/plus.png') :
+                             upgrade.type === 'weapon_upgrade' ? img('/img/icons/ui/arrow_up_gold.png') :
+                             upgrade.type === 'weapon_effect' ? img('/img/icons/ui/star_gold.png') :
+                             img('/img/icons/ui/star_blue.png');
 
             if (iconPath) {
                 const icon = document.createElement('img');

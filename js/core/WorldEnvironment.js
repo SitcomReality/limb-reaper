@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { img } from '../utils/AssetManager.js';
 
 /**
  * WorldEnvironment
@@ -20,7 +21,7 @@ export class WorldEnvironment {
     initGround() {
         const planeGeo = new THREE.PlaneGeometry(500, 500);
         const textureLoader = new THREE.TextureLoader();
-        const grassTex = textureLoader.load('/img/texture_bluerock.jpg');
+        const grassTex = textureLoader.load(img('/img/texture_bluerock.jpg'));
         
         grassTex.wrapS = THREE.RepeatWrapping;
         grassTex.wrapT = THREE.RepeatWrapping;

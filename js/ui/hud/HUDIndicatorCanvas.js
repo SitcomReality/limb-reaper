@@ -1,3 +1,5 @@
+import { img } from '../../utils/AssetManager.js';
+
 export class HUDIndicatorCanvas {
     constructor(parent) {
         this.element = document.createElement('canvas');
@@ -10,7 +12,7 @@ export class HUDIndicatorCanvas {
         window.addEventListener('resize', () => this.resize());
 
         this.meatImage = new Image();
-        this.meatImage.src = '/img/icons/ui/meatchunk.png';
+        this.meatImage.src = img('/img/icons/ui/meatchunk.png');
         this.meatAnimations = [];
         this._lastTime = performance.now();
     }
