@@ -139,11 +139,24 @@ export class UpgradeManager {
             }
         }
 
+        // Weapon effects are offered at every forge (not just after boss
+        // kills) so builds are archetype-defining choices, not rare RNG.
+        if (isForge) {
+            const effectOffers = this.getRandomWeaponEffects(2, player);
+            const effectCost = Math.floor((20 + waveNumber * 3) * (1 + waveNumber * 0.2));
+            effectOffers.forEach(e => {
+                e.actualCost = effectCost;
+                e.isUpgrade = false;
+                this.offeredCosts[e.id] = effectCost;
+                selected.push(e);
+            });
+        }
+
         // Add health option
         const healthOption = this.generateHealthOption(luck);
         const healthCost = Math.floor(8 + (waveNumber * 3));
         healthOption.actualCost = healthCost;
-        
+
         this.offeredCosts[healthOption.id] = healthOption.actualCost;
         this.lastOfferedHealth = healthOption;
         selected.push(healthOption);

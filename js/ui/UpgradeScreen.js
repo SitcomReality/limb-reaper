@@ -36,7 +36,7 @@ export class UpgradeScreen {
         // Actions Bar - now moved into content area for better flow
         this.actionsBar = document.createElement('div');
         this.actionsBar.className = 'upgrade-actions';
-        
+
         this.confirmBtn = document.createElement('button');
         this.confirmBtn.className = 'ui-btn upgrade-confirm-btn';
         this.confirmBtn.onclick = () => this.confirmSelection();
@@ -57,9 +57,51 @@ export class UpgradeScreen {
         this.actionsBar.appendChild(this.refreshBtn);
         this.actionsBar.appendChild(this.skipBtn);
 
+        // Reforge: free effect lock-in killer (design doc step 3)
+        this.reforgeSection = document.createElement('div');
+        this.reforgeSection.className = 'reforge-section';
+
         this.element.appendChild(this.header);
         this.element.appendChild(this.content);
-        this.content.appendChild(this.actionsBar); // Appended inside content to follow the grid
+        // Actions + reforge live OUTSIDE the scroll area so they are
+        // always visible (sticky-in-scroll misrenders in Firefox).
+        this.element.appendChild(this.reforgeSection);
+        this.element.appendChild(this.actionsBar);
+    }
+
+    /**
+     * Per-slot "clear all effects" rows. Free, so players can dump a bad
+     * build identity and re-forge without losing meat.
+     */
+    renderReforge(player) {
+        this.reforgeSection.innerHTML = '';
+        if (!player || !Array.isArray(player.weapons)) return;
+
+        const title = document.createElement('div');
+        title.className = 'reforge-title';
+        title.textContent = 'REFORGE — clear a slot’s effects (free)';
+        this.reforgeSection.appendChild(title);
+
+        player.weapons.forEach((w, i) => {
+            const effects = Object.keys(w.effects || {});
+            const row = document.createElement('div');
+            row.className = 'reforge-row';
+
+            const label = document.createElement('span');
+            label.className = 'reforge-slot';
+            label.textContent = `Slot ${i + 1}: ${w.name}${effects.length ? ' — ' + effects.length + ' effect' + (effects.length > 1 ? 's' : '') : ' (no effects)'}`;
+            row.appendChild(label);
+
+            const btn = document.createElement('button');
+            btn.className = 'ui-btn reforge-btn';
+            btn.textContent = 'CLEAR EFFECTS';
+            btn.disabled = effects.length === 0;
+            btn.style.opacity = effects.length === 0 ? '0.4' : '1';
+            btn.onclick = () => this.onReforge?.(i);
+            row.appendChild(btn);
+
+            this.reforgeSection.appendChild(row);
+        });
     }
 
     show(upgrades, screenType = 'stat', meatAvailable = 0, player = null, nextWave = 1, refreshCost = 0) {
@@ -79,7 +121,7 @@ export class UpgradeScreen {
             this.refreshBtn.style.display = 'none';
         } else {
             this.element.style.background = 'radial-gradient(circle at 30% 40%, rgba(255, 136, 0, 0.12) 0%, transparent 50%), radial-gradient(circle at 70% 60%, rgba(51, 221, 34, 0.1) 0%, transparent 50%), #1A1A1A';
-            this.title.textContent = 'STAT UPGRADES';
+            this.title.textContent = 'THE FORGE';
             this.confirmBtn.textContent = 'PURCHASE';
             this.skipBtn.textContent = 'Continue';
             this.refreshBtn.style.display = 'block';
@@ -94,7 +136,13 @@ export class UpgradeScreen {
         this.skipBtn.style.display = 'block';
 
         this.renderCards(upgrades, meatAvailable);
-        
+
+        if (screenType === 'stat') {
+            this.renderReforge(player);
+        } else {
+            this.reforgeSection.innerHTML = '';
+        }
+
         this.onHealthPreviewCancel?.();
         this.onStatPreview?.(null);
     }
@@ -211,8 +259,8 @@ export class UpgradeScreen {
 
     confirmSelection() {
         if (!this.selectedUpgrade) return;
-        
-        if (this.screenType === 'effect') {
+
+        if (this.screenType === 'effect' || this.selectedUpgrade.type === 'weapon_effect') {
             // Show slot selection
             this.showSlotSelection();
         } else {

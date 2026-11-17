@@ -122,6 +122,9 @@ export function createLoadingOverlay() {
             overlay.style.transition = 'opacity 0.3s';
             overlay.style.opacity = '0';
             setTimeout(() => overlay.remove(), 300);
+            // Failsafe: guarantee the boot overlay leaves the DOM even if
+            // timers or the compositor stall (e.g. throttled headless runs).
+            setTimeout(() => { if (overlay.isConnected) overlay.remove(); }, 2000);
         },
     };
 }

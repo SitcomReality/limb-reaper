@@ -75,10 +75,16 @@ export class UI {
         }
 
         this.forgeScreen.show(upgrades, 'stat', meatAvailable, player, nextWave, refreshCost);
-        
+
         this.forgeScreen.onHealthPreview = (percent) => this.hud.showHealthPreview(percent);
         this.forgeScreen.onHealthPreviewCancel = () => this.hud.hideHealthPreview();
         this.forgeScreen.onStatPreview = (changes) => this.hud.previewStats(player, changes);
+        this.forgeScreen.onReforge = (slotIndex) => {
+            const weapon = player.weapons[slotIndex];
+            if (weapon) weapon.effects = {};
+            this.updateWeapons(player.weapons || []);
+            this.forgeScreen.renderReforge(player);
+        };
     }
 
     showWeaponEffects(effects, player) {
