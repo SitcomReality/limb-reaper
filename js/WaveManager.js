@@ -8,21 +8,34 @@ export class WaveManager {
         return this.generateWaveSchedule(waveNumber);
     }
 
+    /**
+     * Wave length in seconds. Wave 1 is a short, action-dense teaser so the
+     * first forge (and first build decision) lands ~20s into the run.
+     */
+    static waveDuration(waveNumber) {
+        if (waveNumber <= 1) return 20;
+        if (waveNumber === 2) return 30;
+        if (waveNumber <= 5) return 45;
+        return 60;
+    }
+
     generateWaveSchedule(waveNumber) {
         const enemies = [];
         const isBossWave = waveNumber % 3 === 0;
-        const duration = 60;
-        const bossDelay = 60;
-        
-        const baseInterval = Math.max(1.0, 4.5 - (waveNumber * 0.2));
+        const duration = WaveManager.waveDuration(waveNumber);
+        const bossDelay = duration;
+
+        const baseInterval = Math.max(1.0, 3.0 - (waveNumber * 0.15));
+
+        // First enemy lands almost immediately, with a brisk-but-fair
+        // opening burst so minute one never idles.
         let currentTime = 0;
-        
-        // Regular enemy loop: stops 1s before the boss/wave end
         const spawnCutoff = duration - 1;
 
         while (currentTime < spawnCutoff) {
-            let currentInterval = baseInterval;
-            if (currentTime < 30) currentInterval = baseInterval * (1.5 - (currentTime / 60));
+            let currentInterval;
+            if (currentTime < 10) currentInterval = 1.6;
+            else if (currentTime < 30) currentInterval = baseInterval * (1.1 - (currentTime / 120));
             else currentInterval = baseInterval * 0.8;
 
             currentTime += currentInterval;
