@@ -1,4 +1,5 @@
 import { PlayerCharacter } from '../PlayerCharacter.js';
+import { pickBoons, applyBoon } from '../player/Boons.js';
 
 /**
  * UIBridge
@@ -18,6 +19,16 @@ export class UIBridge {
     setupHandlers() {
         this.ui.onNewGame = () => {
             this.initPlayer();
+            this.gm.setState('BOON_SELECT');
+        };
+
+        this.ui.onBoonSelect = (boon) => {
+            if (this.player) applyBoon(this.player, boon);
+            this.syncHUD();
+            this.gm.startNewGame();
+        };
+
+        this.ui.onBoonSkip = () => {
             this.gm.startNewGame();
         };
 
@@ -89,6 +100,9 @@ export class UIBridge {
         switch (state) {
             case 'START_MENU':
                 this.ui.showStartScreen(this.gm.saveManager.hasSave());
+                break;
+            case 'BOON_SELECT':
+                this.ui.showBoonScreen(pickBoons(3));
                 break;
             case 'PLAYING':
                 this.ui.showHUD();

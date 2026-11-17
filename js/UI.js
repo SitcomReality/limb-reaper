@@ -5,6 +5,7 @@ import { HUD } from './ui/HUD.js';
 import { UpgradeScreen } from './ui/UpgradeScreen.js';
 import { WaveReadyScreen } from './ui/WaveReadyScreen.js';
 import { GameOverScreen } from './ui/GameOverScreen.js';
+import { BoonSelectScreen } from './ui/BoonSelectScreen.js';
 import { FloatingTextManager } from './ui/FloatingText.js';
 
 export class UI {
@@ -21,6 +22,7 @@ export class UI {
 
         this.startScreen = new StartScreen(this.container, () => this.onNewGame?.(), () => this.onContinue?.(), this.gameManager);
         this.weaponSelect = new WeaponSelectScreen(this.container, (weaponId) => this.onWeaponSelect?.(weaponId));
+        this.boonScreen = new BoonSelectScreen(this.container, (boon) => this.onBoonSelect?.(boon), () => this.onBoonSkip?.());
         this.hud = new HUD(this.container, () => this.gameManager.pauseGame());
         this.forgeScreen = new UpgradeScreen(this.container, (id, slot) => this.onUpgradeSelect?.(id, slot), () => this.onUpgradeSkip?.(), () => this.gameManager.upgradeHandler.refreshForge(window.playerRef));
         this.waveReady = new WaveReadyScreen(this.container, () => this.onWaveStartConfirm?.());
@@ -32,6 +34,7 @@ export class UI {
     hideAll() {
         this.startScreen.hide();
         this.weaponSelect.hide();
+        this.boonScreen.hide();
         this.hud.hide();
         this.forgeScreen.hide();
         this.waveReady.hide();
@@ -52,6 +55,12 @@ export class UI {
     showWeaponSelect() {
         this.hideAll();
         this.weaponSelect.show();
+    }
+
+    showBoonScreen(boons) {
+        this.hideAll();
+        this.hideFade();
+        this.boonScreen.show(boons);
     }
 
     showHUD() {

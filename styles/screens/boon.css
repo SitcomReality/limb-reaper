@@ -1,0 +1,113 @@
+/* Boon picker — run-start archetype choice */
+#boon-screen {
+  position: fixed;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background:
+    radial-gradient(circle at 50% 35%, rgba(255, 80, 0, 0.14) 0%, transparent 55%),
+    #101010;
+  z-index: 45;
+  padding: 20px;
+  pointer-events: auto;
+}
+
+.boon-subtitle {
+  color: #aaa;
+  font-size: 1em;
+  letter-spacing: 2px;
+  margin-top: -10px;
+}
+
+.boon-grid {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 1000px;
+}
+
+.boon-card {
+  display: flex;
+  flex-direction: column;
+  width: 260px;
+  min-height: 250px;
+  padding: 18px 16px;
+  background: linear-gradient(160deg, #242424 0%, #161616 100%);
+  border: 3px solid #444;
+  border-radius: 14px;
+  color: #eee;
+  cursor: pointer;
+  text-align: center;
+  font-family: inherit;
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+
+.boon-card:hover {
+  transform: translateY(-4px) scale(1.02);
+  border-color: #ff8800;
+  box-shadow: 0 0 24px rgba(255, 136, 0, 0.35);
+}
+
+.boon-name {
+  font-family: 'Luckiest Guy', sans-serif;
+  font-size: 1.3em;
+  letter-spacing: 1px;
+  color: #ffcc00;
+  text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000;
+  margin-bottom: 6px;
+}
+
+.boon-desc {
+  color: #bbb;
+  font-size: 0.85em;
+  min-height: 2.4em;
+  margin-bottom: 10px;
+}
+
+.boon-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.boon-chip {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 8px;
+  padding: 3px 8px;
+  font-size: 0.72em;
+  color: #9df;
+}
+
+.boon-signature {
+  margin-top: auto;
+  border-top: 1px solid rgba(255, 200, 0, 0.35);
+  padding-top: 8px;
+  font-size: 0.78em;
+  color: #ffd700;
+  letter-spacing: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.boon-signature-none {
+  color: #777;
+  border-top-color: rgba(255, 255, 255, 0.12);
+  letter-spacing: 1px;
+}
+
+.boon-star { width: 16px; height: 16px; }
+
+.boon-skip-btn {
+  width: auto;
+  font-size: 0.85em;
+  opacity: 0.75;
+}

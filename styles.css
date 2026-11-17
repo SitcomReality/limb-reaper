@@ -8,5 +8,6 @@
 @import './styles/screens/upgrade.css';
 @import './styles/screens/game-over.css';
 @import './styles/screens/wave-ready.css';
+@import './styles/screens/boon.css';
 @import './styles/hud.css';
 @import './styles/game.css';
