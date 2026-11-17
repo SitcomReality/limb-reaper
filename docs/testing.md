@@ -44,7 +44,9 @@ What it does, in order:
 | `title` | document title is `Limb Reaper` |
 | `start-menu` | `#start-screen` is visible (+ screenshot) |
 | `new-game` | clicking `NEW GAME` works |
-| `wave-ready` | the wave-ready panel appears |
+| `boons` | the boon picker shows three cards (+ screenshot) |
+| `pick-boon` | clicking a card applies it and leaves `BOON_SELECT` |
+| `wave-ready` | the wave-ready panel appears (+ screenshot) |
 | `start-wave` | `START NEXT WAVE` starts the wave |
 | `playing` | state is `PLAYING` and the renderer draws >1000 triangles |
 | `player-moves` | holding `W` moves `player.root.position` |
@@ -54,7 +56,7 @@ What it does, in order:
 ### Expected result — read this before judging a red run
 
 ```
-checks: 12/13 passed, 2 warning(s)
+checks: 19/20 passed, 2 warning(s)
 ✗ canvas has content: every canvas measured zero painted samples
 ! canvas[0]: no 2d context
 ```
@@ -73,7 +75,9 @@ The real "is it drawing?" evidence is in the same report:
 - `player-moves` → `{"moved":2.796}`
 - `no page errors` / `no console errors` / `no external requests` all pass
 
-So: **12/13 with only that failure is a pass.** Any other failure is real.
+So: **19/20 with only that failure is a pass.** Any other failure is real. The
+step count grows whenever `webgame.config.json` gains a step — trust the
+`checks:` ratio, not the number quoted here.
 
 Artifacts land in `.artifacts/webgame/<timestamp>-limb-reaper/`: `report.json`,
 `summary.txt`, the per-step screenshots and `failure.png`.
@@ -93,7 +97,7 @@ node /home/reality/.dsh/skills/setup-project/scripts/serve.mjs . --port=8181
 Automated coverage stops at "wave 1 is running". Before a release, also check by
 hand:
 
-- [ ] Start screen → `NEW GAME` → wave-ready → play; no console errors.
+- [ ] Start screen → `NEW GAME` → boon picker (3 cards) → wave-ready → play; no console errors.
 - [ ] Movement with WASD/arrows; `Esc` pauses and resumes.
 - [ ] Touch device or emulated touch: the nipplejs joystick appears and moves
       the player (this path is **not** covered by the smoke test).

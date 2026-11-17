@@ -23,9 +23,22 @@ export class UIBridge {
         };
 
         this.ui.onBoonSelect = (boon) => {
-            if (this.player) applyBoon(this.player, boon);
-            this.syncHUD();
+            // startNewGame() resets the upgrade manager, so the boon's signature
+            // effect is recorded in the fresh run's upgrade history afterwards —
+            // reapplyUpgrades() then restores it when a save is continued.
             this.gm.startNewGame();
+            if (!this.player) return;
+            applyBoon(this.player, boon);
+            if (boon.effectId) {
+                this.gm.upgradeManager.appliedUpgrades.push({
+                    id: boon.effectId,
+                    slotIndex: boon.effectSlot,
+                    name: `${boon.name} — signature`,
+                    wave: 0
+                });
+            }
+            this.syncHUD();
+            this.gm.saveGame(this.player);
         };
 
         this.ui.onBoonSkip = () => {

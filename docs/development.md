@@ -39,7 +39,11 @@ another port (`8181`, `3000`, `5173`, `4321`) or let the server choose
 
 1. A short `LOADING...` overlay while the startup images preload.
 2. The start screen with the **Limb Reaper** logo and `NEW GAME`.
-3. `NEW GAME` → the wave-ready panel → `START NEXT WAVE` → gameplay.
+3. `NEW GAME` → the **boon picker** (three cards) → the wave-ready panel →
+   `START NEXT WAVE` → gameplay.
+
+`SKIP` on the boon picker starts the plain Reaper. Continuing a saved run skips
+the picker and restores the boon's stats and signature effect.
 
 Audio starts only after the first click/keypress (browser autoplay policy); the
 `AudioManager` attaches `resume` listeners for that.

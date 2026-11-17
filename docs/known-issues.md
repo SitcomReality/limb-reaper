@@ -1,7 +1,8 @@
 # Known issues
 
-Found during setup on 2026-11-18. None of these were fixed — they are gameplay,
-design, or content decisions rather than setup breakage. Ordered by severity.
+Found during setup on 2026-11-18, then revisited during the loop redesign the
+same day. M1 and M2 were fixed by that pass; the rest are still open. Ordered by
+severity.
 
 ## High — release blocker
 
@@ -21,28 +22,21 @@ design, or content decisions rather than setup breakage. Ordered by severity.
 
 ## Medium
 
-### M1. The cheat menu ships in the production build
+### M1. The cheat menu ships in the production build — **fixed 2026-11-18**
 
-- **Evidence:** `js/main.js:16` imports `DevTool`, `js/main.js:42`
-  instantiates it, and `js/main.js:127` binds the `V` key. `dev/DevTool.js`
-  exposes `WIN WAVE (1s)`, `KILL ALL ENEMIES`, `+1000 MEAT`, `KILL PLAYER`,
-  `RESTART`.
-- **Impact:** any player can read the source (it is a static site), press `V`,
-  and skip or trivialise the game. It also puts debug buttons in the tab order.
-- **Suggested fix:** gate the dev tools behind an explicit opt-in — a
-  `?dev=1` query flag, a `localhost` check, or a build-time constant — and keep
-  them out of the default bundle. A separate `dev.html` entry is another option.
+- **Was:** `DevTool` was instantiated and bound to `V` unconditionally, so any
+  player could skip waves or grant themselves meat.
+- **Fix (`f03c8fb`):** `js/main.js` now computes
+  `devEnabled = ?dev flag || localhost hostname`; `BalanceTool`/`DevTool` are
+  only constructed and their keys only bound when that is true.
+- **Verify:** on a LAN host or the published site, `V` and `B` do nothing and
+  `window.devToolRef`/`window.balanceToolRef` stay undefined.
 
-### M2. Dev and balance overlays are constructed unconditionally
+### M2. Dev and balance overlays are constructed unconditionally — **fixed 2026-11-18**
 
-- **Evidence:** `js/main.js:41-42` (`new BalanceTool()`, `new DevTool()`) run at
-  boot, and both build their DOM in their constructors
-  (`dev/BalanceTool.js:11`, `dev/DevTool.js:9`).
-- **Impact:** every visitor pays the DOM construction and keeps two hidden
-  panels in the document; the `B` key also opens the balance overlay
-  (`js/main.js:124`) even though the player is never meant to see it.
-- **Suggested fix:** create them lazily on the first keypress that needs them
-  (same change as M1).
+- **Was:** both tools built their DOM at boot for every visitor.
+- **Fix (`f03c8fb`):** same gate as M1 — neither constructor runs unless dev
+  mode is enabled, so production ships no hidden panels.
 
 ### M3. Dead code: unused screens, weapons and panels
 
@@ -119,4 +113,5 @@ design, or content decisions rather than setup breakage. Ordered by severity.
   `getContext('2d')`; the game renders its world through WebGL.
 - **Impact:** every run exits non-zero even when the game is healthy.
 - **Suggested fix:** none in this project. `docs/testing.md` records the
-  expected 12/13 result and the renderer assertions that replace it.
+  expected pass ratio (currently 19/20 after the boon step was added to
+  `webgame.config.json`) and the renderer assertions that replace it.

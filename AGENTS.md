@@ -25,8 +25,9 @@ node /home/reality/.dsh/skills/setup-project/scripts/serve.mjs . --port=8181
 `python3 -m http.server 8181 --bind 127.0.0.1` works too. Port 8080 is
 permanently occupied on this machine — never use it.
 
-Verified 2026-11-18: page loads, NEW GAME → wave starts, enemies spawn, the
-player moves and takes damage. Details in `docs/development.md`.
+Verified 2026-11-18: page loads, NEW GAME → boon picker → wave starts, enemies
+spawn, the player moves and takes damage. Details in `docs/development.md`;
+loop design and rationale in `docs/redesign_v1.md`.
 
 ## Verify a change
 
@@ -43,7 +44,7 @@ Both are DSH tools; the same checks are available in a terminal as
 `~/.dsh/profiles/web/node_modules/.bin/`). They start and stop their own
 server, so nothing needs to be running first.
 
-Expected result: **12/13 checks pass**. The one failure, `canvas has content`,
+Expected result: **19/20 checks pass**. The one failure, `canvas has content`,
 is a harness limitation (it samples 2D canvases only; the game renders with
 WebGL) — see `docs/testing.md`.
 
@@ -64,8 +65,8 @@ WebGL) — see `docs/testing.md`.
 | Dev cheats (V) / balance overlay (B) | `dev/` |
 | Styles | `styles.css` aggregates `styles/**` |
 
-Game states: `START_MENU`, `WAVE_READY`, `PLAYING`, `PAUSED`, `FORGING`,
-`WEAPON_EFFECTS`, `SHOPPING`, `DYING`, `WINNING`, `GAME_OVER`.
+Game states: `START_MENU`, `BOON_SELECT`, `WAVE_READY`, `PLAYING`, `PAUSED`,
+`FORGING`, `WEAPON_EFFECTS`, `SHOPPING`, `DYING`, `WINNING`, `GAME_OVER`.
 
 ## Conventions and invariants
 
@@ -90,11 +91,10 @@ Game states: `START_MENU`, `WAVE_READY`, `PLAYING`, `PAUSED`, `FORGING`,
 Not fixed during setup; see `docs/known-issues.md` for evidence and suggested
 fixes. The headline ones:
 
-- Dev cheat UI (`WIN WAVE`, `KILL ALL ENEMIES`, `+1000 MEAT`, `KILL PLAYER`)
-  ships in the production build behind the `V` key — `dev/DevTool.js`.
-- `dev/` and the balance overlay are instantiated unconditionally in
-  `js/main.js`, so their DOM and cost are always present.
-- `js/ui/CharacterSelectScreen.js` is dead code (never instantiated).
+- `js/ui/CharacterSelectScreen.js` is dead code (never instantiated). The
+  character *configs* it used are live again via the boon picker.
+- The unused weapon classes (`ChainLightning`, `OrbitalMines`,
+  `SpinningBlades`) and `js/Weapons.js` are still dead code.
 - `asset_name.mp3` is an unreferenced duplicate of `shoot_fire.mp3`.
 - Nine `.mp3` files have no recorded source or license
   (`docs/provenance.md` — resolve before publishing).
