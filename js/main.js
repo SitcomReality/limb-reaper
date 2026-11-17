@@ -16,6 +16,12 @@ import { BalanceTool } from '../dev/BalanceTool.js';
 import { DevTool } from '../dev/DevTool.js';
 import { createLoadingOverlay, preload } from './utils/AssetManager.js';
 
+// Dev tools are opt-in: a ?dev=1 query flag or a local dev origin.
+// They must not ship active in the production build (known issue M1/M2).
+const DEV_ORIGINS = ['localhost', '127.0.0.1', '::1'];
+const devEnabled = new URLSearchParams(location.search).has('dev')
+    || DEV_ORIGINS.includes(location.hostname);
+
 /**
  * entry point for "Heads or Fails".
  * Orchestrates core systems and handles the main animation loop.
@@ -38,8 +44,14 @@ const gameManager = new GameManager(graphics.scene, audioManager, saveManager, s
 gameManager.setCamera(graphics.camera);
 const ui = new UI(gameManager, audioManager);
 const inputManager = new InputManager();
-const balanceTool = new BalanceTool();
-const devTool = new DevTool();
+let balanceTool = null;
+let devTool = null;
+if (devEnabled) {
+    balanceTool = new BalanceTool();
+    devTool = new DevTool();
+    window.balanceToolRef = balanceTool;
+    window.devToolRef = devTool;
+}
 
 // Glue GameManager and UI events together
 const uiBridge = new UIBridge(gameManager, ui, graphics.scene);
@@ -51,8 +63,6 @@ const indicatorSystem = new IndicatorSystem(graphics.camera, ui);
 
 // Global refs for debugging and tools
 window.gameManagerRef = gameManager;
-window.balanceToolRef = balanceTool;
-window.devToolRef = devTool;
 window.graphicsRef = graphics;
 
 // --- Animation Loop ---
@@ -121,10 +131,11 @@ inputManager.onEscape = () => {
 };
 
 window.addEventListener('keydown', (e) => {
-    if (e.key.toLowerCase() === 'b' && uiBridge.player) {
+    if (!devEnabled) return;
+    if (e.key.toLowerCase() === 'b' && uiBridge.player && balanceTool) {
         balanceTool.toggle(uiBridge.player, gameManager);
     }
-    if (e.key.toLowerCase() === 'v') {
+    if (e.key.toLowerCase() === 'v' && devTool) {
         devTool.toggle();
     }
 });

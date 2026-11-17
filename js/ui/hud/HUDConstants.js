@@ -1,23 +1,26 @@
 import { img } from '../../utils/AssetManager.js';
 
+// Coerce missing/NaN stats to a sane number so the HUD never renders "NaN"/"undefined".
+const num = (v, fallback = 0) => (typeof v === 'number' && Number.isFinite(v)) ? v : fallback;
+
 export const STAT_FORMATTERS = {
-    maxHealth: (v) => Math.floor(v),
-    damageMult: (v) => `${(v * 100).toFixed(0)}%`,
-    luck: (v) => `${(v * 100).toFixed(0)}%`,
-    moveSpeed: (v) => v.toFixed(1),
-    attackSpeed: (v) => `${(v * 100).toFixed(0)}%`,
-    dodge: (v) => `${(v * 100).toFixed(0)}%`,
-    range: (v) => `${(v * 100).toFixed(0)}%`,
-    critChance: (v) => `${(v * 100).toFixed(0)}%`,
-    critDamage: (v) => `${(v * 100).toFixed(0)}%`,
-    piercing: (v) => v,
-    aoeRadius: (v) => `${(v * 100).toFixed(0)}%`,
-    aoeDamage: (v) => `${(v * 100).toFixed(0)}%`,
-    dotDamage: (v) => `${(v * 100).toFixed(0)}%`,
-    dotDuration: (v) => `${(v * 100).toFixed(0)}%`,
-    vampirism: (v) => `${(v * 100).toFixed(0)}%`,
-    knockback: (v) => `${(v * 100).toFixed(0)}%`,
-    pickupRadius: (v) => v.toFixed(1)
+    maxHealth: (v) => Math.floor(num(v)),
+    damageMult: (v) => `${(num(v) * 100).toFixed(0)}%`,
+    luck: (v) => `${(num(v) * 100).toFixed(0)}%`,
+    moveSpeed: (v) => num(v).toFixed(1),
+    attackSpeed: (v) => `${(num(v) * 100).toFixed(0)}%`,
+    dodge: (v) => `${(num(v) * 100).toFixed(0)}%`,
+    range: (v) => `${(num(v) * 100).toFixed(0)}%`,
+    critChance: (v) => `${(num(v) * 100).toFixed(0)}%`,
+    critDamage: (v) => `${(num(v) * 100).toFixed(0)}%`,
+    piercing: (v) => num(v),
+    aoeRadius: (v) => `${(num(v) * 100).toFixed(0)}%`,
+    aoeDamage: (v) => `${(num(v) * 100).toFixed(0)}%`,
+    dotDamage: (v) => `${(num(v) * 100).toFixed(0)}%`,
+    dotDuration: (v) => `${(num(v) * 100).toFixed(0)}%`,
+    vampirism: (v) => `${(num(v) * 100).toFixed(0)}%`,
+    knockback: (v) => `${(num(v) * 100).toFixed(0)}%`,
+    pickupRadius: (v) => num(v, 2).toFixed(1)
 };
 
 export const STAT_ICONS = {

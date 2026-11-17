@@ -52,6 +52,8 @@ export class PlayerCharacter extends Character {
             attackSpeed: 1.0,
             dodge: 0,
             range: 1.0,
+            piercing: 0,
+            vampirism: 0,
             critChance: 0.05,
             critDamage: 2.0,
             aoeRadius: 1.0,

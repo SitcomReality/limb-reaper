@@ -32,19 +32,21 @@ export class WaveReadyScreen {
             const curHP = Number.isFinite(player.currentHealth) ? Math.floor(player.currentHealth) : 0;
             const maxHP = Number.isFinite(player.stats.maxHealth) ? Math.floor(player.stats.maxHealth) : 0;
             const dmgPct = Number.isFinite(player.stats.damageMult) ? (player.stats.damageMult * 100).toFixed(0) : '0';
-            const weaponCount = player.weapon ? 1 : 0;
+            const weapons = Array.isArray(player.weapons) ? player.weapons : [];
+            const weaponCount = weapons.length;
+            const effectCount = weapons.reduce((n, w) => n + Object.keys(w.effects || {}).length, 0);
 
             this.statsSummary.innerHTML = `
                 <div>HEALTH: ${curHP} / ${maxHP}</div>
                 <div>DAMAGE: ${dmgPct}%</div>
-                <div>WEAPONS: ${weaponCount}</div>
+                <div>WEAPONS: ${weaponCount} &nbsp;•&nbsp; EFFECTS: ${effectCount}</div>
             `;
         } else {
             // Fallback content when player isn't available yet
             this.statsSummary.innerHTML = `
                 <div>HEALTH: N/A</div>
                 <div>DAMAGE: N/A</div>
-                <div>WEAPONS: 0</div>
+                <div>WEAPONS: 0 &nbsp;•&nbsp; EFFECTS: 0</div>
             `;
         }
     }
