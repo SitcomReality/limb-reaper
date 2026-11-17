@@ -8,6 +8,7 @@ export class BackwardProjectile extends Weapon {
         this.name = 'Retreat Fire';
         this.type = 'projectile';
         this.slotIndex = 0;
+        this.description = 'Fires away from the nearest enemy — kite and shoot';
     }
 
     getStats() {
@@ -29,14 +30,23 @@ export class BackwardProjectile extends Weapon {
         const count = stats.count || 1;
         for (let i = 0; i < count; i++) {
             const spread = count > 1 ? (i - (count - 1) / 2) * 0.15 : 0;
-            // Shoot backwards from player facing direction
-            const backwardDir = new THREE.Vector3(
-                -Math.sin(this.owner.root.rotation.y + spread),
-                0,
-                -Math.cos(this.owner.root.rotation.y + spread)
-            ).normalize();
-            
-            const velocity = backwardDir.multiplyScalar(stats.speed);
+
+            // Kite weapon: fire AWAY from the current target (the nearest
+            // enemy), so retreating still shoots what chases you. With no
+            // target, fall back to behind the player's facing.
+            let dir;
+            if (target && target.root) {
+                const baseDir = new THREE.Vector3().subVectors(this.owner.root.position, target.root.position).setY(0).normalize();
+                dir = baseDir.applyAxisAngle(new THREE.Vector3(0, 1, 0), spread);
+            } else {
+                dir = new THREE.Vector3(
+                    -Math.sin(this.owner.root.rotation.y + spread),
+                    0,
+                    -Math.cos(this.owner.root.rotation.y + spread)
+                ).normalize();
+            }
+
+            const velocity = dir.multiplyScalar(stats.speed);
 
             let fxRef = null;
             if (window.gameManagerRef?.fxManager) {

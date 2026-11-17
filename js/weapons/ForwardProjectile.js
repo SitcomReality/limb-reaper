@@ -8,6 +8,7 @@ export class ForwardProjectile extends Weapon {
         this.name = 'Hunter Bolt';
         this.type = 'projectile';
         this.slotIndex = 1;
+        this.description = 'Auto-aims at the nearest enemy';
     }
 
     getStats() {
@@ -31,14 +32,14 @@ export class ForwardProjectile extends Weapon {
         for (let i = 0; i < count; i++) {
             let dir;
             const spread = count > 1 ? (i - (count - 1) / 2) * 0.15 : 0;
-            
-            // Check if this weapon has targeting enabled via effect
-            if (this.effects && this.effects.targeting && target && target.root) {
-                // Target nearest enemy
-                const baseDir = new THREE.Vector3().subVectors(target.root.position, this.owner.root.position).normalize();
-                dir = baseDir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), spread);
+
+            // Auto-aim: fire at the current target (nearest enemy, or a
+            // synthesized fallback point when nothing is in range).
+            if (target && target.root) {
+                const baseDir = new THREE.Vector3().subVectors(target.root.position, this.owner.root.position).setY(0).normalize();
+                dir = baseDir.applyAxisAngle(new THREE.Vector3(0, 1, 0), spread);
             } else {
-                // Shoot forward in facing direction
+                // No target at all: shoot forward in facing direction
                 dir = new THREE.Vector3(
                     Math.sin(this.owner.root.rotation.y + spread),
                     0,
@@ -88,11 +89,6 @@ export class ForwardProjectile extends Weapon {
                 }
             });
         }
-    }
-
-    needsTarget() {
-        // Only needs target if targeting effect is enabled
-        return !!(this.effects && this.effects.targeting);
     }
 
     spawnLingeringZone(position, stats, attackManager) {

@@ -124,7 +124,7 @@ export class Weapon {
         }
     }
 
-    needsTarget() { return false; }
+    needsTarget() { return true; }
 
     findTarget(enemies) {
         let nearest = null;

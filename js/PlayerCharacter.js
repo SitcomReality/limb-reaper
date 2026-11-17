@@ -73,6 +73,9 @@ export class PlayerCharacter extends Character {
         this.moveDirection = new THREE.Vector2();
         this.targetRotation = 0;
 
+        // Aim: nearest live enemy (auto-aim). Facing follows the aim.
+        this.aimTarget = null;
+
         // Combat - Two weapon slots
         this.weapons = [];
         this.initWeapons();
@@ -158,9 +161,40 @@ export class PlayerCharacter extends Character {
             }
 
             this.targetRotation = Math.atan2(worldX, worldZ);
-            this.root.rotation.y = THREE.MathUtils.lerp(this.root.rotation.y, this.targetRotation, 15 * delta);
         } else {
             this.velocity.set(0, 0, 0);
+        }
+    }
+
+    /**
+     * Auto-aim at the nearest active enemy. Overrides movement-facing so
+     * the reaper (and its weapons) always point at the threat. With no
+     * enemy in the arena, facing keeps following movement.
+     */
+    updateAim(enemies) {
+        let nearest = null;
+        let minDistSq = Infinity;
+        const px = this.root.position.x;
+        const pz = this.root.position.z;
+
+        for (const enemy of enemies) {
+            if (!enemy || enemy.state !== 'ACTIVE') continue;
+            const dx = enemy.root.position.x - px;
+            const dz = enemy.root.position.z - pz;
+            const dSq = dx * dx + dz * dz;
+            if (dSq < minDistSq) {
+                minDistSq = dSq;
+                nearest = enemy;
+            }
+        }
+
+        if (nearest) {
+            const dx = nearest.root.position.x - px;
+            const dz = nearest.root.position.z - pz;
+            this.targetRotation = Math.atan2(dx, dz);
+            this.aimTarget = nearest;
+        } else {
+            this.aimTarget = null;
         }
     }
 
@@ -186,6 +220,10 @@ export class PlayerCharacter extends Character {
     updateCharacter(time, delta, attackManager, enemies, cameraAzimuth = 0, environmentManager = null) {
         if (this.root.visible) {
             this.updateMovement(delta, cameraAzimuth, environmentManager);
+            this.updateAim(enemies);
+            // Facing lerps every frame (not only while moving) so the
+            // reaper turns toward its auto-aim target even when kiting.
+            this.root.rotation.y = THREE.MathUtils.lerp(this.root.rotation.y, this.targetRotation, 12 * delta);
             this.update(time, delta);
         }
 
