@@ -50,13 +50,19 @@ START MENU
 - Wave budget is explicit: `WaveManager.waveDuration()` → 20s (wave 1), 30s
   (wave 2), 45s (waves 3–5), 60s (later).
 - Because the first wave is 20s and the forge opens at the end of every wave,
-  **the first upgrade arrives at ~20 seconds** — inside the hook window.
+  **the first upgrade arrives at ~20–24 seconds** (the wave-end spectacle adds a
+  few seconds) — inside the hook window.
 
 ### 4. Every forge offers identity (`e6ffa22`)
 
 - `UpgradeManager.getRandomUpgrades(..., isForge)` appends two
   `weapon_effect` offers to the four stat cards. Cost scales with wave
   (`≈ (20 + 3·wave) × (1 + 0.2·wave)` meat).
+- Those two offers render in their own **signature-effects strip above the stat
+  grid** (`js/ui/UpgradeScreen.js`, `.forge-effects` in
+  `styles/screens/upgrade.css`), and the five stat/health cards are forced into
+  one row on desktop, so the identity choice is never below the fold and the
+  grid is never sliced by the reforge/actions bars.
 - The forge screen gained a **reforge row per weapon slot**: free, instantly
   clears all effects on that slot. Effect lock-in is gone; experimenting is
   free and reversible, which is the point of the effect system.
@@ -95,6 +101,9 @@ START MENU
 - `webgame-harness smoke`: **19/20 checks pass**; the only failure is the known
   WebGL-vs-2D-canvas limitation (`canvas has content`), documented in
   `docs/testing.md`.
+- A scripted full-loop run (boon → wave 1 → natural forge at ~24s → buy effect →
+  reforge → wave 2) passes **23/23**, including the reforge strip and the
+  effect offers being visible without scrolling.
 - Scenario runs (kept under `.artifacts/verify/`, gitignored): boon pick, boon
   survive–reload–continue, forge effect purchase + free reforge, auto-aim/kite
   directions, wave-1 pacing, HUD values.

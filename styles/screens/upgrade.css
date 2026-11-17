@@ -118,6 +118,19 @@
   max-width: 1000px;
 }
 
+/* Desktop forge: the five stat/health cards must be one row so the grid is
+   never sliced by the reforge/actions bars below it. */
+@media (min-width: 900px) {
+  .upgrade-grid {
+    flex-wrap: nowrap;
+  }
+  .upgrade-grid > .upgrade-card {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 220px;
+  }
+}
+
 @media (min-width: 768px) {
   .upgrade-grid {
     gap: 16px;
@@ -312,4 +325,98 @@
   width: auto;
   font-size: 0.8em !important;
   padding: 6px 12px !important;
+}
+
+/* ── Forge effect strip ───────────────────────────────────────────────
+   The two weapon-effect offers are the build-identity choice, so they sit
+   in their own row above the stat grid instead of being buried in row two. */
+.forge-effects {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: min(900px, 96%);
+  margin: 2px auto 6px;
+}
+
+.forge-effects-title {
+  color: #ffcc00;
+  font-family: 'Luckiest Guy', sans-serif;
+  font-size: 0.95em;
+  letter-spacing: 1px;
+  text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000;
+}
+
+.forge-effects-row {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+.forge-effect-card {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  text-align: left;
+  background: linear-gradient(135deg, rgba(58, 44, 12, 0.95), rgba(22, 19, 12, 0.95));
+  border: 3px solid #7a5a10;
+  border-radius: 10px;
+  color: #eee;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.forge-effect-card:hover:not(.unaffordable),
+.forge-effect-card.selected {
+  border-color: #ffcc00;
+  box-shadow: 0 0 16px rgba(255, 204, 0, 0.35);
+}
+
+.forge-effect-card.selected {
+  background: linear-gradient(135deg, rgba(92, 70, 16, 0.98), rgba(30, 25, 12, 0.98));
+}
+
+.forge-effect-card.unaffordable {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.forge-effect-icon {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+}
+
+.forge-effect-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.forge-effect-name {
+  color: #ffd700;
+  font-weight: bold;
+  font-size: 0.95em;
+}
+
+.forge-effect-desc {
+  color: #bbb;
+  font-size: 0.72em;
+}
+
+.forge-effect-cost {
+  font-size: 0.8em;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  .forge-effects-row {
+    flex-direction: column;
+  }
 }

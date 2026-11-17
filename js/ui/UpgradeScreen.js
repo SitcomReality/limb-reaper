@@ -62,6 +62,14 @@ export class UpgradeScreen {
         this.reforgeSection.className = 'reforge-section';
 
         this.element.appendChild(this.header);
+
+        // Forge effects get their own strip above the stat grid: they are the
+        // identity decision, not a second row buried under the stat cards.
+        this.effectsStrip = document.createElement('div');
+        this.effectsStrip.className = 'forge-effects';
+        this.effectsStrip.style.display = 'none';
+        this.element.appendChild(this.effectsStrip);
+
         this.element.appendChild(this.content);
         // Actions + reforge live OUTSIDE the scroll area so they are
         // always visible (sticky-in-scroll misrenders in Firefox).
@@ -89,7 +97,7 @@ export class UpgradeScreen {
 
             const label = document.createElement('span');
             label.className = 'reforge-slot';
-            label.textContent = `Slot ${i + 1}: ${w.name}${effects.length ? ' — ' + effects.length + ' effect' + (effects.length > 1 ? 's' : '') : ' (no effects)'}`;
+            label.textContent = `Slot ${i + 1}: ${w.name}${effects.length ? ' — ' + effects.length + ' modifier' + (effects.length > 1 ? 's' : '') : ' (unmodified)'}`;
             row.appendChild(label);
 
             const btn = document.createElement('button');
@@ -135,16 +143,83 @@ export class UpgradeScreen {
         this.confirmBtn.style.opacity = '0.5';
         this.skipBtn.style.display = 'block';
 
-        this.renderCards(upgrades, meatAvailable);
-
         if (screenType === 'stat') {
+            const offers = upgrades || [];
+            const effects = offers.filter(u => u && u.type === 'weapon_effect');
+            const stats = offers.filter(u => !u || u.type !== 'weapon_effect');
+            this.renderEffectStrip(effects, meatAvailable);
+            this.renderCards(stats, meatAvailable);
             this.renderReforge(player);
         } else {
+            this.hideEffectStrip();
+            this.renderCards(upgrades, meatAvailable);
             this.reforgeSection.innerHTML = '';
         }
 
         this.onHealthPreviewCancel?.();
         this.onStatPreview?.(null);
+    }
+
+    /** Compact, always-visible strip for the two forge effect offers. */
+    renderEffectStrip(effects, meatAvailable) {
+        this.effectsStrip.innerHTML = '';
+        if (!effects.length) {
+            this.effectsStrip.style.display = 'none';
+            return;
+        }
+        this.effectsStrip.style.display = 'flex';
+
+        const title = document.createElement('div');
+        title.className = 'forge-effects-title';
+        title.textContent = 'SIGNATURE EFFECTS — change how the run plays';
+        this.effectsStrip.appendChild(title);
+
+        const row = document.createElement('div');
+        row.className = 'forge-effects-row';
+
+        effects.forEach(upgrade => {
+            const cost = upgrade.actualCost || 0;
+            const canAfford = meatAvailable >= cost;
+
+            const card = document.createElement('button');
+            card.className = 'forge-effect-card';
+            card.dataset.id = upgrade.id;
+            if (!canAfford) card.classList.add('unaffordable');
+
+            const icon = document.createElement('img');
+            icon.className = 'forge-effect-icon';
+            icon.src = img('/img/icons/ui/star_gold.png');
+
+            const body = document.createElement('span');
+            body.className = 'forge-effect-body';
+            const name = document.createElement('span');
+            name.className = 'forge-effect-name';
+            name.textContent = upgrade.name;
+            const desc = document.createElement('span');
+            desc.className = 'forge-effect-desc';
+            desc.textContent = upgrade.description;
+            body.appendChild(name);
+            body.appendChild(desc);
+
+            const costEl = document.createElement('span');
+            costEl.className = 'forge-effect-cost';
+            costEl.textContent = cost === 0 ? 'FREE' : `${cost} MEAT`;
+            costEl.style.color = canAfford ? '#4CAF50' : '#ff4444';
+
+            card.appendChild(icon);
+            card.appendChild(body);
+            card.appendChild(costEl);
+
+            if (canAfford) card.onclick = () => this.selectUpgrade(upgrade, card);
+            row.appendChild(card);
+        });
+
+        this.effectsStrip.appendChild(row);
+    }
+
+    hideEffectStrip() {
+        this.effectsStrip.style.display = 'none';
+        this.effectsStrip.innerHTML = '';
     }
 
     renderCards(upgrades, meatAvailable) {
@@ -234,7 +309,7 @@ export class UpgradeScreen {
     selectUpgrade(upgrade, cardElement) {
         this.selectedUpgrade = upgrade;
         
-        const allCards = this.cardsContainer.querySelectorAll('button');
+        const allCards = this.element.querySelectorAll('.upgrade-card, .forge-effect-card');
         allCards.forEach(c => c.classList.remove('selected'));
         cardElement.classList.add('selected');
 
