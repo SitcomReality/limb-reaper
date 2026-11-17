@@ -1,0 +1,47 @@
+{
+  "name": "Limb Reaper",
+  "url": "/",
+  "serve": { "root": ".", "port": 0 },
+  "ready": "window.__APP_READY__ === true",
+  "viewport": { "width": 1280, "height": 800, "dpr": 1 },
+  "timeoutMs": 45000,
+  "artifacts": ".artifacts/webgame",
+  "engine": "auto",
+  "externalAllowlist": [],
+  "expect": {
+    "noPageErrors": true,
+    "consoleErrors": "warn",
+    "noExternalRequests": true
+  },
+  "steps": [
+    { "name": "title", "assertTitle": "Limb Reaper" },
+    { "name": "start-menu", "assertVisible": "#start-screen", "screenshot": "01-start-menu.png" },
+    {
+      "name": "new-game",
+      "eval": "(() => { const b = Array.from(document.querySelectorAll('#start-screen button')).find(x => x.textContent.trim() === 'NEW GAME'); if (!b) throw new Error('NEW GAME button missing'); b.click(); return 'clicked'; })()"
+    },
+    {
+      "name": "wave-ready",
+      "waitFor": "(() => { const el = document.querySelector('#wave-ready-screen'); return !!el && getComputedStyle(el).display !== 'none'; })()",
+      "screenshot": "02-wave-ready.png"
+    },
+    {
+      "name": "start-wave",
+      "eval": "(() => { const b = Array.from(document.querySelectorAll('#wave-ready-screen button')).find(x => /START NEXT WAVE/.test(x.textContent)); if (!b) throw new Error('START NEXT WAVE button missing'); b.click(); return 'clicked'; })()"
+    },
+    {
+      "name": "playing",
+      "eval": "new Promise((resolve, reject) => { const g = window.gameManagerRef; const started = Date.now(); const id = setInterval(() => { const info = { state: g.state, hasPlayer: !!g.player, wave: g.waveNumber, triangles: window.graphicsRef.renderer.info.render.triangles, calls: window.graphicsRef.renderer.info.render.calls }; if (info.state === 'PLAYING' && info.triangles > 1000) { clearInterval(id); resolve(info); } else if (Date.now() - started > 15000) { clearInterval(id); reject(new Error('gameplay never started: ' + JSON.stringify(info))); } }, 200); })",
+      "screenshot": "03-playing.png"
+    },
+    {
+      "name": "player-moves",
+      "eval": "new Promise((resolve, reject) => { const p = window.gameManagerRef.player.root.position; const before = [p.x, p.z]; window.dispatchEvent(new KeyboardEvent('keydown', { key: 'w', code: 'KeyW', bubbles: true })); setTimeout(() => { window.dispatchEvent(new KeyboardEvent('keyup', { key: 'w', code: 'KeyW', bubbles: true })); const moved = Math.hypot(p.x - before[0], p.z - before[1]); if (!(moved > 0.01)) reject(new Error('player did not move')); else resolve({ before, after: [p.x, p.z], moved: Number(moved.toFixed(3)) }); }, 700); })"
+    },
+    {
+      "name": "wave-spawns-enemies",
+      "eval": "new Promise((resolve, reject) => { const g = window.gameManagerRef; const started = Date.now(); const id = setInterval(() => { const info = { state: g.state, wave: g.waveNumber, enemies: g.spawnManager.enemies.length, queued: g.spawnManager.spawnQueue.length, waveTimer: Math.round(g.waveController.timer) }; if (info.enemies > 0) { clearInterval(id); resolve(info); } else if (Date.now() - started > 20000) { clearInterval(id); reject(new Error('wave never spawned an enemy: ' + JSON.stringify(info))); } }, 250); })",
+      "screenshot": "04-gameplay.png"
+    }
+  ]
+}

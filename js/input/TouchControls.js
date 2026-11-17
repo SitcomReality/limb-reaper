@@ -14,7 +14,7 @@ export class TouchControls {
 
     async init() {
         try {
-            const nipplejs = await import('https://esm.sh/nipplejs@0.10.1');
+            const nipplejs = await import('../../vendor/nipplejs/index.js');
             
             this._container = this._createContainer();
             this._setupHudAvoidance();

@@ -53,6 +53,7 @@ const indicatorSystem = new IndicatorSystem(graphics.camera, ui);
 window.gameManagerRef = gameManager;
 window.balanceToolRef = balanceTool;
 window.devToolRef = devTool;
+window.graphicsRef = graphics;
 
 // --- Animation Loop ---
 const clock = new THREE.Clock();
@@ -108,6 +109,9 @@ function animate() {
     // Project and render 2D/3D overlays
     ui.updateFloatingText(delta, graphics.camera);
     graphics.render();
+
+    // Test hook: set once the first frame has actually been drawn.
+    if (!window.__APP_READY__) window.__APP_READY__ = true;
 }
 
 // Global Event Listeners
