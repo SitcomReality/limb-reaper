@@ -1,0 +1,359 @@
+/* ── The Blood Forge (v3) ───────────────────────────────────────────── */
+.forge-subtitle {
+  color: #B9AFA0;
+  font-family: 'Fredoka One', sans-serif;
+  letter-spacing: 0.12em;
+  font-size: 0.72em;
+  margin-top: 2px;
+}
+
+.forge-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px 18px;
+}
+
+.forge-purse {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-family: 'Fredoka One', sans-serif;
+  font-size: 0.95em;
+  letter-spacing: 0.06em;
+}
+
+.forge-purse span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.purse-meat { color: #FFD75E; }
+.purse-dust { color: #B9E7FF; }
+
+.forge-offers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  width: min(1080px, 97%);
+}
+
+@media (min-width: 980px) {
+  .forge-offers {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.forge-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 190px;
+  padding: 10px 12px 12px;
+  text-align: left;
+  color: #F5F5F5;
+  background: linear-gradient(160deg, #2A2A2A 0%, #181818 100%);
+  border: 2px solid #444;
+  border-radius: 12px;
+  cursor: pointer;
+  font-family: 'Fredoka One', sans-serif;
+  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.forge-card:hover:not(.unaffordable) {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
+}
+
+.forge-card.family-card {
+  border-color: var(--family-color, #666);
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--family-color, #666) 16%, #242424) 0%, #151515 100%);
+}
+
+.forge-card.forge-capstone {
+  border-color: #FFD75E;
+  background: linear-gradient(160deg, rgba(255, 215, 94, 0.18) 0%, #191712 100%);
+  box-shadow: inset 0 0 24px rgba(255, 215, 94, 0.08);
+}
+
+.forge-card.forge-health {
+  border-color: #33DD22;
+  background: linear-gradient(160deg, rgba(51, 221, 34, 0.13) 0%, #141814 100%);
+}
+
+.forge-card.unaffordable {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.forge-card-top {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.forge-card-type {
+  font-size: 0.58em;
+  letter-spacing: 0.14em;
+  opacity: 0.72;
+  color: #D8D2C4;
+}
+
+.forge-card-icon-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 46px;
+}
+
+.forge-card-icon {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.18));
+}
+
+.forge-card-name {
+  font-size: 1.02em;
+  line-height: 1.1;
+  color: #FFF;
+}
+
+.forge-card-desc {
+  font-size: 0.72em;
+  line-height: 1.35;
+  color: #C9C2B6;
+  font-family: 'Fredoka One', sans-serif;
+  flex: 1;
+}
+
+.forge-card-cost {
+  margin-top: auto;
+  font-size: 0.76em;
+  font-weight: bold;
+  letter-spacing: 0.04em;
+}
+
+.forge-card-note {
+  font-size: 0.6em;
+  color: #FFD75E;
+  opacity: 0.8;
+}
+
+.forge-services {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  width: min(1080px, 97%);
+  padding: 6px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.forge-reroll {
+  width: auto !important;
+  font-size: 0.9em !important;
+  padding: 8px 18px !important;
+  background: linear-gradient(135deg, #37B7C8 0%, #166B78 100%) !important;
+}
+
+.forge-hint {
+  font-size: 0.65em;
+  color: #8F887C;
+  letter-spacing: 0.04em;
+}
+
+.forge-slots {
+  width: min(1080px, 97%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.forge-slots-title {
+  font-family: 'Luckiest Guy', sans-serif;
+  font-size: 0.9em;
+  letter-spacing: 0.18em;
+  color: #D8D2C4;
+  opacity: 0.8;
+  margin-top: 2px;
+}
+
+.forge-slot {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.forge-slot-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.forge-slot-name {
+  font-family: 'Luckiest Guy', sans-serif;
+  font-size: 0.92em;
+  letter-spacing: 0.04em;
+}
+
+.forge-capstone-chip {
+  color: #FFD75E;
+  border: 1px solid #FFD75E;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 0.62em;
+  letter-spacing: 0.08em;
+}
+
+.forge-capstone-ready {
+  color: #8CFF5A;
+  border: 1px dashed #8CFF5A;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 0.62em;
+  letter-spacing: 0.08em;
+  animation: capstone-ready-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes capstone-ready-pulse {
+  0%, 100% { box-shadow: 0 0 0 rgba(140, 255, 90, 0); }
+  50% { box-shadow: 0 0 12px rgba(140, 255, 90, 0.45); }
+}
+
+.forge-slot-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.forge-chip {
+  font-size: 0.62em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid #555;
+  color: #D8D2C4;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.forge-chip-empty {
+  font-size: 0.65em;
+  color: #777;
+  font-style: italic;
+}
+
+.forge-slot-reads {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.62em;
+  letter-spacing: 0.06em;
+}
+
+.family-read {
+  opacity: 0.85;
+}
+
+.forge-slot-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.forge-slot-btn {
+  width: auto !important;
+  font-size: 0.68em !important;
+  padding: 5px 10px !important;
+  background: linear-gradient(135deg, #4A4A4A 0%, #2A2A2A 100%) !important;
+}
+
+.forge-reforge {
+  background: linear-gradient(135deg, #7A3B1E 0%, #3A1A0D 100%) !important;
+}
+
+.forge-continue {
+  max-width: 340px !important;
+  background: linear-gradient(135deg, #33DD22 0%, #1B7A12 100%) !important;
+  font-size: 1.15em !important;
+}
+
+.forge-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: #777;
+  padding: 20px;
+  font-family: 'Fredoka One', sans-serif;
+}
+
+.forge-denied {
+  animation: forge-denied-shake 0.3s ease-in-out;
+}
+
+@keyframes forge-denied-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-8px); }
+  75% { transform: translateX(8px); }
+}
+
+.slot-selection-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 1000px;
+}
+
+.slot-selection-sub {
+  color: #FFD75E;
+  font-family: 'Fredoka One', sans-serif;
+  letter-spacing: 0.08em;
+  margin-top: -28px;
+  margin-bottom: 24px;
+}
+
+.slot-btn .slot-weapon {
+  display: block;
+  font-size: 1.05em;
+  margin-bottom: 4px;
+}
+
+.slot-btn .slot-state {
+  display: block;
+  font-size: 0.65em;
+  opacity: 0.7;
+  letter-spacing: 0.06em;
+}
+
+.slot-btn:disabled {
+  cursor: not-allowed;
+}
+
+@media (min-width: 900px) {
+  .forge-slot {
+    grid-template-columns: minmax(200px, 1.3fr) 1.5fr auto;
+    align-items: center;
+  }
+  .forge-slot-head { grid-column: 1; }
+  .forge-slot-chips { grid-column: 2; grid-row: 1; }
+  .forge-slot-reads { grid-column: 2; grid-row: 2; }
+  .forge-slot-actions { grid-column: 3; grid-row: 1 / span 2; }
+}

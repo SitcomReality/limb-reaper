@@ -75,6 +75,9 @@ export class BackwardProjectile extends Weapon {
                 aura: stats.aura,
                 chains: stats.chains,
                 lifesteal: stats.lifesteal,
+                execute: stats.execute,
+                harvestChance: stats.harvestChance,
+                capstone: stats.capstone,
                 owner: this.owner,
                 radius: 0.3,
                 maxRange: stats.range,
@@ -111,6 +114,7 @@ export class BackwardProjectile extends Weapon {
             isPersistent: true,
             hitInterval: 0.4,
             radius: stats.zoneSize,
+            weaponSlot: this.slotIndex,
             onUpdate: (att, dt) => {
                 att.mesh.material.opacity = 0.2 + Math.sin(att.age * 10) * 0.1;
             }

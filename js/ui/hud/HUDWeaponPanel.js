@@ -54,6 +54,12 @@ export class HUDWeaponPanel {
         if (currentMapped.aura) effectBadges.push({ label: 'Aura', icon: img('/img/icons/cloud_thunderstorm.png'), color: '#a335ee' });
         if (currentMapped.zoneSize > 0) effectBadges.push({ label: 'Lingering', icon: img('/img/icons/clock_red.png'), color: '#ff8000' });
         if (currentMapped.lifesteal > 0) effectBadges.push({ label: 'Lifesteal', icon: img('/img/icons/heart_broken.png'), color: '#FF0099' });
+        if (currentMapped.execute > 0) effectBadges.push({ label: 'Bone Tithe', icon: img('/img/icons/target_gold.png'), color: '#8CFF5A' });
+        if (currentMapped.harvestChance > 0) effectBadges.push({ label: 'Harvest Edge', icon: img('/img/icons/sword.png'), color: '#8CFF5A' });
+        if (weapon.capstone) {
+            const capNames = { pyre: 'CONFLAGRATION', storm: 'TEMPEST', rend: "REAPER'S DUE" };
+            effectBadges.push({ label: capNames[weapon.capstone] || 'CAPSTONE', icon: img('/img/icons/ui/crown.png'), color: '#FFD75E' });
+        }
 
         const effectsHtml = effectBadges.length > 0 ? effectBadges.map(e => `
             <div class="weapon-effect-badge" style="background: linear-gradient(135deg, ${e.color}22, ${e.color}11); border: 2px solid ${e.color}; border-radius: 8px; padding: 6px 10px; display: flex; align-items: center; gap: 6px; font-size: 0.85em; color: ${e.color};">

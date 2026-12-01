@@ -3,6 +3,7 @@ import { Character } from './Character.js';
 import { PlayerShadow } from './player/PlayerShadow.js';
 import { MysticHead } from './player/MysticHead.js';
 import { WEAPON_EFFECTS } from './upgrades/UpgradeData.js';
+import { MAX_EFFECTS_PER_SLOT, effectCount } from './build/EffectFamilies.js';
 import { BackwardProjectile } from './weapons/BackwardProjectile.js';
 import { ForwardProjectile } from './weapons/ForwardProjectile.js';
 
@@ -78,6 +79,7 @@ export class PlayerCharacter extends Character {
 
         // Combat - Two weapon slots
         this.weapons = [];
+        this.relics = [];
         this.initWeapons();
     }
 
@@ -95,21 +97,48 @@ export class PlayerCharacter extends Character {
     addWeaponEffect(effectId, slotIndex) {
         if (slotIndex < 0 || slotIndex >= this.weapons.length) {
             console.error(`[PlayerCharacter] Invalid slotIndex ${slotIndex} for effect ${effectId}`);
-            return;
+            return false;
         }
         const weapon = this.weapons[slotIndex];
         const effect = WEAPON_EFFECTS[effectId];
-        
-        console.log(`[PlayerCharacter] Adding effect ${effectId} to weapon in slot ${slotIndex} (${weapon.name})`);
-        
-        if (effect && effect.apply) {
-            // Ensure effects object exists
-            if (!weapon.effects) weapon.effects = {};
-            effect.apply(weapon);
-            console.log(`[PlayerCharacter] Effect ${effectId} successfully applied. New effects state:`, { ...weapon.effects });
-        } else {
-            console.error(`[PlayerCharacter] Effect definition for ${effectId} not found or has no apply function.`);
+        if (!effect || !effect.apply) {
+            console.error(`[PlayerCharacter] Effect definition for ${effectId} not found.`);
+            return false;
         }
+
+        // A slot holds a limited number of distinct effects. Re-taking an
+        // effect you already have strengthens it instead of using a new slot.
+        if (!weapon.appliedEffects) weapon.appliedEffects = {};
+        const alreadyApplied = !!weapon.appliedEffects[effectId];
+        if (!alreadyApplied && effectCount(weapon) >= MAX_EFFECTS_PER_SLOT) {
+            return false;
+        }
+
+        if (!weapon.effects) weapon.effects = {};
+        effect.apply(weapon);
+        weapon.appliedEffects[effectId] = (weapon.appliedEffects[effectId] || 0) + 1;
+        return true;
+    }
+
+    applyCapstone(slotIndex, family) {
+        if (slotIndex < 0 || slotIndex >= this.weapons.length) return false;
+        const weapon = this.weapons[slotIndex];
+        if (!weapon || weapon.capstone) return false;
+        weapon.capstone = family;
+        return true;
+    }
+
+    reforgeSlot(slotIndex) {
+        const weapon = this.weapons[slotIndex];
+        if (!weapon) return false;
+        weapon.effects = {};
+        weapon.appliedEffects = {};
+        weapon.capstone = null;
+        return true;
+    }
+
+    getCapstone(slotIndex) {
+        return this.weapons[slotIndex]?.capstone || null;
     }
 
     get weapon() {

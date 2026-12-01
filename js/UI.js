@@ -26,6 +26,8 @@ export class UI {
         this.boonScreen = new BoonSelectScreen(this.container, (boon) => this.onBoonSelect?.(boon), () => this.onBoonSkip?.());
         this.hud = new HUD(this.container, () => this.gameManager.pauseGame());
         this.forgeScreen = new UpgradeScreen(this.container, (id, slot) => this.onUpgradeSelect?.(id, slot), () => this.onUpgradeSkip?.(), () => this.gameManager.upgradeHandler.refreshForge(window.playerRef));
+        this.forgeScreen.onReforge = (slot) => this.onReforge?.(slot);
+        this.forgeScreen.onGraft = (slot) => this.onGraft?.(slot);
         this.waveReady = new WaveReadyScreen(this.container, () => this.onWaveStartConfirm?.());
         this.pauseMenu = new PauseMenu(this.container, this.gameManager, this.audioManager);
         this.gameOver = new GameOverScreen(this.container);
@@ -86,17 +88,7 @@ export class UI {
             this.updateStats(player);
         }
 
-        this.forgeScreen.show(upgrades, 'stat', meatAvailable, player, nextWave, refreshCost);
-
-        this.forgeScreen.onHealthPreview = (percent) => this.hud.showHealthPreview(percent);
-        this.forgeScreen.onHealthPreviewCancel = () => this.hud.hideHealthPreview();
-        this.forgeScreen.onStatPreview = (changes) => this.hud.previewStats(player, changes);
-        this.forgeScreen.onReforge = (slotIndex) => {
-            const weapon = player.weapons[slotIndex];
-            if (weapon) weapon.effects = {};
-            this.updateWeapons(player.weapons || []);
-            this.forgeScreen.renderReforge(player);
-        };
+        this.forgeScreen.show(upgrades, 'stat', meatAvailable, player, nextWave, refreshCost, this.gameManager.dust);
     }
 
     showWeaponEffects(effects, player) {

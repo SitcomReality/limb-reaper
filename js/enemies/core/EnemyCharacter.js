@@ -26,6 +26,8 @@ export class EnemyCharacter extends Character {
         this.abilityCooldowns = {};
         this.abilities = config.abilities || ['melee'];
         this.enraged = false;
+        this.markedTimer = 0;
+        this.markRing = null;
 
         // Animation start state
         this.root.position.y = -2;
@@ -75,7 +77,7 @@ export class EnemyCharacter extends Character {
             this.velocity.set(0, 0, 0);
         } else {
             const direction = toTarget.normalize();
-            const maxStep = this.stats.moveSpeed * delta;
+            const maxStep = this.stats.moveSpeed * this.getMoveSpeedFactor() * delta;
             const distanceToCover = Math.max(0, dist - stopRadius);
             const step = Math.min(maxStep, distanceToCover);
             const movement = direction.clone().multiplyScalar(step);
@@ -116,7 +118,9 @@ export class EnemyCharacter extends Character {
         if (!this.isShielded && dmg > 5 && Math.random() < 0.3) {
             const limbs = ['lArm', 'rArm', 'lLeg', 'rLeg'].filter(l => !this.severedParts.has(l));
             if (limbs.length > 0) {
-                severed = this.severPart(limbs[Math.floor(Math.random() * limbs.length)]);
+                const part = limbs[Math.floor(Math.random() * limbs.length)];
+                severed = this.severPart(part);
+                if (severed) this.onPartSevered(part);
             }
         }
         
@@ -127,7 +131,74 @@ export class EnemyCharacter extends Character {
         return { isDead: false, severed: severed, appliedDamage: applied };
     }
 
+    /** 0.6 speed with one leg, 0.3 with both. Wounds are information. */
+    getMoveSpeedFactor() {
+        const lostLegs = (this.severedParts.has('lLeg') ? 1 : 0) + (this.severedParts.has('rLeg') ? 1 : 0);
+        if (lostLegs >= 2) return 0.3;
+        if (lostLegs === 1) return 0.6;
+        return 1;
+    }
+
+    /** Losing arms weakens attacks; losing both silences ranged enemies. */
+    getDamageFactor() {
+        const lostArms = (this.severedParts.has('lArm') ? 1 : 0) + (this.severedParts.has('rArm') ? 1 : 0);
+        if (lostArms >= 2) return 0.35;
+        if (lostArms === 1) return 0.65;
+        return 1;
+    }
+
+    hasRangedArms() {
+        return !(this.severedParts.has('lArm') && this.severedParts.has('rArm'));
+    }
+
+    onPartSevered(part) {
+        if (!this.root || !this.root.parent) return;
+        const label = part === 'lArm' || part === 'rArm' ? 'DISARMED' : 'HAMSTRUNG';
+        const pos = this.root.position.clone();
+        pos.y += 2.1;
+        const gm = window.gameManagerRef;
+        gm?.ui?.floatingText?.spawn(label, pos, {
+            color: part.includes('Arm') ? '#FF9A6A' : '#C9B8FF',
+            size: '0.75em',
+            duration: 0.7
+        });
+    }
+
+    setMarked(duration = 5) {
+        if (!this.markRing) {
+            const geo = new THREE.RingGeometry(0.58, 0.72, 20);
+            geo.rotateX(-Math.PI / 2);
+            const mat = new THREE.MeshBasicMaterial({
+                color: 0x8CFF5A,
+                transparent: true,
+                opacity: 0.7,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+            this.markRing = new THREE.Mesh(geo, mat);
+            this.markRing.position.y = 0.03;
+            this.root.add(this.markRing);
+        }
+        this.markedTimer = Math.max(this.markedTimer, duration);
+        this.markRing.visible = true;
+    }
+
+    updateMarked(delta) {
+        if (this.markedTimer <= 0) {
+            if (this.markRing) this.markRing.visible = false;
+            return;
+        }
+        this.markedTimer = Math.max(0, this.markedTimer - delta);
+        if (this.markRing) {
+            this.markRing.visible = true;
+            this.markRing.rotation.y += delta * 2.0;
+            this.markRing.material.opacity = 0.45 + Math.sin(Date.now() * 0.008) * 0.25;
+        }
+    }
+
     updateEnemy(time, delta, playerPos, shadowManager, environmentManager = null, gameManager = null) {
+        this.updateMarked(delta);
+
         if (this.state === 'SPAWNING') {
             this.updateSpawning(delta);
         } else if (this.state === 'ACTIVE') {
@@ -145,6 +216,11 @@ export class EnemyCharacter extends Character {
 
                     if (this.abilityCooldowns[abilityId] <= 0) {
                         const dist = this.root.position.distanceTo(playerPos);
+                        const needsArms = (abilityId === 'shoot' || abilityId === 'snipe');
+                        if (needsArms && !this.hasRangedArms()) {
+                            this.abilityCooldowns[abilityId] = abiDef.cooldown;
+                            return;
+                        }
                         if (dist <= abiDef.range) {
                             if (abilityId === 'shield') {
                                 this.status.applyShield(5.0);
@@ -219,6 +295,12 @@ export class EnemyCharacter extends Character {
     }
 
     dispose(shadowManager) {
+        if (this.markRing) {
+            this.root.remove(this.markRing);
+            this.markRing.geometry?.dispose();
+            this.markRing.material?.dispose();
+            this.markRing = null;
+        }
         super.dispose();
         this.status.dispose();
         if (this.shadowId !== null && shadowManager) {

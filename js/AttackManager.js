@@ -212,6 +212,39 @@ export class AttackManager {
         }
     }
 
+    /**
+     * A persistent circular damage zone (fire pools, carrion bursts).
+     * Used by capstones and relics.
+     */
+    spawnGroundZone({ position, radius = 2, duration = 3, damage = 10, color = '#FF7A2E', owner = null, weaponSlot = -1, hitInterval = 0.35 }) {
+        const geo = new THREE.CircleGeometry(radius, 28);
+        geo.rotateX(-Math.PI / 2);
+        const mat = new THREE.MeshBasicMaterial({
+            color,
+            transparent: true,
+            opacity: 0.45,
+            side: THREE.DoubleSide,
+            depthWrite: false
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        return this.addAttack({
+            mesh,
+            position: position.clone().setY(0.08),
+            life: duration,
+            damage,
+            owner,
+            piercing: true,
+            isPersistent: true,
+            hitInterval,
+            radius,
+            weaponSlot,
+            hitColor: color,
+            onUpdate: (att) => {
+                att.mesh.material.opacity = 0.22 + Math.sin(att.age * 9) * 0.1;
+            }
+        });
+    }
+
     spawnTrailZone(attack) {
         const trail = attack.trail;
         const baseDmg = attack.damage || 10;

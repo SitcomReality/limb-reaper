@@ -12,6 +12,8 @@ export class Weapon {
         this.type = 'base'; // projectile, melee, orbital, area
         this.description = '';
         this.effects = {};
+        this.appliedEffects = {};
+        this.capstone = null;
         this.enabled = true;
     }
 
@@ -77,6 +79,9 @@ export class Weapon {
             piercing: (s.piercing || 0) + (e.piercing || 0),
             chains: (s.chains || 0) + (e.chains || 0),
             lifesteal: (s.lifesteal || 0) + (e.lifesteal || 0),
+            execute: e.execute || 0,
+            harvestChance: e.harvest || 0,
+            capstone: this.capstone || null,
             zoneSize: ((s.zoneSize || 0) + (e.zoneSize || 0)) * (p.aoeRadius || 1.0),
             zoneDuration: ((s.zoneDuration || 0) + (e.zoneDuration || 0)) * (p.dotDuration || 1.0),
             trail: e.trail || null,

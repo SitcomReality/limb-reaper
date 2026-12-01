@@ -70,6 +70,15 @@ export class CombatHandler {
             }
         }
 
+        // Player-side conditional damage: execute wounded targets, punish marks.
+        if (!isPlayerVictim && source === this.gm.player) {
+            if (attackData.execute > 0 && target.stats?.maxHealth) {
+                const healthFraction = target.currentHealth / target.stats.maxHealth;
+                if (healthFraction <= 0.4) damage *= (1 + attackData.execute);
+            }
+            if (target.markedTimer > 0) damage *= 1.35;
+        }
+
         // --- Application Phase ---
         if (damage > 0) {
             const prevHP = target.currentHealth;
@@ -140,7 +149,7 @@ export class CombatHandler {
                 if (isPlayerVictim) {
                     this.gm.startDeathSequence();
                 } else {
-                    this.onEnemyKilled(target);
+                    this.onEnemyKilled(target, attackData);
                 }
             }
 
@@ -152,6 +161,19 @@ export class CombatHandler {
             // Chaining logic for any weapon with the property
             if (!isPlayerVictim && attackData.chains > 0) {
                 this.triggerChain(target, attackData, source);
+            }
+
+            // Capstone + harvest effects only land on surviving targets.
+            if (!isPlayerVictim && source === this.gm.player && target.state === 'ACTIVE') {
+                if (attackData.harvestChance > 0 && Math.random() < attackData.harvestChance) {
+                    this.severExtraLimb(target, source);
+                }
+                if (attackData.capstone === 'rend' && typeof target.setMarked === 'function') {
+                    target.setMarked(5);
+                }
+                if (attackData.capstone === 'storm') {
+                    this.handleStormCapstone(source, attackData);
+                }
             }
         }
 
@@ -212,11 +234,13 @@ export class CombatHandler {
         }
     }
 
-    onEnemyKilled(enemy) {
+    onEnemyKilled(enemy, attackData = null) {
         // Death can be signalled by more than one system (direct hit, dev
         // cheat, wave-clear spectacle). Reward and dismember exactly once.
         if (enemy._deathHandled) return;
         enemy._deathHandled = true;
+
+        const deathPos = enemy.root.position.clone();
 
         this.gm.runStatsManager.addKill(enemy.type);
 
@@ -231,7 +255,38 @@ export class CombatHandler {
         // Kill meat + boss dust are the core of the run economy.
         this.gm.economy.awardKill(enemy);
         if (isMainBoss) {
-            this.gm.economy.awardBossDust(enemy.type === 'boss_final', enemy.root.position.clone().add(new THREE.Vector3(0, 3, 0)));
+            this.gm.economy.awardBossDust(enemy.type === 'boss_final', deathPos.clone().add(new THREE.Vector3(0, 3, 0)));
+        }
+
+        // Reaper's Due: a marked corpse pays a tithe.
+        if (enemy.markedTimer > 0) {
+            const bonusPos = deathPos.clone();
+            bonusPos.y += 2.2;
+            this.gm.economy.addMeat(15, bonusPos, { size: '1.15em' });
+            this.gm.particleManager.spawnImpact(deathPos, '#8CFF5A', 12);
+        }
+
+        // Conflagration: the kill becomes a fire pool.
+        if (attackData && attackData.capstone === 'pyre') {
+            const weapon = this.gm.player?.weapons?.[attackData.weaponSlot];
+            const weaponDamage = weapon?.getMappedStats?.().damage || 10;
+            this.gm.particleManager.spawnAoE(deathPos, 2.6, '#FF7A2E');
+            this.triggerAoE(deathPos, {
+                aoeRadius: 2.6,
+                aoeDamage: weaponDamage * 0.5,
+                position: deathPos.clone(),
+                hitColor: '#FF7A2E'
+            }, this.gm.player);
+            this.gm.attackManager.spawnGroundZone({
+                position: deathPos,
+                radius: 2.2,
+                duration: 3.0,
+                damage: weaponDamage * 0.25,
+                color: '#FF7A2E',
+                owner: this.gm.player,
+                weaponSlot: attackData.weaponSlot
+            });
+            this.gm.audioManager.playSound('explode', 0.2);
         }
 
         this.gm.audioManager.playSound('explode', 0.3);
@@ -251,6 +306,59 @@ export class CombatHandler {
         setTimeout(() => {
             this.gm.spawnManager.removeEnemy(enemy, this.gm.shadowManager);
         }, 100);
+    }
+
+    /** Harvest Edge: cut an extra part off a survivor. */
+    severExtraLimb(enemy, source) {
+        const options = ['lArm', 'rArm', 'lLeg', 'rLeg'].filter(p => !enemy.severedParts.has(p));
+        if (!options.length) return;
+        const part = options[Math.floor(Math.random() * options.length)];
+        const data = enemy.severPart(part);
+        if (!data) return;
+
+        this.gm.limbHandler.spawnLimb(data, false, 'basic', true);
+        this.gm.audioManager.playSound('sever', 0.15);
+        if (typeof enemy.onPartSevered === 'function') enemy.onPartSevered(part);
+
+        const pos = enemy.root.position.clone();
+        pos.y += 2.2;
+        this.gm.ui?.floatingText?.spawn('SEVERED', pos, { color: '#8CFF5A', size: '0.8em', duration: 0.6 });
+    }
+
+    /** Tempest: every third hit from a storm-capstone weapon calls a nova. */
+    handleStormCapstone(source, attackData) {
+        const weapon = source?.weapons?.[attackData.weaponSlot];
+        if (!weapon) return;
+
+        weapon._stormHits = (weapon._stormHits || 0) + 1;
+        if (weapon._stormHits % 3 !== 0) return;
+
+        const baseDamage = (weapon.getMappedStats?.().damage || 10) * 0.7;
+        const origin = source.root.position.clone();
+        const targets = this.gm.getEnemies()
+            .filter(e => e.state === 'ACTIVE' && e.root.position.distanceToSquared(origin) <= 81)
+            .slice(0, 5);
+
+        this.gm.particleManager.spawnAoE(origin, 3.4, '#38D9FF');
+        const textPos = origin.clone();
+        textPos.y += 3.2;
+        this.gm.ui?.floatingText?.spawn('TEMPEST', textPos, { color: '#38D9FF', size: '1.2em', duration: 0.9 });
+        this.gm.audioManager.playSound('shoot_lightning', 0.4);
+
+        targets.forEach(target => {
+            const hitPos = target.root.position.clone();
+            hitPos.y += 1.2;
+            this.gm.particleManager.spawnImpact(hitPos, '#38D9FF', 8);
+            this.processHit(source, target, {
+                damage: baseDamage,
+                position: target.root.position.clone(),
+                hitColor: '#38D9FF',
+                hitSound: null,
+                aoeRadius: 0,
+                aoeDamage: 0,
+                capstone: null
+            });
+        });
     }
 
     // Compatibility method for AttackManager callback

@@ -65,7 +65,15 @@ export class UIBridge {
         };
 
         this.ui.onUpgradeSelect = (upgradeId, slotIndex) => {
-            this.gm.selectUpgrade(upgradeId, this.player, slotIndex);
+            return this.gm.selectUpgrade(upgradeId, this.player, slotIndex);
+        };
+
+        this.ui.onReforge = (slotIndex) => {
+            return this.gm.upgradeHandler.reforgeSlot(slotIndex);
+        };
+
+        this.ui.onGraft = (slotIndex) => {
+            return this.gm.upgradeHandler.graftSlot(slotIndex);
         };
 
         this.ui.onUpgradeSkip = () => {

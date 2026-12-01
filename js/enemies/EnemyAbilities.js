@@ -17,7 +17,7 @@ export const ENEMY_ABILITIES = {
                  
                  // Process via unified combat handler
                  gameManager.combatHandler.processHit(enemy, player, {
-                     damage: enemy.stats.damage,
+                     damage: enemy.stats.damage * (enemy.getDamageFactor?.() ?? 1),
                      knockback: 4.0,
                      hitSound: 'hit',
                      position: player.root.position.clone().add(new THREE.Vector3(0, 1, 0))
@@ -65,7 +65,7 @@ export const ENEMY_ABILITIES = {
             const dir = targetPos.sub(startPos).normalize();
             
             const speed = 3.5;
-            const dmg = enemy.stats.damage;
+            const dmg = enemy.stats.damage * (enemy.getDamageFactor?.() ?? 1);
             
             gameManager.attackManager.addAttack({
                 mesh: null,
@@ -100,7 +100,7 @@ export const ENEMY_ABILITIES = {
             const dir = targetPos.sub(startPos).normalize();
             
             const speed = 0.6;
-            const dmg = enemy.stats.damage * 2.0;
+            const dmg = enemy.stats.damage * 2.0 * (enemy.getDamageFactor?.() ?? 1);
             
              gameManager.attackManager.addAttack({
                 mesh: null, 
