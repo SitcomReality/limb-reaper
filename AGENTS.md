@@ -27,7 +27,8 @@ permanently occupied on this machine — never use it.
 
 Verified 2026-11-18: page loads, NEW GAME → boon picker → wave starts, enemies
 spawn, the player moves and takes damage. Details in `docs/development.md`;
-loop design and rationale in `docs/redesign_v1.md`.
+loop design and rationale in `docs/redesign_v1.md`; the v2 design series
+(economy, combat, offers, meta) is `docs/redesign_v2*.md`.
 
 ## Verify a change
 
