@@ -203,6 +203,14 @@ export class AttackManager {
             }
 
             if (attack.life <= 0) {
+                if (attack.onExpire) {
+                    try {
+                        attack.onExpire(attack);
+                    } catch (e) {
+                        console.warn('[AttackManager] onExpire failed', e);
+                    }
+                    attack.onExpire = null;
+                }
                 if (attack.mesh) this.scene.remove(attack.mesh);
                 if (attack.fxRef && window.gameManagerRef && window.gameManagerRef.fxManager) {
                     window.gameManagerRef.fxManager.releaseBillboard(attack.fxRef);

@@ -5,9 +5,9 @@ export class WaveManager {
         this.currentWave = 0;
     }
 
-    startWave(waveNumber) {
+    startWave(waveNumber, durationOverride = null) {
         this.currentWave = waveNumber;
-        return this.generateWaveSchedule(waveNumber);
+        return this.generateWaveSchedule(waveNumber, durationOverride);
     }
 
     /**
@@ -18,10 +18,10 @@ export class WaveManager {
         return RunManager.waveDuration(waveNumber);
     }
 
-    generateWaveSchedule(waveNumber) {
+    generateWaveSchedule(waveNumber, durationOverride = null) {
         const enemies = [];
         const isBossWave = RunManager.isBossWave(waveNumber);
-        const duration = WaveManager.waveDuration(waveNumber);
+        const duration = durationOverride || WaveManager.waveDuration(waveNumber);
         const bossDelay = duration;
 
         const baseInterval = Math.max(1.0, 3.0 - (waveNumber * 0.15));

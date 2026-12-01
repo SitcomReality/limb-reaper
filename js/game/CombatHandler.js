@@ -169,16 +169,19 @@ export class CombatHandler {
                 this.triggerChain(target, attackData, source);
             }
 
-            // Capstone + harvest effects only land on surviving targets.
-            if (!isPlayerVictim && source === this.gm.player && target.state === 'ACTIVE') {
-                if (attackData.harvestChance > 0 && Math.random() < attackData.harvestChance) {
-                    this.severExtraLimb(target, source);
-                }
-                if (attackData.capstone === 'rend' && typeof target.setMarked === 'function') {
-                    target.setMarked(5);
-                }
+            // Capstone hooks. Storm counts every hit, including kills; the
+            // mark and the extra sever need a survivor.
+            if (!isPlayerVictim && source === this.gm.player) {
                 if (attackData.capstone === 'storm') {
                     this.handleStormCapstone(source, attackData);
+                }
+                if (target.state === 'ACTIVE') {
+                    if (attackData.harvestChance > 0 && Math.random() < attackData.harvestChance) {
+                        this.severExtraLimb(target, source);
+                    }
+                    if (attackData.capstone === 'rend' && typeof target.setMarked === 'function') {
+                        target.setMarked(5);
+                    }
                 }
             }
         }

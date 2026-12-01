@@ -99,7 +99,7 @@ export const ENEMY_TYPES = {
             animationState: 'Idle', walkSpeed: 4.0, runSpeed: 7.0,
             runStride: 1.2, runArmSwing: 1.5, runHipBob: 0.2
         },
-        stats: { maxHealth: 250, damage: 30, moveSpeed: 1.6, worth: 150 },
+        stats: { maxHealth: 560, damage: 34, moveSpeed: 1.6, worth: 180 },
         abilities: ['summon', 'shoot'],
         spawnDuration: 2.0
     },

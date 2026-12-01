@@ -8,6 +8,11 @@ export class SpawnManager {
         this.spawnQueue = [];
         this.spawnTimer = 0;
         this.waveModifiers = null;
+        this.waveNumber = 1;
+    }
+
+    setWaveNumber(waveNumber) {
+        this.waveNumber = Math.max(1, waveNumber || 1);
     }
 
     setWaveModifiers(mods) {
@@ -15,8 +20,21 @@ export class SpawnManager {
     }
 
     applyWaveModifiers(enemy) {
+        if (!enemy) return;
+        const wave = this.waveNumber || 1;
         const mods = this.waveModifiers;
-        if (!mods || !enemy) return;
+
+        // Ordinary enemies grow with the night. Bosses carry their own stats.
+        if (!enemy.type.startsWith('boss')) {
+            const healthMult = 1 + 0.09 * (wave - 1);
+            const damageMult = 1 + 0.06 * (wave - 1);
+            enemy.stats.maxHealth = Math.round(enemy.stats.maxHealth * healthMult);
+            enemy.currentHealth = enemy.stats.maxHealth;
+            enemy.stats.damage *= damageMult;
+            enemy.stats.worth = Math.round(enemy.stats.worth * (1 + 0.05 * (wave - 1)));
+        }
+
+        if (!mods) return;
         if (mods.enemySpeedMult) enemy.stats.moveSpeed *= mods.enemySpeedMult;
         if (mods.enemyDamageMult) enemy.stats.damage *= mods.enemyDamageMult;
         if (mods.enemyHealthMult) {

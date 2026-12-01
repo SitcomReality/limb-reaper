@@ -95,33 +95,64 @@ export const ENEMY_ABILITIES = {
         cooldown: 5.0,
         perform: (enemy, gameManager) => {
             const player = gameManager.player || window.playerRef;
+            if (!player) return;
+
             const startPos = enemy.root.position.clone().add(new THREE.Vector3(0, 1.5, 0));
             const targetPos = player.root.position.clone().add(new THREE.Vector3(0, 0.5, 0));
-            const dir = targetPos.sub(startPos).normalize();
-            
-            const speed = 0.6;
-            const dmg = enemy.stats.damage * 2.0 * (enemy.getDamageFactor?.() ?? 1);
-            
-             gameManager.attackManager.addAttack({
-                mesh: null, 
-                position: startPos,
-                velocity: dir.multiplyScalar(speed),
-                life: 2.0,
-                damage: dmg,
-                owner: enemy,
-                ownerType: 'ENEMY',
-                radius: 0.5,
-                hitColor: '#FF00FF',
-                fxRef: gameManager.fxManager.spawnBillboard({
-                    sprite: 'orb',
-                    position: startPos,
-                    velocity: dir.multiplyScalar(speed),
-                    scale: 0.8,
-                    color: '#FF00FF',
-                    life: 2.0
-                })
+            const toTarget = targetPos.clone().sub(startPos);
+            const length = toTarget.length();
+            const dir = toTarget.clone().normalize();
+
+            // Fairness: the dark shows you where it is aiming before it fires.
+            const beamGeo = new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(0, 0, 0),
+                new THREE.Vector3(0, 0, length)
+            ]);
+            const beamMat = new THREE.LineBasicMaterial({
+                color: 0xFF00FF,
+                transparent: true,
+                opacity: 0.65
             });
-             gameManager.audioManager.playSound('shoot_lightning', 0.5);
+            const beam = new THREE.Line(beamGeo, beamMat);
+            beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
+
+            gameManager.attackManager.addAttack({
+                mesh: beam,
+                position: startPos,
+                life: 0.75,
+                owner: enemy,
+                ownerType: 'TELEGRAPH',
+                radius: 0.05,
+                hitColor: '#FF00FF',
+                onUpdate: (att) => {
+                    att.mesh.material.opacity = 0.35 + Math.sin(att.age * 28) * 0.3;
+                },
+                onExpire: () => {
+                    const dmg = enemy.stats.damage * 2.0 * (enemy.getDamageFactor?.() ?? 1);
+                    const speed = 3.2;
+                    gameManager.attackManager.addAttack({
+                        mesh: null,
+                        position: startPos,
+                        velocity: dir.clone().multiplyScalar(speed),
+                        life: 2.0,
+                        damage: dmg,
+                        owner: enemy,
+                        ownerType: 'ENEMY',
+                        radius: 0.5,
+                        hitColor: '#FF00FF',
+                        fxRef: gameManager.fxManager.spawnBillboard({
+                            sprite: 'orb',
+                            position: startPos,
+                            velocity: dir.clone().multiplyScalar(speed),
+                            scale: 0.8,
+                            color: '#FF00FF',
+                            life: 2.0
+                        })
+                    });
+                    gameManager.audioManager.playSound('shoot_lightning', 0.6);
+                }
+            });
+            gameManager.audioManager.playSound('shoot_lightning', 0.25);
         }
     },
     summon: {

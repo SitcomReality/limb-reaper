@@ -14,9 +14,11 @@ export class WaveController {
         this.bossTimeFrozen = false;
     }
 
-    reset(waveNumber) {
+    reset(waveNumber, durationOverride = null) {
         const omenBonus = this.gm.omenManager?.durationBonus || 0;
-        this.duration = WaveManager.waveDuration(waveNumber) + omenBonus;
+        this.duration = (durationOverride !== null && durationOverride !== undefined)
+            ? durationOverride
+            : WaveManager.waveDuration(waveNumber) + omenBonus;
         this.timer = this.duration;
         this.elapsed = 0;
         this.isBossWave = RunManager.isBossWave(waveNumber);

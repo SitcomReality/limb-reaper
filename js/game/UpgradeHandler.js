@@ -203,8 +203,10 @@ export class UpgradeHandler {
             this.gm.economy.addDust(omenDust, this.gm.player?.root.position?.clone?.());
         }
         this.gm.omenManager?.endWave();
+        this.gm.economy.breakChain();
 
         this.gm.attackManager.clear();
+        this.gm.spawnManager.stopSpawning();
 
         // Enter victory spectacle instead of immediate shop
         this.gm.startWaveCompleteSpectacle();

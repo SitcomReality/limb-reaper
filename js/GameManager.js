@@ -150,7 +150,10 @@ export class GameManager {
     startWave() {
         this.waveNumber++;
         this.omenManager.beginWave(window.playerRef);
-        this.waveController.reset(this.waveNumber);
+        this.economy.breakChain();
+        const waveDuration = WaveManager.waveDuration(this.waveNumber) + (this.omenManager.durationBonus || 0);
+        this.waveController.reset(this.waveNumber, waveDuration);
+        this.spawnManager.setWaveNumber(this.waveNumber);
         this.bossAnnounced = false;
 
         if (window.playerRef && window.playerRef.root) {
@@ -165,7 +168,7 @@ export class GameManager {
             }
         }
         
-        const waveConfig = this.waveManager.startWave(this.waveNumber);
+        const waveConfig = this.waveManager.startWave(this.waveNumber, waveDuration);
         waveConfig.forEach(spawn => this.spawnManager.queueSpawn(spawn.type, spawn.delay));
 
         // Omen spawn tax: extra bodies, spread through the wave.
