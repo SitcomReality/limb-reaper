@@ -36,6 +36,7 @@ export class GameStateSerializer {
             // Resources
             currentHealth: Math.round(player.currentHealth * 10) / 10,
             meat: gameManager.meat,
+            dust: gameManager.dust,
             
             // Stats & Abilities
             stats: cleanStats,

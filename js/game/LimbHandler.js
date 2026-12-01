@@ -12,7 +12,7 @@ export class LimbHandler {
         this.limbs = [];
     }
 
-    spawnLimb(limbData, isHead = false, type = 'basic') {
+    spawnLimb(limbData, isHead = false, type = 'basic', collectible = true) {
         const isPlayer = type.includes('player');
         // High explosive force for player limbs at death
         const force = new THREE.Vector3(
@@ -21,14 +21,15 @@ export class LimbHandler {
             (Math.random() - 0.5) * (isPlayer ? 45 : 10)
         );
         
-        const options = { isCollectible: isHead, type: type };
+        const options = { isCollectible: collectible, isHead: isHead, type: type };
         const limb = new PhysicsLimb(this.gm.scene, limbData.geometry, limbData.material, limbData.worldPosition, force, options, this.gm.shadowManager);
         this.limbs.push(limb);
     }
 
     update(delta, player) {
         const playerPos = player.root.position;
-        const playerPickupRadius = player.stats.pickupRadius || 2.0;
+        const pickupMult = this.gm.economy?.pickupRadiusMultiplier || 1;
+        const playerPickupRadius = (player.stats.pickupRadius || 2.0) * pickupMult;
         const playerCircle = { x: playerPos.x, z: playerPos.z, radius: playerPickupRadius };
 
         for (let i = this.limbs.length - 1; i >= 0; i--) {
@@ -72,21 +73,15 @@ export class LimbHandler {
     collectLimb(limb) {
         const pickPos = limb.mesh ? limb.mesh.position.clone().add(new THREE.Vector3(0, 0.8, 0)) : new THREE.Vector3(0, 1, 0);
 
-        // Determine amount based on limb type
-        const BOSS_HEAD_MEAT = 50;
-        const HEAD_MEAT = 5;
-        const LIMB_MEAT = 1;
-
-        let amount = LIMB_MEAT;
+        // Heads are the payday; other limbs are a small harvest.
+        let amount;
         if (limb.type === 'boss_head') {
-            amount = BOSS_HEAD_MEAT;
+            amount = this.gm.economy.awardHead(true);
         } else if (limb.isHead) {
-            amount = HEAD_MEAT;
+            amount = this.gm.economy.awardHead(false);
+        } else {
+            amount = this.gm.economy.awardLimb();
         }
-
-        // Add meat and play pickup sound
-        this.gm.meat += amount;
-        this.gm.runStats.meatCollected += amount;
 
         const pitch = limb.type === 'boss_head' ? 0.1 : (limb.isHead ? 2.0 : 2.5);
         this.gm.audioManager.playSound('hit', pitch);

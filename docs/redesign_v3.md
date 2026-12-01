@@ -45,11 +45,11 @@ Two run currencies, one persistent currency. Each has one job.
 **Kill meat is now real.** `EnemyCharacter` has always carried a `worth` stat
 that nothing awarded. A kill pays `round(worth × 0.6)` before modifiers.
 
-**Heads are the harvest.** Every corpse drops a head worth 5 meat (boss heads
-50). A part severed *before* the killing blow is also a 2-meat pickup. Parts
-that merely fly off the corpse are gore, not money. This is what makes cutting
-an arm off mid-fight feel like a payday, and it keeps the floor from becoming a
-vacuum cleaner.
+**Heads are the payday.** Every corpse drops a head worth 5 meat (boss heads
+50); every other limb is a 1-meat pickup. Cutting a part off *before* the kill
+pays immediately and drops the part where the fight is, so a fight that removes
+arms is a fight that pays for itself. This reuses the physics limbs the game
+already spawns instead of inventing a pickup item.
 
 **The harvest chain.** Kills within 2.5s of one another build a chain. Each
 chain step adds +5% meat, capped at +100% at chain 20. The HUD shows the chain

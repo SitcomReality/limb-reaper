@@ -52,6 +52,15 @@ export class HUDTopBar {
         const rightSide = document.createElement('div');
         rightSide.className = 'hud-right';
 
+        this.chainDisplay = document.createElement('div');
+        this.chainDisplay.className = 'chain-display';
+        this.chainDisplay.style.display = 'none';
+        this.chainDisplay.textContent = '×2';
+
+        this.dustDisplay = document.createElement('div');
+        this.dustDisplay.className = 'dust-display';
+        this.dustDisplay.innerHTML = `<img src="${img('/img/icons/ui/skull_cream.png')}" class="hud-icon-sm" alt="Bone Dust"> <div class="dust-value">0</div>`;
+
         this.meatDisplay = document.createElement('div');
         this.meatDisplay.className = 'meat-display';
         this.meatDisplay.innerHTML = `<img src="${img('/img/icons/ui/meatchunk.png')}" class="hud-icon-sm" alt="Meat"> <div class="wave-display" style="margin:0">0</div>`;
@@ -61,6 +70,8 @@ export class HUDTopBar {
         pauseBtn.className = 'pause-btn';
         pauseBtn.onclick = onPause;
 
+        rightSide.appendChild(this.chainDisplay);
+        rightSide.appendChild(this.dustDisplay);
         rightSide.appendChild(this.meatDisplay);
         rightSide.appendChild(pauseBtn);
 
@@ -102,10 +113,39 @@ export class HUDTopBar {
     }
 
     updateMeat(collected) {
+        const value = Math.max(0, Math.floor(collected || 0));
+        if (this._lastMeat === value) return;
+        this._lastMeat = value;
         const valueNode = this.meatDisplay.querySelector('.wave-display');
         if (valueNode) {
-            valueNode.textContent = String(Math.max(0, Math.floor(collected || 0)));
+            valueNode.textContent = String(value);
         }
+    }
+
+    updateDust(dust) {
+        const value = Math.max(0, Math.floor(dust || 0));
+        if (this._lastDust === value) return;
+        this._lastDust = value;
+        const valueNode = this.dustDisplay.querySelector('.dust-value');
+        if (valueNode) valueNode.textContent = String(value);
+        this.dustDisplay.classList.toggle('has-dust', value > 0);
+    }
+
+    updateChain(chain) {
+        const value = Math.max(0, Math.floor(chain || 0));
+        if (this._lastChain === value) return;
+        this._lastChain = value;
+        if (value < 2) {
+            this.chainDisplay.style.display = 'none';
+            return;
+        }
+        this.chainDisplay.style.display = 'block';
+        this.chainDisplay.textContent = `×${value}`;
+        this.chainDisplay.classList.toggle('hot', value >= 10);
+        // Restart the pop animation.
+        this.chainDisplay.classList.remove('pop');
+        void this.chainDisplay.offsetWidth;
+        this.chainDisplay.classList.add('pop');
     }
 
     updateTimer(timeRemaining) {

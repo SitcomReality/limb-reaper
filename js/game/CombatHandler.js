@@ -131,7 +131,9 @@ export class CombatHandler {
 
             // Death Handling
             if (result.severed) {
-                this.gm.limbHandler.spawnLimb(result.severed);
+                // A part cut off before the killing blow is a 2-meat pickup:
+                // the reason to fight at an angle rather than straight on.
+                this.gm.limbHandler.spawnLimb(result.severed, false, 'basic', true);
                 this.gm.audioManager.playSound('sever', 0.1);
             }
             if (result.isDead) {
@@ -211,6 +213,11 @@ export class CombatHandler {
     }
 
     onEnemyKilled(enemy) {
+        // Death can be signalled by more than one system (direct hit, dev
+        // cheat, wave-clear spectacle). Reward and dismember exactly once.
+        if (enemy._deathHandled) return;
+        enemy._deathHandled = true;
+
         this.gm.runStatsManager.addKill();
 
         // Identify if this is a main boss (any boss variant that isn't a mini-boss)
@@ -218,6 +225,12 @@ export class CombatHandler {
 
         if (isMainBoss) {
             this.gm.spawnManager.stopSpawning();
+        }
+
+        // Kill meat + boss dust are the core of the run economy.
+        this.gm.economy.awardKill(enemy);
+        if (isMainBoss) {
+            this.gm.economy.awardBossDust(enemy.type === 'boss_final', enemy.root.position.clone().add(new THREE.Vector3(0, 3, 0)));
         }
 
         this.gm.audioManager.playSound('explode', 0.3);

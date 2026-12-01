@@ -117,8 +117,14 @@ export class UpgradeHandler {
     }
 
     completeWave(player) {
+        if (this.gm.state !== 'PLAYING') return;
+
+        // Wave-clear pay lands before the spectacle so the player sees the
+        // number while the arena is still theirs.
+        this.gm.economy.awardWaveClear(this.gm.waveNumber);
+
         this.gm.attackManager.clear();
-        
+
         // Enter victory spectacle instead of immediate shop
         this.gm.startWaveCompleteSpectacle();
     }

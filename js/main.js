@@ -106,6 +106,8 @@ function animate() {
         ui.updateHealth(player.currentHealth, player.stats.maxHealth);
         ui.updateWave(gameManager.waveNumber); 
         ui.updateMeat(gameManager.meat);
+        ui.updateDust(gameManager.dust);
+        ui.updateChain(gameManager.economy.chain);
         ui.updateTimer(gameManager.waveTimer);
         ui.updateStats(player);
         ui.updateWeapons(player.weapons || []);

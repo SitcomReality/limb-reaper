@@ -15,6 +15,7 @@ import { RunStatsManager } from './game/RunStatsManager.js';
 import { GameStateSerializer } from './game/GameStateSerializer.js';
 import { WaveController } from './game/WaveController.js';
 import { SpectacleManager } from './game/SpectacleManager.js';
+import { EconomyManager } from './game/EconomyManager.js';
 
 /**
  * GameManager
@@ -51,7 +52,6 @@ export class GameManager {
         // Camera will be set by main.js after initialization
         this.camera = null;
         
-        this.meat = 0;
         this.waitingForNextWave = false;
 
         // Sub-Handlers
@@ -61,10 +61,15 @@ export class GameManager {
         this.isBossVictory = false;
         this.waveController = new WaveController(this);
         this.spectacleManager = new SpectacleManager(this);
+        this.economy = new EconomyManager(this);
     }
 
     /** Accessors for legacy/UI compatibility */
     get runStats() { return this.runStatsManager.stats; }
+    get meat() { return this.economy.meat; }
+    set meat(v) { this.economy.meat = v; }
+    get dust() { return this.economy.dust; }
+    set dust(v) { this.economy.dust = v; }
     get limbs() { return this.limbHandler.limbs; }
     get waveTimer() { return this.waveController.timer; }
     set waveTimer(v) { this.waveController.timer = v; }
@@ -88,7 +93,9 @@ export class GameManager {
         
         this.state = data.state || 'START_MENU';
         this.waveNumber = data.waveNumber;
-        this.meat = data.meat || 0;
+        this.economy.reset();
+        this.economy.meat = data.meat || 0;
+        this.economy.dust = data.dust || 0;
         this.selectedCharacter = data.characterType;
         this.upgradeManager.appliedUpgrades = data.upgrades || [];
         this.currentOffers = data.currentOffers || [];
@@ -109,7 +116,7 @@ export class GameManager {
         this.saveManager.deleteSave();
         this.waveNumber = 0;
         this.killCount = 0;
-        this.meat = 0;
+        this.economy.reset();
         this.upgradeManager = new UpgradeManager();
         this.currentOffers = [];
         this.runStatsManager.reset();
@@ -260,6 +267,7 @@ export class GameManager {
         this.particleManager.update(scaledDelta);
         this.fxManager.update(scaledDelta);
         this.limbHandler.update(scaledDelta, player);
+        this.economy.update(scaledDelta);
 
         if (player.currentHealth <= 0 && this.state === 'PLAYING') {
             this.startDeathSequence();

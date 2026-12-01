@@ -102,6 +102,8 @@ export class UIBridge {
     syncHUD() {
         this.ui.updateWave(this.gm.waveNumber);
         this.ui.updateMeat(this.gm.meat);
+        this.ui.updateDust(this.gm.dust);
+        this.ui.updateChain(this.gm.economy?.chain || 0);
         if (this.player) {
             this.ui.updateHealth(this.player.currentHealth, this.player.stats.maxHealth);
             this.ui.updateStats(this.player);

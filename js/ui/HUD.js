@@ -25,6 +25,8 @@ export class HUD {
     hideHealthPreview() { this.topBar.hideHealthPreview(); }
     updateWave(wave) { this.topBar.updateWave(wave); }
     updateMeat(collected) { this.topBar.updateMeat(collected); }
+    updateDust(dust) { this.topBar.updateDust(dust); }
+    updateChain(chain) { this.topBar.updateChain(chain); }
     updateTimer(timeRemaining) { this.topBar.updateTimer(timeRemaining); }
     setWaveContext(isPlaying) { this.topBar.setWaveContext(isPlaying); }
 

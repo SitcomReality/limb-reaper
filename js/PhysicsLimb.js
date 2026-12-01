@@ -15,12 +15,15 @@ export class PhysicsLimb {
         this.type = options.type || 'basic';
         const isPlayerLimb = this.type.includes('player');
 
-        // "Head" check: explicitly passed or derived from type
-        this.isHead = options.isCollectible || this.type.includes('head'); 
+        // "Head" check: explicitly passed, or derived from type/collectibility.
+        this.isHead = (options.isHead !== undefined)
+            ? options.isHead
+            : (options.isCollectible || this.type.includes('head'));
 
-        // Player limbs should not be collectible to prevent them from instantly 
-        // vanishing and lerping into the player's center on death.
-        this.isCollectible = !isPlayerLimb;
+        // Player limbs should not be collectible to prevent them from instantly
+        // vanishing and lerping into the player's center on death. Callers can
+        // also mark gore as non-collectible explicitly.
+        this.isCollectible = !isPlayerLimb && options.isCollectible !== false;
         
         // Mesh Setup
         this.mesh = new THREE.Mesh(geometry.clone(), material.clone());
