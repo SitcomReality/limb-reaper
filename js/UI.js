@@ -188,6 +188,7 @@ export class UI {
     updateDust(dust) { this.hud.updateDust(dust); }
     updateChain(chain) { this.hud.updateChain(chain); }
     updateOmen(name) { this.hud.updateOmen(name); }
+    updateRelics(player) { this.hud.updateRelics(player); }
     updateTimer(time) { this.hud.updateTimer(time); }
 
     updateStats(player) { this.hud.updateStats(player); }
