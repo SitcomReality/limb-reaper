@@ -116,7 +116,7 @@ export class EnemyCharacter extends Character {
 
         let severed = null;
         if (!this.isShielded && dmg > 5 && Math.random() < 0.3 + (this.severBonus || 0)) {
-            const limbs = ['lArm', 'rArm', 'lLeg', 'rLeg'].filter(l => !this.severedParts.has(l));
+            const limbs = this.getSeverableParts().filter(l => !this.severedParts.has(l));
             if (limbs.length > 0) {
                 const part = limbs[Math.floor(Math.random() * limbs.length)];
                 severed = this.severPart(part);
@@ -131,24 +131,30 @@ export class EnemyCharacter extends Character {
         return { isDead: false, severed: severed, appliedDamage: applied };
     }
 
-    /** 0.6 speed with one leg, 0.3 with both. Wounds are information. */
+    /** Speed drops as legs are lost. Wounds are information. */
     getMoveSpeedFactor() {
-        const lostLegs = (this.severedParts.has('lLeg') ? 1 : 0) + (this.severedParts.has('rLeg') ? 1 : 0);
-        if (lostLegs >= 2) return 0.3;
-        if (lostLegs === 1) return 0.6;
+        const lostLegs = this.getLegParts().filter(p => this.severedParts.has(p)).length;
+        const totalLegs = this.getLegParts().length;
+        if (totalLegs === 0) return 1;
+        if (lostLegs >= totalLegs) return 0.25;
+        if (lostLegs >= totalLegs / 2) return 0.5;
+        if (lostLegs >= 1) return 0.75;
         return 1;
     }
 
     /** Losing arms weakens attacks; losing both silences ranged enemies. */
     getDamageFactor() {
-        const lostArms = (this.severedParts.has('lArm') ? 1 : 0) + (this.severedParts.has('rArm') ? 1 : 0);
-        if (lostArms >= 2) return 0.35;
-        if (lostArms === 1) return 0.65;
+        const lostArms = this.getArmParts().filter(p => this.severedParts.has(p)).length;
+        const totalArms = this.getArmParts().length;
+        if (totalArms === 0) return 1;
+        if (lostArms >= totalArms) return 0.35;
+        if (lostArms >= totalArms / 2) return 0.65;
         return 1;
     }
 
     hasRangedArms() {
-        return !(this.severedParts.has('lArm') && this.severedParts.has('rArm'));
+        const arms = this.getArmParts();
+        return arms.length === 0 || !arms.every(p => this.severedParts.has(p));
     }
 
     onPartSevered(part) {

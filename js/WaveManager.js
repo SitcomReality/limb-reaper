@@ -58,22 +58,29 @@ export class WaveManager {
         const rand = Math.random();
         if (waveNumber === 1) return 'basic';
         if (waveNumber < 4) {
-            if (rand < 0.2) return 'fast';
-            if (rand < 0.25) return 'ranged_1';
+            if (rand < 0.18) return 'fast';
+            if (rand < 0.23) return 'ranged_1';
+            if (rand < 0.25) return 'arachnid'; // first glimpse of the multi-limbed
             return 'basic';
         }
         if (waveNumber < 8) {
-            if (rand < 0.15) return 'tank';
-            if (rand < 0.35) return 'fast';
-            if (rand < 0.45) return 'ranged_1';
-            if (rand < 0.50) return 'bomber';
+            if (rand < 0.12) return 'tank';
+            if (rand < 0.27) return 'fast';
+            if (rand < 0.37) return 'ranged_1';
+            if (rand < 0.42) return 'bomber';
+            if (rand < 0.52) return 'arachnid';
+            if (rand < 0.62) return 'centipede';
             return 'basic';
         }
-        if (rand < 0.20) return 'tank';
-        if (rand < 0.40) return 'fast';
-        if (rand < 0.55) return 'ranged_1';
-        if (rand < 0.65) return 'ranged_2';
-        if (rand < 0.75) return 'bomber';
+        if (rand < 0.15) return 'tank';
+        if (rand < 0.30) return 'fast';
+        if (rand < 0.42) return 'ranged_1';
+        if (rand < 0.50) return 'ranged_2';
+        if (rand < 0.57) return 'bomber';
+        if (rand < 0.66) return 'arachnid';
+        if (rand < 0.74) return 'centipede';
+        if (rand < 0.81) return 'octopus';
+        if (rand < 0.87) return 'centaur';
         return 'basic';
     }
 }

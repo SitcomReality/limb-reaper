@@ -218,5 +218,134 @@ export const ENEMY_ABILITIES = {
                 gameManager.ui.floatingText.spawn("SHIELD", enemy.root.position.clone().add(new THREE.Vector3(0, 3, 0)), { color: '#0088FF' });
             }
         }
+    },
+
+    // ---------------------------------------------------------------
+    // Weird multi-limbed abilities
+    // ---------------------------------------------------------------
+
+    web: {
+        id: 'web',
+        range: 7.0,
+        cooldown: 5.0,
+        perform: (enemy, gameManager) => {
+            const player = gameManager.player || window.playerRef;
+            if (!player) return;
+            const startPos = enemy.root.position.clone().add(new THREE.Vector3(0, 0.6, 0));
+            const targetPos = player.root.position.clone().add(new THREE.Vector3(0, 0.5, 0));
+            const dir = targetPos.sub(startPos).normalize();
+            const speed = 6.0;
+            const dmg = enemy.stats.damage * 0.8;
+
+            gameManager.attackManager.addAttack({
+                mesh: null,
+                position: startPos,
+                velocity: dir.multiplyScalar(speed),
+                life: 2.0,
+                damage: dmg,
+                owner: enemy,
+                ownerType: 'ENEMY',
+                radius: 0.25,
+                hitColor: '#440044',
+                web: true,
+                fxRef: gameManager.fxManager.spawnBillboard({
+                    sprite: 'orb',
+                    position: startPos,
+                    velocity: dir.multiplyScalar(speed),
+                    scale: 0.35,
+                    color: '#440044',
+                    life: 2.0
+                }),
+                onHit: () => {
+                    // Webbed: slow the player briefly
+                    if (typeof player.slowTimer === 'number') player.slowTimer = 2.5;
+                    if (gameManager.ui) {
+                        gameManager.ui.floatingText.spawn("WEBBED", player.root.position.clone().add(new THREE.Vector3(0, 2, 0)), { color: '#440044', size: '1.0em', duration: 1.0 });
+                    }
+                }
+            });
+            gameManager.audioManager.playSound('shoot_fire', 0.8);
+        }
+    },
+
+    multiBite: {
+        id: 'multiBite',
+        range: 2.2,
+        cooldown: 2.0,
+        perform: (enemy, gameManager) => {
+            const player = gameManager.player || window.playerRef;
+            if (!player) return;
+            const dist = enemy.root.position.distanceTo(player.root.position);
+            if (dist > 2.6) return;
+            // Rapid nibble: three quick hits in one activation
+            const dmg = enemy.stats.damage * 0.5 * (enemy.getDamageFactor?.() ?? 1);
+            for (let i = 0; i < 3; i++) {
+                setTimeout(() => {
+                    if (player.currentHealth > 0 && player.root) {
+                        const knockDir = player.root.position.clone().sub(enemy.root.position).normalize().setY(0);
+                        player.root.position.add(knockDir.multiplyScalar(0.15));
+                        gameManager.combatHandler.processHit(enemy, player, {
+                            damage: dmg,
+                            knockback: 2.0,
+                            hitSound: 'hit',
+                            position: player.root.position.clone().add(new THREE.Vector3(0, 1, 0))
+                        });
+                    }
+                }, i * 180);
+            }
+            gameManager.audioManager.playSound('hit', 0.9);
+            if (gameManager.ui) {
+                gameManager.ui.floatingText.spawn("MULTI-BITE", enemy.root.position.clone().add(new THREE.Vector3(0, 3, 0)), { color: '#8B4513', size: '1.0em', duration: 1.0 });
+            }
+        }
+    },
+
+    tentacleSlap: {
+        id: 'tentacleSlap',
+        range: 4.2,
+        cooldown: 2.4,
+        perform: (enemy, gameManager) => {
+            const player = gameManager.player || window.playerRef;
+            if (!player) return;
+            const dist = enemy.root.position.distanceTo(player.root.position);
+            if (dist > 4.6) return;
+            const dmg = enemy.stats.damage * 1.1 * (enemy.getDamageFactor?.() ?? 1);
+            // Telegraph the slap range briefly
+            gameManager.particleManager.spawnAoE(enemy.root.position, 1.6, '#AA00AA');
+            gameManager.combatHandler.processHit(enemy, player, {
+                damage: dmg,
+                knockback: 6.0,
+                hitSound: 'hit',
+                position: player.root.position.clone().add(new THREE.Vector3(0, 1, 0))
+            });
+            gameManager.audioManager.playSound('impact_heavy', 0.6);
+            if (gameManager.ui) {
+                gameManager.ui.floatingText.spawn("SLAP", player.root.position.clone().add(new THREE.Vector3(0, 2, 0)), { color: '#AA00AA', size: '1.0em', duration: 0.8 });
+            }
+        }
+    },
+
+    trample: {
+        id: 'trample',
+        range: 2.6,
+        cooldown: 2.0,
+        perform: (enemy, gameManager) => {
+            const player = gameManager.player || window.playerRef;
+            if (!player) return;
+            const dist = enemy.root.position.distanceTo(player.root.position);
+            if (dist > 3.0) return;
+            const dmg = enemy.stats.damage * 1.25 * (enemy.getDamageFactor?.() ?? 1);
+            gameManager.combatHandler.processHit(enemy, player, {
+                damage: dmg,
+                knockback: 10.0,
+                hitSound: 'impact_heavy',
+                position: player.root.position.clone().add(new THREE.Vector3(0, 1, 0))
+            });
+            gameManager.particleManager.spawnAoE(enemy.root.position, 1.8, '#554433');
+            gameManager.audioManager.playSound('impact_heavy', 0.8);
+            if (gameManager.ui) {
+                gameManager.ui.floatingText.spawn("TRAMPLE", player.root.position.clone().add(new THREE.Vector3(0, 2.5, 0)), { color: '#8B4513', size: '1.2em', duration: 1.0 });
+            }
+        }
     }
 };

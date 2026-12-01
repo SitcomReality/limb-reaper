@@ -92,6 +92,10 @@ export class CombatHandler {
                 if (target.currentHealth <= 0) result.isDead = true;
                 this.gm.runStatsManager.addDamageTaken(prevHP - target.currentHealth, target.currentHealth);
                 this.gm.audioManager.playSound('hit', 0.5); // Player hit sound
+                // Web slow from arachnid
+                if (attackData.web && typeof target.slowTimer === 'number') {
+                    target.slowTimer = 2.5;
+                }
             } else {
                 result = target.takeDamage(damage);
                 target.triggerHitEffect(); // Flash
@@ -301,10 +305,12 @@ export class CombatHandler {
         this.gm.audioManager.playSound('explode', 0.3);
         this.gm.particleManager.spawnBlood(enemy.root.position.clone().add(new THREE.Vector3(0, 0.5, 0)), 15);
         
-        ['head', 'lArm', 'rArm', 'lLeg', 'rLeg'].forEach(partName => {
+        // Sever every severable part on the rig and drop them as physics loot.
+        const severable = enemy.getSeverableParts ? enemy.getSeverableParts() : ['head', 'lArm', 'rArm', 'lLeg', 'rLeg'];
+        severable.forEach(partName => {
             const data = enemy.severPart(partName);
             if (data) {
-                const isHead = (partName === 'head');
+                const isHead = enemy.parts[partName]?.part?.limbType === 'head' || partName === 'head';
                 let type = 'basic';
                 // Only the main bosses drop the special boss_head which ends the wave
                 if (isHead && isMainBoss) type = 'boss_head';
@@ -319,7 +325,8 @@ export class CombatHandler {
 
     /** Harvest Edge: cut an extra part off a survivor. */
     severExtraLimb(enemy, source) {
-        const options = ['lArm', 'rArm', 'lLeg', 'rLeg'].filter(p => !enemy.severedParts.has(p));
+        const options = (enemy.getSeverableParts ? enemy.getSeverableParts() : ['lArm', 'rArm', 'lLeg', 'rLeg'])
+            .filter(p => !enemy.severedParts.has(p) && enemy.parts[p]?.part?.limbType !== 'head');
         if (!options.length) return;
         const part = options[Math.floor(Math.random() * options.length)];
         const data = enemy.severPart(part);

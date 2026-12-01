@@ -68,6 +68,7 @@ export class PlayerCharacter extends Character {
 
         this.currentHealth = this.stats.maxHealth;
         this.radius = 0.4 * (this.params.torsoWidth || 1.0);
+        this.slowTimer = 0;
         
         // Movement
         this.velocity = new THREE.Vector3();
@@ -167,8 +168,9 @@ export class PlayerCharacter extends Character {
             const worldX = rightX * inputDir.x + forwardX * (-inputDir.y);
             const worldZ = rightZ * inputDir.x + forwardZ * (-inputDir.y);
 
-            this.velocity.x = worldX * this.stats.moveSpeed;
-            this.velocity.z = worldZ * this.stats.moveSpeed;
+            const slowFactor = this.slowTimer > 0 ? 0.35 : 1.0;
+            this.velocity.x = worldX * this.stats.moveSpeed * slowFactor;
+            this.velocity.z = worldZ * this.stats.moveSpeed * slowFactor;
 
             const newX = this.root.position.x + this.velocity.x * delta;
             const newZ = this.root.position.z + this.velocity.z * delta;
@@ -247,6 +249,9 @@ export class PlayerCharacter extends Character {
     }
 
     updateCharacter(time, delta, attackManager, enemies, cameraAzimuth = 0, environmentManager = null) {
+        if (this.slowTimer > 0) {
+            this.slowTimer = Math.max(0, this.slowTimer - delta);
+        }
         if (this.root.visible) {
             this.updateMovement(delta, cameraAzimuth, environmentManager);
             this.updateAim(enemies);
