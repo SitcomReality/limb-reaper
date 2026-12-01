@@ -26,8 +26,58 @@ export class ForwardProjectile extends Weapon {
         return `Level ${level} - Damage increased`;
     }
 
+    getProjectileVisuals(stats) {
+        // Determine visual style based on effects
+        const hasChains = (stats.chains || 0) > 0;
+        const hasAura = stats.aura && stats.aura.radius > 0;
+        const hasTrail = stats.trail && stats.trail.damage > 0;
+        const hasAoE = (stats.aoeRadius || 0) > 0;
+        const hasDot = (stats.dotDamage || 0) > 0;
+        const hasLifesteal = (stats.lifesteal || 0) > 0;
+        const hasPiercing = (stats.piercing || 0) > 0;
+        const isCapstone = stats.capstone;
+        
+        // Capstone-specific visuals
+        if (isCapstone === 'storm') {
+            return { sprite: 'lightning', rotationSpeed: 2, pulseSpeed: 1, scale: 0.6, color: '#38D9FF', trailSprite: 'spark', trailInterval: 0.05 };
+        }
+        if (isCapstone === 'pyre') {
+            return { sprite: 'comet', rotationSpeed: 0, pulseSpeed: 1.5, scale: 0.5, color: '#FF7A2E', trailSprite: 'flame', trailInterval: 0.04 };
+        }
+        if (isCapstone === 'rend') {
+            return { sprite: 'crystal', rotationSpeed: 3, pulseSpeed: 0.5, scale: 0.45, color: '#8CFF5A', trailSprite: 'crystal', trailInterval: 0.06 };
+        }
+        
+        // Effect-based visuals (priority order)
+        if (hasChains) {
+            return { sprite: 'lightning', rotationSpeed: 1.5, pulseSpeed: 1, scale: 0.55, color: stats.color || '#38D9FF', trailSprite: 'spark', trailInterval: 0.05 };
+        }
+        if (hasAura) {
+            return { sprite: 'arcane', rotationSpeed: 1, pulseSpeed: 1, scale: 0.5, color: stats.color || '#FF00FF', trailSprite: 'wisp', trailInterval: 0.06 };
+        }
+        if (hasTrail) {
+            return { sprite: 'flame', rotationSpeed: 0, pulseSpeed: 2, scale: 0.5, color: stats.color || '#FF7A2E', trailSprite: 'flame', trailInterval: 0.04 };
+        }
+        if (hasAoE) {
+            return { sprite: 'boom', rotationSpeed: 0.5, pulseSpeed: 1, scale: 0.5, color: stats.color || '#FF7A2E', trailSprite: 'spark', trailInterval: 0.08 };
+        }
+        if (hasDot) {
+            return { sprite: 'soul', rotationSpeed: 1, pulseSpeed: 0.5, scale: 0.45, color: stats.color || '#FF00FF', trailSprite: 'wisp', trailInterval: 0.07 };
+        }
+        if (hasLifesteal) {
+            return { sprite: 'blood', rotationSpeed: 0, pulseSpeed: 1, scale: 0.45, color: stats.color || '#FF0099', trailSprite: 'blood', trailInterval: 0.06 };
+        }
+        if (hasPiercing) {
+            return { sprite: 'crystal', rotationSpeed: 2, pulseSpeed: 0.5, scale: 0.4, color: stats.color || '#8CFF5A', trailSprite: 'crystal', trailInterval: 0.06 };
+        }
+        
+        // Default - enhanced orb with pulse
+        return { sprite: 'orb', rotationSpeed: 1, pulseSpeed: 1, scale: 0.4, color: stats.color || '#00E5FF', trailSprite: 'spark', trailInterval: 0.08 };
+    }
+
     fire(attackManager, target, stats) {
         const count = stats.count || 1;
+        const visuals = this.getProjectileVisuals(stats);
         
         for (let i = 0; i < count; i++) {
             let dir;
@@ -48,22 +98,25 @@ export class ForwardProjectile extends Weapon {
             }
             
             const velocity = dir.multiplyScalar(stats.speed);
+            const spawnPos = this.owner.root.position.clone().add(new THREE.Vector3(0, 1, 0));
 
             let fxRef = null;
             if (window.gameManagerRef?.fxManager) {
                 fxRef = window.gameManagerRef.fxManager.spawnBillboard({
-                    sprite: 'orb',
-                    position: this.owner.root.position.clone().add(new THREE.Vector3(0, 1, 0)),
+                    sprite: visuals.sprite,
+                    position: spawnPos,
                     velocity: velocity,
-                    scale: 0.4,
-                    color: stats.color,
-                    life: 2.0
+                    scale: visuals.scale,
+                    color: visuals.color,
+                    life: 2.0,
+                    rotationSpeed: visuals.rotationSpeed,
+                    pulseSpeed: visuals.pulseSpeed
                 });
             }
 
             attackManager.addAttack({
                 mesh: null,
-                position: this.owner.root.position.clone().add(new THREE.Vector3(0, 1, 0)),
+                position: spawnPos,
                 velocity: velocity,
                 life: 2.0,
                 damage: stats.damage,
@@ -82,9 +135,12 @@ export class ForwardProjectile extends Weapon {
                 owner: this.owner,
                 radius: 0.3,
                 maxRange: stats.range,
-                hitColor: stats.color,
+                hitColor: visuals.color,
                 fxRef: fxRef,
                 weaponSlot: this.slotIndex,
+                // Trail visual config
+                trailSprite: visuals.trailSprite,
+                trailInterval: visuals.trailInterval,
                 onHit: (enemy, attack) => {
                     if (stats.zoneSize > 0 && window.gameManagerRef) {
                         this.spawnLingeringZone(attack.position, stats, window.gameManagerRef.attackManager);

@@ -107,12 +107,9 @@ export class CombatHandler {
                 this.gm.ui.showDamage(intDmg, uiPos, isPlayerVictim, isCrit);
             }
 
-            // Hit FX
+            // Enhanced Hit FX based on attack type
             const hitColor = attackData.hitColor || (isPlayerVictim ? '#FF0000' : '#FFFFFF');
-            this.gm.particleManager.spawnImpact(hitPos, hitColor, 4);
-            if (!isPlayerVictim) {
-                this.gm.particleManager.spawnBlood(hitPos, 3);
-            }
+            this.spawnEnhancedHitEffects(hitPos, hitColor, attackData, isCrit, !isPlayerVictim);
 
             // Hit Sound
             if (attackData.hitSound) {
@@ -413,32 +410,368 @@ export class CombatHandler {
             const dir = endPos.sub(startPos).normalize();
             
             // Jump projectile properties
-            const jumpSpeed = 18;
+            const jumpSpeed = 22;
             const velocity = dir.multiplyScalar(jumpSpeed);
-            const hitColor = attackData.hitColor || '#FFF200';
+            const hitColor = attackData.hitColor || '#38D9FF';
+            const distance = startPos.distanceTo(endPos);
 
-            // Spawn the "jumping" projectile instead of instant damage
+            // Spawn the "jumping" projectile with spectacular lightning visual
+            const fxRef = this.gm.fxManager?.spawnBillboard({
+                sprite: 'lightning',
+                position: startPos,
+                velocity: velocity,
+                scale: 0.8,
+                color: hitColor,
+                life: distance / jumpSpeed * 1.2, // Life based on distance
+                rotationSpeed: 4, // Fast rotation for electric feel
+                pulseSpeed: 2 // Strong pulsing
+            });
+
             this.gm.attackManager.addAttack({
                 mesh: null,
                 position: startPos,
                 velocity: velocity,
-                life: 2.0,
+                life: distance / jumpSpeed * 1.2,
                 damage: (attackData.damage || 10) * 0.85, // 15% damage decay per jump
                 chains: chainsLeft - 1,
                 chainHistory: [...history], // Clone history for this branch
                 owner: source,
-                radius: 0.4,
+                radius: 0.5,
                 hitColor: hitColor,
                 aoeRadius: 0, // Disable AoE on jumps to prevent recursive explosions
                 hitSound: 'shoot_lightning',
-                fxRef: this.gm.fxManager?.spawnBillboard({
-                    sprite: 'spark',
-                    position: startPos,
-                    velocity: velocity,
-                    scale: 0.7,
-                    color: hitColor,
-                    life: 2.0
-                })
+                fxRef: fxRef,
+                weaponSlot: attackData.weaponSlot,
+                capstone: attackData.capstone
+            });
+
+            // Spawn additional branching lightning particles for visual flair
+            if (this.gm.fxManager && chainsLeft > 1) {
+                this.spawnChainBranches(startPos, endPos, hitColor, chainsLeft);
+            }
+        }
+    }
+
+    spawnChainBranches(startPos, endPos, color, chainsLeft) {
+        const midPoint = startPos.clone().lerp(endPos, 0.5);
+        const dir = endPos.clone().sub(startPos).normalize();
+        const perp = new THREE.Vector3(-dir.z, 0, dir.x); // Perpendicular in XZ plane
+        
+        // Spawn 2-3 branching arcs
+        const branchCount = Math.min(3, chainsLeft);
+        for (let i = 0; i < branchCount; i++) {
+            const side = (i % 2 === 0 ? 1 : -1) * (0.5 + Math.random() * 0.5);
+            const branchOffset = perp.clone().multiplyScalar(side * 3);
+            const branchPos = midPoint.clone().add(branchOffset).add(new THREE.Vector3(0, 0.5 + Math.random() * 1, 0));
+            
+            // Brief branching arc visual
+            this.gm.fxManager.spawnBillboard({
+                sprite: 'spark',
+                position: branchPos,
+                velocity: new THREE.Vector3(
+                    (Math.random() - 0.5) * 2,
+                    Math.random() * 3 + 1,
+                    (Math.random() - 0.5) * 2
+                ),
+                scale: 0.3 + Math.random() * 0.2,
+                color: color,
+                life: 0.3 + Math.random() * 0.2,
+                rotationSpeed: 6,
+                pulseSpeed: 3
+            });
+            
+            // Small lightning bolt at branch point
+            this.gm.fxManager.spawnBillboard({
+                sprite: 'lightning',
+                position: branchPos,
+                velocity: new THREE.Vector3(0, 0, 0),
+                scale: 0.4,
+                color: color,
+                life: 0.2,
+                rotationSpeed: 8,
+                pulseSpeed: 4
+            });
+        }
+    }
+
+    spawnEnhancedHitEffects(position, color, attackData, isCrit, isEnemy) {
+        if (!this.gm.fxManager && !this.gm.particleManager) return;
+        
+        const hasChains = attackData.chains > 0;
+        const hasAoE = attackData.aoeRadius > 0;
+        const hasDot = attackData.dotDamage > 0;
+        const hasLifesteal = attackData.lifesteal > 0;
+        const isCapstone = attackData.capstone;
+        const isChainJump = attackData.chainHistory && attackData.chainHistory.length > 0;
+        
+        // Base impact
+        this.gm.particleManager.spawnImpact(position, color, isCrit ? 8 : 4);
+        if (isEnemy) {
+            this.gm.particleManager.spawnBlood(position, isCrit ? 6 : 3);
+        }
+        
+        // Capstone-specific hit effects
+        if (isCapstone === 'storm' || hasChains || isChainJump) {
+            this.spawnStormHitEffects(position, color, isCrit);
+        } else if (isCapstone === 'pyre') {
+            this.spawnPyreHitEffects(position, color, isCrit);
+        } else if (isCapstone === 'rend') {
+            this.spawnRendHitEffects(position, color, isCrit);
+        } else if (hasAoE) {
+            this.spawnAoEHitEffects(position, color, attackData.aoeRadius, isCrit);
+        } else if (hasDot) {
+            this.spawnDotHitEffects(position, color);
+        } else if (hasLifesteal) {
+            this.spawnLifestealHitEffects(position);
+        } else {
+            // Standard enhanced hit
+            this.spawnStandardHitEffects(position, color, isCrit);
+        }
+    }
+
+    spawnStormHitEffects(position, color, isCrit) {
+        // Electric arc burst
+        this.gm.fxManager.spawnBillboard({
+            sprite: 'lightning',
+            position: position.clone(),
+            velocity: new THREE.Vector3(0, 0, 0),
+            scale: isCrit ? 1.2 : 0.8,
+            color: color,
+            life: 0.3,
+            rotationSpeed: 10,
+            pulseSpeed: 5
+        });
+        
+        // Spark burst
+        for (let i = 0; i < (isCrit ? 8 : 5); i++) {
+            this.gm.fxManager.spawnBillboard({
+                sprite: 'spark',
+                position: position.clone().add(new THREE.Vector3(
+                    (Math.random() - 0.5) * 0.5,
+                    Math.random() * 0.5,
+                    (Math.random() - 0.5) * 0.5
+                )),
+                velocity: new THREE.Vector3(
+                    (Math.random() - 0.5) * 8,
+                    Math.random() * 6 + 2,
+                    (Math.random() - 0.5) * 8
+                ),
+                scale: 0.4 + Math.random() * 0.3,
+                color: color,
+                life: 0.4 + Math.random() * 0.3,
+                rotationSpeed: 5 + Math.random() * 5,
+                pulseSpeed: 2 + Math.random() * 2
+            });
+        }
+        
+        // Electric ring
+        this.gm.fxManager.spawnBillboard({
+            sprite: 'rune',
+            position: position.clone().add(new THREE.Vector3(0, 0.1, 0)),
+            velocity: new THREE.Vector3(0, 0, 0),
+            scale: 0.6,
+            color: color,
+            life: 0.4,
+            rotationSpeed: 3,
+            pulseSpeed: 2
+        });
+    }
+
+    spawnPyreHitEffects(position, color, isCrit) {
+        // Fire explosion
+        this.gm.fxManager.spawnBillboard({
+            sprite: 'boom',
+            position: position.clone(),
+            velocity: new THREE.Vector3(0, 0, 0),
+            scale: isCrit ? 1.0 : 0.7,
+            color: color,
+            life: 0.4,
+            rotationSpeed: 2,
+            pulseSpeed: 2
+        });
+        
+        // Flame particles
+        for (let i = 0; i < (isCrit ? 10 : 6); i++) {
+            this.gm.fxManager.spawnBillboard({
+                sprite: 'flame',
+                position: position.clone().add(new THREE.Vector3(
+                    (Math.random() - 0.5) * 0.5,
+                    Math.random() * 0.5,
+                    (Math.random() - 0.5) * 0.5
+                )),
+                velocity: new THREE.Vector3(
+                    (Math.random() - 0.5) * 6,
+                    Math.random() * 8 + 3,
+                    (Math.random() - 0.5) * 6
+                ),
+                scale: 0.4 + Math.random() * 0.3,
+                color: color,
+                life: 0.5 + Math.random() * 0.3,
+                rotationSpeed: 0,
+                pulseSpeed: 2 + Math.random() * 2
+            });
+        }
+        
+        // Ember ring
+        this.gm.fxManager.spawnBillboard({
+            sprite: 'star',
+            position: position.clone().add(new THREE.Vector3(0, 0.1, 0)),
+            velocity: new THREE.Vector3(0, 0, 0),
+            scale: 0.5,
+            color: color,
+            life: 0.3,
+            rotationSpeed: 1,
+            pulseSpeed: 1.5
+        });
+    }
+
+    spawnRendHitEffects(position, color, isCrit) {
+        // Crystal shatter
+        this.gm.fxManager.spawnBillboard({
+            sprite: 'crystal',
+            position: position.clone(),
+            velocity: new THREE.Vector3(0, 0, 0),
+            scale: isCrit ? 1.0 : 0.7,
+            color: color,
+            life: 0.4,
+            rotationSpeed: 5,
+            pulseSpeed: 2
+        });
+        
+        // Crystal shards
+        for (let i = 0; i < (isCrit ? 8 : 5); i++) {
+            this.gm.fxManager.spawnBillboard({
+                sprite: 'crystal',
+                position: position.clone().add(new THREE.Vector3(
+                    (Math.random() - 0.5) * 0.5,
+                    Math.random() * 0.5,
+                    (Math.random() - 0.5) * 0.5
+                )),
+                velocity: new THREE.Vector3(
+                    (Math.random() - 0.5) * 10,
+                    Math.random() * 5 + 2,
+                    (Math.random() - 0.5) * 10
+                ),
+                scale: 0.3 + Math.random() * 0.2,
+                color: color,
+                life: 0.4 + Math.random() * 0.2,
+                rotationSpeed: 4 + Math.random() * 4,
+                pulseSpeed: 1 + Math.random() * 1
+            });
+        }
+        
+        // Hextech pulse
+        this.gm.fxManager.spawnBillboard({
+            sprite: 'hextech',
+            position: position.clone().add(new THREE.Vector3(0, 0.1, 0)),
+            velocity: new THREE.Vector3(0, 0, 0),
+            scale: 0.6,
+            color: color,
+            life: 0.3,
+            rotationSpeed: 2,
+            pulseSpeed: 2
+        });
+    }
+
+    spawnAoEHitEffects(position, color, radius, isCrit) {
+        // Boom burst
+        this.gm.fxManager.spawnBillboard({
+            sprite: 'boom',
+            position: position.clone(),
+            velocity: new THREE.Vector3(0, 0, 0),
+            scale: (radius / 3) * (isCrit ? 1.2 : 0.8),
+            color: color,
+            life: 0.4,
+            rotationSpeed: 1,
+            pulseSpeed: 2
+        });
+        
+        // Ring expansion
+        this.gm.fxManager.spawnBillboard({
+            sprite: 'rune',
+            position: position.clone().add(new THREE.Vector3(0, 0.1, 0)),
+            velocity: new THREE.Vector3(0, 0, 0),
+            scale: 0.5,
+            color: color,
+            life: 0.5,
+            rotationSpeed: 1,
+            pulseSpeed: 1
+        });
+    }
+
+    spawnDotHitEffects(position, color) {
+        // Soul/wisp effect
+        this.gm.fxManager.spawnBillboard({
+            sprite: 'wisp',
+            position: position.clone().add(new THREE.Vector3(0, 0.5, 0)),
+            velocity: new THREE.Vector3(0, 2, 0),
+            scale: 0.5,
+            color: color,
+            life: 0.8,
+            rotationSpeed: 1,
+            pulseSpeed: 1
+        });
+        
+        this.gm.fxManager.spawnBillboard({
+            sprite: 'soul',
+            position: position.clone(),
+            velocity: new THREE.Vector3(0, 0, 0),
+            scale: 0.4,
+            color: color,
+            life: 0.5,
+            rotationSpeed: 2,
+            pulseSpeed: 1
+        });
+    }
+
+    spawnLifestealHitEffects(position) {
+        // Blood droplet rising
+        this.gm.fxManager.spawnBillboard({
+            sprite: 'blood',
+            position: position.clone().add(new THREE.Vector3(0, 0.5, 0)),
+            velocity: new THREE.Vector3(0, 3, 0),
+            scale: 0.4,
+            color: '#FF0099',
+            life: 0.6,
+            rotationSpeed: 0,
+            pulseSpeed: 1
+        });
+    }
+
+    spawnStandardHitEffects(position, color, isCrit) {
+        // Star burst for crits
+        if (isCrit) {
+            this.gm.fxManager.spawnBillboard({
+                sprite: 'star',
+                position: position.clone(),
+                velocity: new THREE.Vector3(0, 0, 0),
+                scale: 0.6,
+                color: '#FFD700',
+                life: 0.3,
+                rotationSpeed: 3,
+                pulseSpeed: 2
+            });
+        }
+        
+        // Standard spark burst
+        for (let i = 0; i < (isCrit ? 6 : 3); i++) {
+            this.gm.fxManager.spawnBillboard({
+                sprite: 'spark',
+                position: position.clone().add(new THREE.Vector3(
+                    (Math.random() - 0.5) * 0.3,
+                    Math.random() * 0.3,
+                    (Math.random() - 0.5) * 0.3
+                )),
+                velocity: new THREE.Vector3(
+                    (Math.random() - 0.5) * 6,
+                    Math.random() * 5 + 2,
+                    (Math.random() - 0.5) * 6
+                ),
+                scale: 0.3 + Math.random() * 0.2,
+                color: color,
+                life: 0.3 + Math.random() * 0.2,
+                rotationSpeed: 3 + Math.random() * 3,
+                pulseSpeed: 1 + Math.random() * 1
             });
         }
     }

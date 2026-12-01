@@ -67,6 +67,16 @@ export class AttackManager {
                 }
             }
 
+            // Visual trail particles - spawn decorative particles along the path
+            if (attack.trailSprite && attack.velocity && attack.velocity.length() > 0) {
+                attack.visualTrailTimer = (attack.visualTrailTimer || 0) + delta;
+                const interval = attack.trailInterval || 0.06;
+                if (attack.visualTrailTimer >= interval) {
+                    attack.visualTrailTimer = 0;
+                    this.spawnVisualTrailParticle(attack);
+                }
+            }
+
             // Aura effect - damage nearby enemies
             if (attack.aura && attack.owner === player) {
                 this.processAura(attack, enemies, onHit, now, delta);
@@ -286,6 +296,84 @@ export class AttackManager {
                 att.mesh.material.opacity = 0.4 * (att.life / trail.duration);
             }
         });
+        
+        // Also spawn visual trail particles
+        if (window.gameManagerRef?.fxManager) {
+            const trailSprite = this.getTrailSprite(attack);
+            window.gameManagerRef.fxManager.spawnBillboard({
+                sprite: trailSprite,
+                position: attack.position.clone(),
+                velocity: new THREE.Vector3(0, 0, 0),
+                scale: trail.size * 0.6,
+                color: attack.hitColor || '#ffffff',
+                life: 0.4,
+                rotationSpeed: 2,
+                pulseSpeed: 1,
+                onUpdate: (fx, dt) => {
+                    fx.scale *= 0.85;
+                }
+            });
+        }
+    }
+    
+    getTrailSprite(attack) {
+        // Determine trail sprite based on attack properties
+        const color = attack.hitColor || '#ffffff';
+        const hasChains = attack.chains > 0;
+        const hasAura = attack.aura && attack.aura.radius > 0;
+        const isCapstone = attack.capstone;
+        
+        if (isCapstone === 'storm' || hasChains) return 'spark';
+        if (isCapstone === 'pyre') return 'flame';
+        if (isCapstone === 'rend') return 'crystal';
+        if (hasAura) return 'wisp';
+        
+        // Color-based fallback
+        if (color.includes('FF7A2E') || color.includes('FF6600') || color.includes('FF3300')) return 'flame';
+        if (color.includes('38D9FF') || color.includes('00E5FF') || color.includes('FFF200')) return 'spark';
+        if (color.includes('8CFF5A') || color.includes('33FF00')) return 'crystal';
+        if (color.includes('FF00FF') || color.includes('FF0099')) return 'wisp';
+        if (color.includes('FFD700') || color.includes('FFDC00')) return 'star';
+        
+        return 'spark';
+    }
+
+    spawnVisualTrailParticle(attack) {
+        if (!window.gameManagerRef?.fxManager) return;
+        
+        const sprite = attack.trailSprite || this.getTrailSprite(attack);
+        const color = attack.hitColor || '#ffffff';
+        const speed = attack.velocity ? attack.velocity.length() : 10;
+        
+        // Spawn a few particles at the current position
+        const particleCount = 1 + Math.floor(Math.random() * 2);
+        for (let i = 0; i < particleCount; i++) {
+            // Slight offset behind the projectile
+            const offset = attack.velocity.clone().normalize().multiplyScalar(-0.2 - Math.random() * 0.3);
+            const pos = attack.position.clone().add(offset).add(new THREE.Vector3(
+                (Math.random() - 0.5) * 0.15,
+                (Math.random() - 0.5) * 0.15,
+                (Math.random() - 0.5) * 0.15
+            ));
+            
+            window.gameManagerRef.fxManager.spawnBillboard({
+                sprite: sprite,
+                position: pos,
+                velocity: new THREE.Vector3(
+                    (Math.random() - 0.5) * speed * 0.1,
+                    (Math.random() - 0.5) * speed * 0.1 + 0.5,
+                    (Math.random() - 0.5) * speed * 0.1
+                ),
+                scale: (0.3 + Math.random() * 0.3) * (attack.trail?.size || 1),
+                color: color,
+                life: 0.3 + Math.random() * 0.3,
+                rotationSpeed: 2 + Math.random() * 4,
+                pulseSpeed: 1 + Math.random() * 2,
+                onUpdate: (fx, dt) => {
+                    fx.scale *= 0.8;
+                }
+            });
+        }
     }
 
     processAura(attack, enemies, onHit, now, delta) {
