@@ -32,3 +32,20 @@
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.02); }
 }
+.start-teeth {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 14px;
+  font-family: 'Fredoka One', sans-serif;
+  font-size: 0.9em;
+  letter-spacing: 0.08em;
+  color: #B9E7FF;
+  opacity: 0.85;
+}
+
+.ossuary-btn {
+  background: linear-gradient(135deg, #3E6B78 0%, #1E3A42 100%) !important;
+  margin-top: 8px;
+}

@@ -8,6 +8,7 @@ import { GameOverScreen } from './ui/GameOverScreen.js';
 import { VictoryScreen } from './ui/VictoryScreen.js';
 import { RelicScreen } from './ui/RelicScreen.js';
 import { OmenScreen } from './ui/OmenScreen.js';
+import { OssuaryScreen } from './ui/OssuaryScreen.js';
 import { BoonSelectScreen } from './ui/BoonSelectScreen.js';
 import { FloatingTextManager } from './ui/FloatingText.js';
 
@@ -23,7 +24,7 @@ export class UI {
         this.container.id = 'ui-container';
         document.body.appendChild(this.container);
 
-        this.startScreen = new StartScreen(this.container, () => this.onNewGame?.(), () => this.onContinue?.(), this.gameManager);
+        this.startScreen = new StartScreen(this.container, () => this.onNewGame?.(), () => this.onContinue?.(), this.gameManager, () => this.showOssuary(this.gameManager.meta));
         this.weaponSelect = new WeaponSelectScreen(this.container, (weaponId) => this.onWeaponSelect?.(weaponId));
         this.boonScreen = new BoonSelectScreen(this.container, (boon) => this.onBoonSelect?.(boon), () => this.onBoonSkip?.());
         this.hud = new HUD(this.container, () => this.gameManager.pauseGame());
@@ -36,6 +37,7 @@ export class UI {
         this.victory = new VictoryScreen(this.container);
         this.relicScreen = new RelicScreen(this.container, (id) => this.onRelicSelect?.(id));
         this.omenScreen = new OmenScreen(this.container, (id) => this.onOmenSelect?.(id));
+        this.ossuaryScreen = new OssuaryScreen(this.container, () => this.showStartScreen(this.gameManager.saveManager.hasSave()), (kind, id, cost) => this.onUnlock?.(kind, id, cost));
         this.floatingText = new FloatingTextManager(this.container);
     }
 
@@ -51,6 +53,7 @@ export class UI {
         this.victory.hide();
         this.relicScreen.hide();
         this.omenScreen.hide();
+        this.ossuaryScreen.hide();
     }
 
     showStartScreen(hasSave) {
@@ -118,6 +121,15 @@ export class UI {
         this.hud.show();
         this.hud.setWaveContext(false);
         this.waveReady.show(waveNumber, player, omen);
+    }
+
+    showOssuary(meta) {
+        this.hideAll();
+        this.ossuaryScreen.show(meta);
+    }
+
+    refreshOssuary() {
+        this.ossuaryScreen.refresh();
     }
 
     showOmenSelect(omens) {

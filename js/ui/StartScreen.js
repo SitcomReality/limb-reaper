@@ -2,7 +2,7 @@ import { createButton, el } from './UIUtils.js';
 import { img } from '../utils/AssetManager.js';
 
 export class StartScreen {
-    constructor(parent, onNewGame, onContinue, gameManager) {
+    constructor(parent, onNewGame, onContinue, gameManager, onOssuary = null) {
         this.element = document.createElement('div');
         this.element.id = 'start-screen';
         this.element.className = 'start-screen';
@@ -41,7 +41,10 @@ export class StartScreen {
         this.continueBtn.style.display = 'none'; 
         
         const newGameBtn = createButton('NEW GAME', onNewGame);
-        
+
+        const ossuaryBtn = createButton('THE OSSUARY', () => onOssuary?.());
+        ossuaryBtn.classList.add('ossuary-btn');
+
         this.resetBtn = createButton('CLEAR SAVE', () => {
              if(confirm("Delete save data?")) {
                  gameManager.saveManager.deleteSave();
@@ -53,13 +56,18 @@ export class StartScreen {
         // Initially hide; visibility controlled by .show()
         this.resetBtn.style.display = 'none';
 
+        this.teethLine = el('div', { className: 'start-teeth' });
+
         menuContainer.appendChild(this.continueBtn);
         menuContainer.appendChild(newGameBtn);
+        menuContainer.appendChild(ossuaryBtn);
+        menuContainer.appendChild(this.teethLine);
         menuContainer.appendChild(this.resetBtn);
         
         this.element.appendChild(title);
         this.element.appendChild(menuContainer);
         parent.appendChild(this.element);
+        this.gameManager = gameManager;
     }
 
     show(hasSave) {
@@ -67,6 +75,8 @@ export class StartScreen {
         this.continueBtn.style.display = hasSave ? 'block' : 'none';
         // Show clear save only if save exists
         this.resetBtn.style.display = hasSave ? 'block' : 'none';
+        const teeth = this.gameManager?.meta?.teeth || 0;
+        this.teethLine.innerHTML = `<img src="${img('/img/icons/ui/skull_cream.png')}" class="hud-icon-sm"> ${teeth} GOLD TEETH`;
     }
 
     hide() {

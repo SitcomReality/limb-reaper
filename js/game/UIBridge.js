@@ -31,6 +31,12 @@ export class UIBridge {
             return this.gm.omenManager.choose(omenId);
         };
 
+        this.ui.onUnlock = (kind, id, cost) => {
+            const ok = this.gm.meta.unlock(kind, id, cost);
+            if (ok) this.ui.refreshOssuary();
+            return ok;
+        };
+
         this.ui.onBoonSelect = (boon) => {
             // startNewGame() resets the upgrade manager, so the boon's signature
             // effect is recorded in the fresh run's upgrade history afterwards —
@@ -140,7 +146,7 @@ export class UIBridge {
                 this.ui.showStartScreen(this.gm.saveManager.hasSave());
                 break;
             case 'BOON_SELECT':
-                this.ui.showBoonScreen(pickBoons(3));
+                this.ui.showBoonScreen(pickBoons(3, this.gm.meta));
                 break;
             case 'PLAYING':
                 this.ui.showHUD();

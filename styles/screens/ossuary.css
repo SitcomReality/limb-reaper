@@ -1,0 +1,198 @@
+#ossuary-screen {
+  position: fixed;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  padding: 22px 20px 16px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(185, 231, 255, 0.12) 0%, transparent 45%),
+    radial-gradient(circle at 50% 100%, rgba(255, 215, 94, 0.07) 0%, transparent 45%),
+    #101010;
+  color: #F5F5F5;
+  z-index: 130;
+  pointer-events: auto;
+}
+
+.ossuary-header {
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.ossuary-kicker {
+  font-family: 'Fredoka One', sans-serif;
+  letter-spacing: 0.32em;
+  font-size: 0.66em;
+  color: #8F887C;
+}
+
+.ossuary-title {
+  margin: 2px 0 4px;
+  font-family: 'Luckiest Guy', sans-serif;
+  font-size: 2.6em;
+  color: #E9E2D2;
+  text-shadow: 3px 3px 0 #050505;
+}
+
+.ossuary-teeth {
+  font-family: 'Fredoka One', sans-serif;
+  color: #B9E7FF;
+  letter-spacing: 0.08em;
+  font-size: 1.05em;
+}
+
+.ossuary-body {
+  flex: 1;
+  min-height: 0;
+  width: min(1180px, 98%);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 14px;
+  padding: 16px 4px 18px;
+}
+
+.ossuary-section {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.ossuary-section h2 {
+  margin: 0 0 10px;
+  font-family: 'Luckiest Guy', sans-serif;
+  font-size: 1em;
+  letter-spacing: 0.18em;
+  color: #D8D2C4;
+}
+
+.ossuary-unlocks {
+  grid-column: 1 / -1;
+}
+
+.ossuary-blurb {
+  margin: -4px 0 12px;
+  font-family: 'Fredoka One', sans-serif;
+  font-size: 0.78em;
+  color: #8F887C;
+}
+
+.ossuary-record-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 20px;
+  font-family: 'Fredoka One', sans-serif;
+  font-size: 0.92em;
+}
+
+.ossuary-record-grid div {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.06);
+  padding: 3px 0;
+}
+
+.ossuary-record-grid span { opacity: 0.65; }
+
+.gallery-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 220px;
+  overflow-y: auto;
+  font-family: 'Fredoka One', sans-serif;
+  font-size: 0.85em;
+}
+
+.gallery-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 0;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.05);
+}
+
+.gallery-row span { opacity: 0.75; }
+
+.ossuary-empty {
+  color: #777;
+  font-style: italic;
+  font-family: 'Fredoka One', sans-serif;
+  font-size: 0.8em;
+  padding: 8px 0;
+}
+
+.unlock-group { margin-bottom: 14px; }
+.unlock-group h3 {
+  margin: 6px 0 8px;
+  font-family: 'Fredoka One', sans-serif;
+  font-size: 0.8em;
+  letter-spacing: 0.18em;
+  color: #B9AFA0;
+}
+
+.unlock-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.unlock-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 12px;
+  border: 1px solid #444;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.unlock-card.unlocked {
+  border-color: rgba(140, 255, 90, 0.45);
+  background: rgba(140, 255, 90, 0.045);
+}
+
+.unlock-icon {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.unlock-name {
+  font-family: 'Luckiest Guy', sans-serif;
+  font-size: 0.95em;
+  letter-spacing: 0.03em;
+}
+
+.unlock-desc {
+  font-family: 'Fredoka One', sans-serif;
+  font-size: 0.7em;
+  line-height: 1.3;
+  color: #B9AFA0;
+  flex: 1;
+}
+
+.unlock-btn {
+  width: auto !important;
+  font-size: 0.66em !important;
+  padding: 5px 8px !important;
+  background: linear-gradient(135deg, #3E6B78 0%, #1E3A42 100%) !important;
+}
+
+.ossuary-back {
+  flex-shrink: 0;
+  width: auto !important;
+  min-width: 220px;
+  margin-top: 6px;
+  font-size: 0.95em !important;
+  background: linear-gradient(135deg, #555 0%, #2A2A2A 100%) !important;
+}
+
+@media (max-width: 760px) {
+  .ossuary-body {
+    grid-template-columns: 1fr;
+  }
+  .ossuary-title {
+    font-size: 2em;
+  }
+}
