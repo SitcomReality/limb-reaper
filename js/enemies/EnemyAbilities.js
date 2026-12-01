@@ -128,6 +128,8 @@ export const ENEMY_ABILITIES = {
                     att.mesh.material.opacity = 0.35 + Math.sin(att.age * 28) * 0.3;
                 },
                 onExpire: () => {
+                    // A corpse does not get to finish its shot.
+                    if (!enemy || enemy.state === 'DEAD' || enemy.state === 'DYING') return;
                     const dmg = enemy.stats.damage * 2.0 * (enemy.getDamageFactor?.() ?? 1);
                     const speed = 3.2;
                     gameManager.attackManager.addAttack({

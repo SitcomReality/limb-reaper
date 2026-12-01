@@ -23,7 +23,7 @@ export class GameStateSerializer {
         }
 
         return {
-            saveVersion: 2,
+            saveVersion: 3,
             seed: gameManager.runStatsManager.stats.seed,
             timestamp: Date.now(),
             runId: gameManager.runStatsManager.stats.runId,

@@ -1,7 +1,7 @@
 # Redesign v3 — "The Night Harvest"
 
-Date: 2026-12-01. Status: implementing. This supersedes the v2 plan where they
-conflict. The v2 series is kept as the idea archive it is.
+Date: 2026-12-01. Status: implemented and verified. This supersedes the v2 plan
+where they conflict. The v2 series is kept as the idea archive it is.
 
 ## What this pass changes
 
@@ -188,25 +188,40 @@ permanent stat power. Those are interesting arguments, not this game's loop.
 
 ## 9. Completion checklist (this is the definition of done)
 
-- [ ] Kill meat, head/limb pickups, wave bonus, harvest chain all award through
+- [x] Kill meat, head/limb pickups, wave bonus, harvest chain all award through
       one `EconomyManager`; HUD shows meat, dust, chain.
-- [ ] 9-wave run with three acts, boss waves at 3/6/9, final boss, victory state
+- [x] 9-wave run with three acts, boss waves at 3/6/9, final boss, victory state
       and victory screen.
-- [ ] Death and victory both award teeth and update persistent records.
-- [ ] Effect families, capstones, capped slots, family-weighted offers, temper
+- [x] Death and victory both award teeth and update persistent records.
+- [x] Effect families, capstones, capped slots, family-weighted offers, temper
       cards, free reforge and dust graft all work from the forge UI.
-- [ ] Boss relic choice works and relic effects are observable and persisted.
-- [ ] Omen choice works, applies its modifiers for one wave, and is persisted.
-- [ ] Ossuary screen: teeth, records, gallery, boon/relic unlocks.
-- [ ] Wounding consequences and sniper telegraph are in.
-- [ ] Save migration: old v1/v2 run saves load with sane defaults instead of
+- [x] Boss relic choice works and relic effects are observable and persisted.
+- [x] Omen choice works, applies its modifiers for one wave, and is persisted.
+- [x] Ossuary screen: teeth, records, gallery, boon/relic unlocks.
+- [x] Wounding consequences and sniper telegraph are in.
+- [x] Save migration: old v1/v2 run saves load with sane defaults instead of
       crashing; new fields round-trip through CONTINUE.
-- [ ] `webgame_check` 0 errors / 0 warnings; `webgame_smoke` 19/20 (known canvas
+- [x] `webgame_check` 0 errors / 0 warnings; `webgame_smoke` 19/20 (known canvas
       limitation); a committed scenario covers the new loop end to end.
-- [ ] `docs/` and `AGENTS.md` describe the actual game; commits are layered and
+- [x] `docs/` and `AGENTS.md` describe the actual game; commits are layered and
       each one leaves a playable tree.
 
-## 10. Tuning questions to answer in playtests
+## 10. Verification (2026-12-01)
+
+- `webgame_check`: 0 errors, 0 warnings (207 files, 155 imports, 23 assets).
+- `webgame_smoke`: 19/20, only the known WebGL-vs-2D-canvas check.
+- `test/v3-loop.mjs`: full boon → forge → omen → boss relic → final boss →
+  victory → teeth run; all game assertions pass.
+- Ad-hoc browser scenarios (gitignored under `.artifacts/verify/`) verified:
+  kill/limb/chain economy, forge purchases + capstone combat (Pyre pool, Storm
+  nova, Rend mark), relic combat (Second Heart, Bone Dice), omen modifiers and
+  cleanup, Ossuary unlocks, death/victory ledgers, final-boss enrage, CONTINUE
+  round-trip (stats not doubled) and legacy v2 save migration.
+- Tuning datapoint from a stationary wave-1 run: 9 kills, 100 meat, 3 heads,
+  3 limbs collected. That buys one effect + one temper + heal, or two effects —
+  the intended early tension.
+
+## 11. Tuning questions to answer in playtests
 
 - Is chain meat legible at 20 enemies on screen, or is the floating text noise?
 - Is 3 effects the right capstone trigger, or one wave too late?

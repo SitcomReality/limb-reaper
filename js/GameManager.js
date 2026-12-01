@@ -246,6 +246,7 @@ export class GameManager {
     }
 
     buildRunSummary(victory) {
+        this.runStatsManager.updateTime();
         const stats = this.runStatsManager.stats;
         const wavesCleared = victory
             ? RunManager.TOTAL_WAVES

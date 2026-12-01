@@ -1,8 +1,8 @@
 # Known issues
 
-Found during setup on 2026-11-18, then revisited during the loop redesign the
-same day. M1 and M2 were fixed by that pass; the rest are still open. Ordered by
-severity.
+Found during setup on 2026-11-18, then revisited during the loop redesign and
+the v3 harvest pass (2026-12-01). M1–M4 and L4 are fixed; H1 and L3 remain
+open. Ordered by severity.
 
 ## High — release blocker
 
@@ -38,7 +38,7 @@ severity.
 - **Fix (`f03c8fb`):** same gate as M1 — neither constructor runs unless dev
   mode is enabled, so production ships no hidden panels.
 
-### M3. Dead code: unused screens, weapons and panels
+### M3. Dead code: unused screens, weapons and panels — **fixed 2026-12-01**
 
 - **Evidence** (no importer anywhere outside the file itself):
   - `js/ui/CharacterSelectScreen.js` — never instantiated; `js/UI.js` only
@@ -57,8 +57,11 @@ severity.
   has to work out which of the two weapon panels and two select screens is live.
   `refactoring_report.md` already flags `SpinningBlades.js` for a texture-alloc
   audit — that audit is moot while the file is unused.
-- **Suggested fix:** delete them in a dedicated cleanup commit (after a final
-  `grep` for string-based lookups), then update `refactoring_report.md`.
+- **Fixed:** the seven unused files were deleted on 2026-12-01
+  (`CharacterSelectScreen`, `ChainLightning`, `OrbitalMines`, `SpinningBlades`,
+  `Weapons.js`, `StatPanel`, `WeaponPanel`) after a final grep. The live boon
+  configs remain in `js/player/CharacterConfigs.js`; `WeaponSelectScreen` and
+  its stylesheet are still present but unused by the current flow.
 
 ## Low
 
@@ -83,6 +86,15 @@ severity.
 - **Suggested fix:** either implement the starter list or delete the branch and
   rename the class to reflect its real job.
 
+### M4. The v3 loop changed the save payload — **handled with defaults**
+
+- **Was:** v3 added dust, relics/relic state and omen state to the run save.
+- **Handled:** `GameManager.loadGame` defaults each new field (dust 0, no relics,
+  no omen) and `UpgradeManager.reapplyUpgrades` only rebuilds slot-bound effects
+  and capstones. A v2 payload is exercised by
+  `.artifacts/verify/legacy-save.mjs`. Full stat data remains in the save, so
+  `CONTINUE` does not double tempers, relic stat changes or heals.
+
 ### L3. Audio paths bypass `AssetManager`
 
 - **Evidence:** `js/utils/AssetManager.js` exists specifically so the game works
@@ -93,7 +105,7 @@ severity.
 - **Suggested fix:** add an `asset()` helper next to `img()` and use it for the
   sound map.
 
-### L4. Debug `console.log` calls in shipping code
+### L4. Debug `console.log` calls in shipping code — **fixed 2026-12-01**
 
 - **Evidence:** `js/PlayerCharacter.js:98` and `:104` log on every weapon-effect
   application; `js/UpgradeManager.js:215,228` log every applied upgrade;
@@ -101,7 +113,10 @@ severity.
   state.
 - **Impact:** console noise during normal play, and it makes "no console
   errors" checks harder to read.
-- **Suggested fix:** delete them, or route them through a `DEBUG` flag.
+- **Fixed:** the per-effect/per-upgrade logs were removed when the forge and
+  weapon-effect pipeline were rewritten. What remains is `js/params.js`
+  `savePreset()` (a tool function) and `dev/` logging behind the localhost/dev
+  gate.
 
 ## Verification gap (not a code defect)
 
