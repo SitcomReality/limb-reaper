@@ -1,4 +1,5 @@
 import { createButton } from './UIUtils.js';
+import { RunManager } from '../game/RunManager.js';
 
 export class WaveReadyScreen {
     constructor(parent, onStartWave) {
@@ -26,7 +27,10 @@ export class WaveReadyScreen {
 
     show(waveNumber, player) {
         this.element.style.display = 'flex';
-        this.title.textContent = `PREPARE FOR WAVE ${waveNumber + 1}`;
+        const nextWave = Math.min((waveNumber || 0) + 1, RunManager.TOTAL_WAVES);
+        this.title.textContent = `PREPARE FOR WAVE ${nextWave} / ${RunManager.TOTAL_WAVES}`;
+        const isBoss = RunManager.isBossWave(nextWave);
+        const actLine = `${RunManager.actLabel(nextWave)}${isBoss ? ` — ${RunManager.bossNameFor(nextWave).toUpperCase()}` : ''}`;
 
         if (player && player.stats) {
             const curHP = Number.isFinite(player.currentHealth) ? Math.floor(player.currentHealth) : 0;
@@ -37,6 +41,7 @@ export class WaveReadyScreen {
             const effectCount = weapons.reduce((n, w) => n + Object.keys(w.effects || {}).length, 0);
 
             this.statsSummary.innerHTML = `
+                <div class="act-line${isBoss ? ' boss-line' : ''}">${actLine}</div>
                 <div>HEALTH: ${curHP} / ${maxHP}</div>
                 <div>DAMAGE: ${dmgPct}%</div>
                 <div>WEAPONS: ${weaponCount} &nbsp;•&nbsp; EFFECTS: ${effectCount}</div>
@@ -44,6 +49,7 @@ export class WaveReadyScreen {
         } else {
             // Fallback content when player isn't available yet
             this.statsSummary.innerHTML = `
+                <div class="act-line">${actLine}</div>
                 <div>HEALTH: N/A</div>
                 <div>DAMAGE: N/A</div>
                 <div>WEAPONS: 0 &nbsp;•&nbsp; EFFECTS: 0</div>

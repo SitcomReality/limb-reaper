@@ -218,13 +218,14 @@ export class CombatHandler {
         if (enemy._deathHandled) return;
         enemy._deathHandled = true;
 
-        this.gm.runStatsManager.addKill();
+        this.gm.runStatsManager.addKill(enemy.type);
 
         // Identify if this is a main boss (any boss variant that isn't a mini-boss)
         const isMainBoss = enemy.type.startsWith('boss') && enemy.type !== 'boss_mini';
 
         if (isMainBoss) {
             this.gm.spawnManager.stopSpawning();
+            this.gm.runStatsManager.addBossKill();
         }
 
         // Kill meat + boss dust are the core of the run economy.

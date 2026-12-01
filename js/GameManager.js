@@ -16,6 +16,8 @@ import { GameStateSerializer } from './game/GameStateSerializer.js';
 import { WaveController } from './game/WaveController.js';
 import { SpectacleManager } from './game/SpectacleManager.js';
 import { EconomyManager } from './game/EconomyManager.js';
+import { RunManager } from './game/RunManager.js';
+import { MetaProgress } from './meta/MetaProgress.js';
 
 /**
  * GameManager
@@ -62,6 +64,9 @@ export class GameManager {
         this.waveController = new WaveController(this);
         this.spectacleManager = new SpectacleManager(this);
         this.economy = new EconomyManager(this);
+        this.meta = new MetaProgress();
+        this.lastSummary = null;
+        this._summaryRecorded = false;
     }
 
     /** Accessors for legacy/UI compatibility */
@@ -120,6 +125,8 @@ export class GameManager {
         this.upgradeManager = new UpgradeManager();
         this.currentOffers = [];
         this.runStatsManager.reset();
+        this.lastSummary = null;
+        this._summaryRecorded = false;
         
         this.setState('WAVE_READY');
         this.saveGame(window.playerRef);
@@ -194,13 +201,75 @@ export class GameManager {
         this.spectacleManager.startVictory();
     }
 
+    /** After the wave-clear spectacle: victory on the last wave, else forge. */
+    finishWaveSpectacle() {
+        if (RunManager.isFinalWave(this.waveNumber)) {
+            this.triggerVictory();
+            return;
+        }
+        this.upgradeHandler.triggerForge();
+    }
+
+    buildRunSummary(victory) {
+        const stats = this.runStatsManager.stats;
+        const wavesCleared = victory
+            ? RunManager.TOTAL_WAVES
+            : Math.max(0, this.waveNumber - 1);
+        const bossesKilled = stats.bossesKilled || 0;
+
+        return {
+            victory,
+            wavesCleared,
+            waveNumber: this.waveNumber,
+            totalWaves: RunManager.TOTAL_WAVES,
+            kills: stats.kills || 0,
+            bossesKilled,
+            meatCollected: this.economy.meatEarned,
+            meatSpent: stats.meatSpent || 0,
+            dustEarned: this.economy.dustEarned,
+            heads: this.economy.headsTaken,
+            limbs: this.economy.limbsTaken,
+            timeElapsed: stats.timeElapsed || 0,
+            effects: (this.upgradeManager.appliedUpgrades || []).filter(u => u && u.slotIndex >= 0).length,
+            relics: (window.playerRef?.relics || []).length,
+            gallery: stats.gallery || {}
+        };
+    }
+
+    recordRun(summary) {
+        if (this._summaryRecorded) return summary;
+        this._summaryRecorded = true;
+        summary.teethEarned = this.meta.recordRun(summary);
+        this.lastSummary = summary;
+        return summary;
+    }
+
+    triggerVictory() {
+        if (this.state === 'VICTORY' || this.state === 'GAME_OVER') return;
+
+        this.timeScale = 1.0;
+        this.attackManager.clear();
+        this.spawnManager.clear(this.shadowManager);
+        this.shadowManager.clear();
+        this.limbHandler.clear();
+
+        const summary = this.recordRun(this.buildRunSummary(true));
+        this.saveManager.deleteSave();
+        this.setState('VICTORY');
+        this.lastSummary = summary;
+    }
+
     gameOver() {
+        if (this.state === 'GAME_OVER' || this.state === 'VICTORY') return;
+
+        const summary = this.recordRun(this.buildRunSummary(false));
         this.setState('GAME_OVER');
         this.saveManager.deleteSave();
         this.spawnManager.clear();
         this.shadowManager.clear();
         this.limbHandler.clear();
         this.timeScale = 1.0;
+        this.lastSummary = summary;
     }
 
     setCamera(camera) {

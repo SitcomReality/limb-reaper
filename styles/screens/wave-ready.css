@@ -23,3 +23,13 @@
     -2px  2px 0 #0A0A0A,
      2px  2px 0 #0A0A0A;
 }
+#wave-ready-screen .act-line {
+  margin-bottom: 10px;
+  letter-spacing: 0.08em;
+  color: #D8D2C4;
+}
+
+#wave-ready-screen .act-line.boss-line {
+  color: #FF7A2E;
+  text-shadow: 0 0 12px rgba(255, 90, 20, 0.55);
+}

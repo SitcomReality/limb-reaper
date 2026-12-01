@@ -139,10 +139,10 @@ export class UIBridge {
                 this.ui.showWaveReady(this.gm.waveNumber, this.player);
                 break;
             case 'GAME_OVER':
-                this.ui.showGameOver({
-                    waves: this.gm.waveNumber,
-                    kills: this.gm.killCount
-                });
+                this.ui.showGameOver(this.gm.lastSummary || this.gm.buildRunSummary(false));
+                break;
+            case 'VICTORY':
+                this.ui.showVictory(this.gm.lastSummary || this.gm.buildRunSummary(true));
                 break;
         }
     }

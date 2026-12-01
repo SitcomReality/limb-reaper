@@ -5,6 +5,7 @@ import { HUD } from './ui/HUD.js';
 import { UpgradeScreen } from './ui/UpgradeScreen.js';
 import { WaveReadyScreen } from './ui/WaveReadyScreen.js';
 import { GameOverScreen } from './ui/GameOverScreen.js';
+import { VictoryScreen } from './ui/VictoryScreen.js';
 import { BoonSelectScreen } from './ui/BoonSelectScreen.js';
 import { FloatingTextManager } from './ui/FloatingText.js';
 
@@ -28,6 +29,7 @@ export class UI {
         this.waveReady = new WaveReadyScreen(this.container, () => this.onWaveStartConfirm?.());
         this.pauseMenu = new PauseMenu(this.container, this.gameManager, this.audioManager);
         this.gameOver = new GameOverScreen(this.container);
+        this.victory = new VictoryScreen(this.container);
         this.floatingText = new FloatingTextManager(this.container);
     }
 
@@ -40,6 +42,7 @@ export class UI {
         this.waveReady.hide();
         this.pauseMenu.hide();
         this.gameOver.hide();
+        this.victory.hide();
     }
 
     showStartScreen(hasSave) {
@@ -121,8 +124,20 @@ export class UI {
 
     showGameOver(stats) {
         this.hideAll();
-        if (this.fadeOverlay) this.fadeOverlay.style.opacity = '0';
+        if (this.fadeOverlay) {
+            this.fadeOverlay.style.transitionDuration = '0s';
+            this.fadeOverlay.style.opacity = '0';
+        }
         this.gameOver.show(stats);
+    }
+
+    showVictory(stats) {
+        this.hideAll();
+        if (this.fadeOverlay) {
+            this.fadeOverlay.style.transitionDuration = '0s';
+            this.fadeOverlay.style.opacity = '0';
+        }
+        this.victory.show(stats);
     }
 
     showDeathFade(duration) {

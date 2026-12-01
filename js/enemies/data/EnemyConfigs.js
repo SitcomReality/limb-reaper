@@ -78,7 +78,7 @@ export const ENEMY_TYPES = {
         spawnDuration: 1.5
     },
     boss: {
-        name: 'Boss',
+        name: 'The Bone Warden',
         appearance: {
             skinColor: '#FF8800', shirtColor: '#FF0000', pantsColor: '#000000',
             outlineColor: '#000000', outlineThickness: 0.05,
@@ -91,7 +91,7 @@ export const ENEMY_TYPES = {
         spawnDuration: 2.0
     },
     boss_summoner: {
-        name: 'Summoner Boss',
+        name: 'The Choir',
         appearance: {
             skinColor: '#AA00FF', shirtColor: '#440088', pantsColor: '#110033',
             outlineColor: '#000000', outlineThickness: 0.05,
@@ -117,7 +117,7 @@ export const ENEMY_TYPES = {
         spawnDuration: 1.5
     },
     boss_shield: {
-        name: 'Armored Boss',
+        name: 'The Ossuary',
         appearance: {
             skinColor: '#555555', shirtColor: '#222222', pantsColor: '#000000',
             outlineColor: '#FFFFFF', outlineThickness: 0.06,
@@ -128,6 +128,19 @@ export const ENEMY_TYPES = {
         stats: { maxHealth: 400, damage: 45, moveSpeed: 1.5, worth: 200 },
         abilities: ['shield', 'melee'],
         spawnDuration: 2.5
+    },
+    boss_final: {
+        name: 'The Last Sheaf',
+        appearance: {
+            skinColor: '#D9FFB0', shirtColor: '#2F4A1E', pantsColor: '#1B2A12',
+            outlineColor: '#F4FFD6', outlineThickness: 0.07,
+            headScale: 1.8, torsoWidth: 1.9, torsoHeight: 1.8, limbWidth: 1.7, limbLength: 1.5,
+            animationState: 'Idle', walkSpeed: 4.0, runSpeed: 8.0,
+            runStride: 1.0, runArmSwing: 1.4, runHipBob: 0.2
+        },
+        stats: { maxHealth: 1800, damage: 55, moveSpeed: 1.5, worth: 500 },
+        abilities: ['melee', 'summon', 'snipe'],
+        spawnDuration: 3.0
     },
     boss_mini: {
         name: 'Mini-Boss',

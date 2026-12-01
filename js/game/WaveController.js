@@ -1,4 +1,5 @@
 import { WaveManager } from '../WaveManager.js';
+import { RunManager } from './RunManager.js';
 
 /**
  * Handles the logic for wave timing, duration, and boss-phase freezing.
@@ -17,7 +18,7 @@ export class WaveController {
         this.duration = WaveManager.waveDuration(waveNumber);
         this.timer = this.duration;
         this.elapsed = 0;
-        this.isBossWave = waveNumber % 3 === 0;
+        this.isBossWave = RunManager.isBossWave(waveNumber);
         this.bossTimeFrozen = false;
     }
 

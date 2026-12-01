@@ -25,6 +25,7 @@ export class EnemyCharacter extends Character {
         this.status = new EnemyStatusHandler(this);
         this.abilityCooldowns = {};
         this.abilities = config.abilities || ['melee'];
+        this.enraged = false;
 
         // Animation start state
         this.root.position.y = -2;
@@ -130,6 +131,8 @@ export class EnemyCharacter extends Character {
         if (this.state === 'SPAWNING') {
             this.updateSpawning(delta);
         } else if (this.state === 'ACTIVE') {
+            this.checkEnrage(gameManager);
+
             this.moveToward(playerPos, delta, environmentManager);
             
             if (gameManager) {
@@ -178,6 +181,40 @@ export class EnemyCharacter extends Character {
             }
             const isVisible = this.state === 'ACTIVE' || this.state === 'SPAWNING';
             shadowManager.updateCasterParams(this.shadowId, { visible: isVisible });
+        }
+    }
+
+    /** The final boss changes the fight once, at half health. */
+    checkEnrage(gameManager) {
+        if (this.type !== 'boss_final' || this.enraged) return;
+        if (this.currentHealth > this.stats.maxHealth * 0.5) return;
+
+        this.enraged = true;
+        this.stats.moveSpeed *= 1.3;
+        this.abilityCooldowns = {};
+
+        if (!gameManager) return;
+        gameManager.audioManager.playSound('impact_heavy', 0.8);
+        gameManager.particleManager.spawnAoE(this.root.position.clone(), 6, '#D9FFB0');
+        gameManager.ui?.floatingText?.spawn(
+            'THE LAST SHEAF ENRAGES',
+            this.root.position.clone().add(new THREE.Vector3(0, 4.5, 0)),
+            { color: '#D9FFB0', size: '2.0em', duration: 2.4 }
+        );
+
+        // It is made of what you left behind. So it brings some of it.
+        for (let i = 0; i < 4; i++) {
+            const angle = (i / 4) * Math.PI * 2;
+            const minion = gameManager.spawnManager.spawnEnemy('basic', gameManager.player.root.position);
+            if (minion) {
+                minion.root.position.set(
+                    this.root.position.x + Math.cos(angle) * 3.2,
+                    0,
+                    this.root.position.z + Math.sin(angle) * 3.2
+                );
+                minion.state = 'SPAWNING';
+                minion.spawnTimer = 0;
+            }
         }
     }
 

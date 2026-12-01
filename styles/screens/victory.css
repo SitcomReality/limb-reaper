@@ -1,0 +1,91 @@
+#game-over .game-over-subtitle {
+  margin: -16px 0 24px;
+  color: #B9AFA0;
+  font-family: 'Fredoka One', sans-serif;
+  letter-spacing: 0.08em;
+}
+
+#game-over .stats-display div,
+#victory-screen .stats-display div {
+  display: flex;
+  justify-content: space-between;
+  gap: 28px;
+  min-width: 360px;
+  padding: 2px 0;
+}
+
+#game-over .stats-display span,
+#victory-screen .stats-display span {
+  opacity: 0.72;
+}
+
+.victory-teeth {
+  margin: 6px 0 32px;
+  font-family: 'Fredoka One', sans-serif;
+  font-size: 1.15em;
+  color: #B9E7FF;
+  letter-spacing: 0.06em;
+  text-shadow: 0 0 12px rgba(120, 210, 255, 0.4);
+}
+
+#victory-screen {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  color: #F5F5F5;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(120, 210, 90, 0.16) 0%, transparent 55%),
+    radial-gradient(circle at 50% 70%, rgba(255, 215, 94, 0.08) 0%, transparent 55%),
+    #10140D;
+  z-index: 120;
+}
+
+.victory-kicker {
+  font-family: 'Fredoka One', sans-serif;
+  letter-spacing: 0.32em;
+  font-size: 0.8em;
+  color: #B9E7A0;
+  opacity: 0.8;
+  margin-bottom: 8px;
+}
+
+#victory-screen .victory-title {
+  margin: 0 0 28px;
+  font-size: 3.1em;
+  font-family: 'Luckiest Guy', sans-serif;
+  background: linear-gradient(135deg, #D9FFB0 0%, #FFD75E 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(-4px -4px 0 #0A0A0A) drop-shadow(4px 4px 0 #0A0A0A);
+  text-align: center;
+}
+
+#victory-screen .stats-display {
+  font-size: 1.15em;
+  margin-bottom: 16px;
+  text-align: left;
+  font-family: 'Fredoka One', sans-serif;
+  color: #F5F5F5;
+  text-shadow:
+    -2px -2px 0 #0A0A0A,
+     2px -2px 0 #0A0A0A,
+    -2px  2px 0 #0A0A0A,
+     2px  2px 0 #0A0A0A;
+}
+
+.victory-restart {
+  padding: 16px 44px;
+  font-size: 1.25em;
+}
+
+#game-over > .ui-btn,
+.victory-restart {
+  width: auto;
+  min-width: 320px;
+  max-width: 90vw;
+}

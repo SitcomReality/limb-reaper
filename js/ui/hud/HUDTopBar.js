@@ -1,4 +1,5 @@
 import { img } from '../../utils/AssetManager.js';
+import { RunManager } from '../../game/RunManager.js';
 
 export class HUDTopBar {
     constructor(parent, onPause) {
@@ -40,9 +41,19 @@ export class HUDTopBar {
         healthContainer.appendChild(healthBarBg);
 
         // Wave & Timer
+        this.waveBlock = document.createElement('div');
+        this.waveBlock.className = 'wave-block';
+
         this.waveDisplay = document.createElement('div');
         this.waveDisplay.className = 'wave-display';
-        this.waveDisplay.textContent = 'Wave 1';
+        this.waveDisplay.textContent = `WAVE 1 / ${RunManager.TOTAL_WAVES}`;
+
+        this.actDisplay = document.createElement('div');
+        this.actDisplay.className = 'act-display';
+        this.actDisplay.textContent = RunManager.actLabel(1);
+
+        this.waveBlock.appendChild(this.waveDisplay);
+        this.waveBlock.appendChild(this.actDisplay);
 
         this.timerDisplay = document.createElement('div');
         this.timerDisplay.className = 'timer-display';
@@ -76,7 +87,7 @@ export class HUDTopBar {
         rightSide.appendChild(pauseBtn);
 
         this.element.appendChild(healthContainer);
-        this.element.appendChild(this.waveDisplay);
+        this.element.appendChild(this.waveBlock);
         this.element.appendChild(this.timerDisplay);
         this.element.appendChild(rightSide);
         
@@ -109,7 +120,11 @@ export class HUDTopBar {
     }
 
     updateWave(wave) {
-        this.waveDisplay.textContent = `Wave ${wave}`;
+        const shown = Math.max(1, Math.min(wave || 1, RunManager.TOTAL_WAVES));
+        if (this._lastWave === shown) return;
+        this._lastWave = shown;
+        this.waveDisplay.textContent = `WAVE ${shown} / ${RunManager.TOTAL_WAVES}`;
+        this.actDisplay.textContent = RunManager.actLabel(shown);
     }
 
     updateMeat(collected) {

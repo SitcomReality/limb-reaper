@@ -20,6 +20,8 @@ export class RunStatsManager {
             closestCallHealth: Infinity,
             waveStats: [], // { wave, kills, time, damageTaken }
             kills: 0,
+            bossesKilled: 0,
+            gallery: {},
             seed: Math.floor(Math.random() * 1000000)
         };
     }
@@ -43,8 +45,14 @@ export class RunStatsManager {
         }
     }
 
-    addKill() {
+    addKill(enemyType = 'unknown') {
         this.currentStats.kills++;
+        if (!this.currentStats.gallery) this.currentStats.gallery = {};
+        this.currentStats.gallery[enemyType] = (this.currentStats.gallery[enemyType] || 0) + 1;
+    }
+
+    addBossKill() {
+        this.currentStats.bossesKilled = (this.currentStats.bossesKilled || 0) + 1;
     }
 
     addMeatCollected(amount) {
