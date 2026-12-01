@@ -25,7 +25,7 @@ webgame_check
 Covers: JavaScript syntax, that every local import and asset reference resolves,
 JSON validity, external URLs, and the readiness hook.
 
-Last run (2026-12-01): **0 errors, 0 warnings** — 207 files, 155 imports,
+Last run (2026-12-01): **0 errors, 0 warnings** — 207 files, 157 imports,
 23 assets, 0 external references.
 
 ## 2. Browser smoke test

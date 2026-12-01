@@ -208,7 +208,7 @@ permanent stat power. Those are interesting arguments, not this game's loop.
 
 ## 10. Verification (2026-12-01)
 
-- `webgame_check`: 0 errors, 0 warnings (207 files, 155 imports, 23 assets).
+- `webgame_check`: 0 errors, 0 warnings (207 files, 157 imports, 23 assets).
 - `webgame_smoke`: 20/21, only the known WebGL-vs-2D-canvas check.
 - `test/v3-loop.mjs`: full boon → forge → omen → boss relic → final boss →
   victory → teeth run; all game assertions pass.
