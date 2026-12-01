@@ -1,17 +1,8 @@
-import { STAT_ICONS } from './hud/HUDConstants.js';
 import { img } from '../utils/AssetManager.js';
-import { WEAPON_EFFECTS } from '../upgrades/UpgradeData.js';
-import { FAMILIES, familyOf, familyCounts, dominantFamily, isCapstoneEligible, appliedEffectIds, effectCount, MAX_EFFECTS_PER_SLOT } from '../build/EffectFamilies.js';
-import { capstoneForFamily } from '../build/Capstones.js';
 import { RunManager } from '../game/RunManager.js';
-
-const TYPE_LABEL = {
-    weapon_effect: 'EFFECT',
-    capstone: 'CAPSTONE',
-    temper: 'TEMPER',
-    health: 'PATCH-UP',
-    stat: 'TEMPER'
-};
+import { buildForgeOfferCard } from './forge/ForgeOfferCard.js';
+import { renderForgeSlots } from './forge/ForgeSlotRows.js';
+import { openSlotPicker } from './forge/SlotPicker.js';
 
 /**
  * The Blood Forge. One screen, one purchase at a time:
@@ -139,93 +130,13 @@ export class UpgradeScreen {
         }
 
         offers.forEach(upgrade => {
-            this.offers.appendChild(this.buildCard(upgrade));
+            this.offers.appendChild(buildForgeOfferCard(upgrade, {
+                meat: this.meat,
+                dust: this.dust,
+                player: this.player,
+                onPurchase: (offer) => this.purchase(offer)
+            }));
         });
-    }
-
-    buildCard(upgrade) {
-        const family = upgrade.family || (upgrade.type === 'weapon_effect' ? familyOf(upgrade.id) : null);
-        const familyMeta = family ? FAMILIES[family] : null;
-
-        const card = document.createElement('button');
-        card.className = `forge-card forge-${upgrade.type || 'stat'}`;
-        card.dataset.id = upgrade.id;
-        if (familyMeta) {
-            card.classList.add('family-card');
-            card.style.setProperty('--family-color', familyMeta.color);
-        }
-
-        const meatCost = upgrade.actualCost || 0;
-        const dustCost = upgrade.dustCost || 0;
-        const canAfford = this.meat >= meatCost && this.dust >= dustCost;
-
-        const isFullHealth = upgrade.type === 'health' && this.player &&
-            this.player.currentHealth >= this.player.stats.maxHealth;
-
-        if (!canAfford) card.classList.add('unaffordable');
-        if (isFullHealth) card.classList.add('unaffordable');
-
-        const top = document.createElement('div');
-        top.className = 'forge-card-top';
-        const type = document.createElement('span');
-        type.className = 'forge-card-type';
-        type.textContent = familyMeta ? `${familyMeta.name} ${TYPE_LABEL[upgrade.type] || 'EFFECT'}` : (TYPE_LABEL[upgrade.type] || 'OFFER');
-        top.appendChild(type);
-        card.appendChild(top);
-
-        const iconRow = document.createElement('div');
-        iconRow.className = 'forge-card-icon-row';
-        const icon = document.createElement('img');
-        icon.className = 'forge-card-icon';
-        if (upgrade.type === 'capstone') {
-            icon.src = img('/img/icons/ui/crown.png');
-        } else if (upgrade.type === 'health') {
-            icon.src = img('/img/icons/ui/plus.png');
-        } else if (upgrade.type === 'weapon_effect' && familyMeta) {
-            icon.src = img(familyMeta.icon);
-        } else if (upgrade.statKey && STAT_ICONS[upgrade.statKey]) {
-            icon.src = STAT_ICONS[upgrade.statKey];
-        } else {
-            icon.src = img('/img/icons/ui/star_gold.png');
-        }
-        iconRow.appendChild(icon);
-        card.appendChild(iconRow);
-
-        const name = document.createElement('div');
-        name.className = 'forge-card-name';
-        name.textContent = upgrade.name;
-        card.appendChild(name);
-
-        const desc = document.createElement('div');
-        desc.className = 'forge-card-desc';
-        desc.textContent = upgrade.description || '';
-        card.appendChild(desc);
-
-        const cost = document.createElement('div');
-        cost.className = 'forge-card-cost';
-        if (isFullHealth) {
-            cost.textContent = 'HEALTH FULL';
-        } else {
-            const parts = [];
-            if (dustCost > 0) parts.push(`${dustCost} DUST`);
-            if (meatCost > 0) parts.push(`${meatCost} MEAT`);
-            cost.textContent = parts.join(' + ') || 'FREE';
-            cost.style.color = canAfford ? '#B9E7A0' : '#FF6B6B';
-        }
-        card.appendChild(cost);
-
-        if (upgrade.type === 'capstone') {
-            const note = document.createElement('div');
-            note.className = 'forge-card-note';
-            note.textContent = 'Choose the slot it belongs to.';
-            card.appendChild(note);
-        }
-
-        if (canAfford && !isFullHealth) {
-            card.onclick = () => this.purchase(upgrade);
-        }
-
-        return card;
     }
 
     purchase(upgrade) {
@@ -263,173 +174,18 @@ export class UpgradeScreen {
     }
 
     renderSlots() {
-        this.slots.innerHTML = '';
-        if (!this.player || !Array.isArray(this.player.weapons)) return;
-
-        const heading = document.createElement('div');
-        heading.className = 'forge-slots-title';
-        heading.textContent = 'YOUR ARMS';
-        this.slots.appendChild(heading);
-
-        this.player.weapons.forEach((weapon, index) => {
-            const counts = familyCounts(weapon);
-            const capstone = weapon.capstone ? capstoneForFamily(weapon.capstone) : null;
-            const effectIds = appliedEffectIds(weapon);
-
-            const row = document.createElement('div');
-            row.className = 'forge-slot';
-
-            const head = document.createElement('div');
-            head.className = 'forge-slot-head';
-            const name = document.createElement('span');
-            name.className = 'forge-slot-name';
-            name.textContent = `SLOT ${index + 1} — ${weapon.name}`;
-            head.appendChild(name);
-
-            if (capstone) {
-                const cap = document.createElement('span');
-                cap.className = 'forge-capstone-chip';
-                cap.textContent = capstone.name;
-                head.appendChild(cap);
-            } else {
-                const dominant = dominantFamily(weapon);
-                if (isCapstoneEligible(weapon)) {
-                    const ready = document.createElement('span');
-                    ready.className = 'forge-capstone-ready';
-                    ready.textContent = `CAPSTONE READY — ${FAMILIES[dominant.family].name} ${dominant.count}/${3}`;
-                    head.appendChild(ready);
-                }
-            }
-            row.appendChild(head);
-
-            const chips = document.createElement('div');
-            chips.className = 'forge-slot-chips';
-            if (!effectIds.length) {
-                const none = document.createElement('span');
-                none.className = 'forge-chip-empty';
-                none.textContent = 'No effects';
-                chips.appendChild(none);
-            } else {
-                effectIds.forEach(id => {
-                    const meta = FAMILIES[familyOf(id)];
-                    const chip = document.createElement('span');
-                    chip.className = 'forge-chip';
-                    if (meta) {
-                        chip.style.borderColor = meta.color;
-                        chip.style.color = meta.color;
-                    }
-                    chip.textContent = WEAPON_EFFECTS[id]?.name || id;
-                    chips.appendChild(chip);
-                });
-            }
-            row.appendChild(chips);
-
-            const reads = document.createElement('div');
-            reads.className = 'forge-slot-reads';
-            Object.entries(counts).forEach(([family, count]) => {
-                if (!count) return;
-                const meta = FAMILIES[family];
-                const read = document.createElement('span');
-                read.className = 'family-read';
-                read.style.color = meta.color;
-                read.textContent = `${meta.name} ${count}/3`;
-                reads.appendChild(read);
-            });
-            row.appendChild(reads);
-
-            const actions = document.createElement('div');
-            actions.className = 'forge-slot-actions';
-
-            const graft = document.createElement('button');
-            graft.className = 'ui-btn forge-slot-btn';
-            graft.textContent = 'GRAFT (1 DUST)';
-            graft.disabled = this.dust < 1 || effectCount(weapon) >= MAX_EFFECTS_PER_SLOT;
-            graft.style.opacity = graft.disabled ? '0.4' : '1';
-            graft.onclick = () => this.onGraft?.(index);
-            actions.appendChild(graft);
-
-            const reforge = document.createElement('button');
-            reforge.className = 'ui-btn forge-slot-btn forge-reforge';
-            reforge.textContent = 'REFORGE (FREE)';
-            reforge.disabled = effectCount(weapon) === 0 && !weapon.capstone;
-            reforge.style.opacity = reforge.disabled ? '0.4' : '1';
-            reforge.onclick = () => this.onReforge?.(index);
-            actions.appendChild(reforge);
-
-            row.appendChild(actions);
-            this.slots.appendChild(row);
+        renderForgeSlots(this.slots, this.player, {
+            dust: this.dust,
+            onGraft: this.onGraft,
+            onReforge: this.onReforge
         });
     }
 
     showSlotSelection(upgrade) {
-        const overlay = document.createElement('div');
-        overlay.className = 'slot-selection-overlay';
-
-        const panel = document.createElement('div');
-        panel.className = 'slot-selection-panel';
-
-        const title = document.createElement('h2');
-        title.className = 'slot-selection-title';
-        title.textContent = upgrade.type === 'capstone' ? 'WHERE DOES IT BLOOM?' : 'CHOOSE A SLOT';
-        panel.appendChild(title);
-
-        const sub = document.createElement('div');
-        sub.className = 'slot-selection-sub';
-        sub.textContent = upgrade.name;
-        panel.appendChild(sub);
-
-        const list = document.createElement('div');
-        list.className = 'slot-btn-container';
-
-        (this.player?.weapons || []).forEach((weapon, index) => {
-            const counts = familyCounts(weapon);
-            const dominant = dominantFamily(weapon);
-            const appliedCount = effectCount(weapon);
-
-            let eligible = true;
-            let stateText = `${appliedCount}/${MAX_EFFECTS_PER_SLOT} EFFECTS`;
-
-            if (upgrade.type === 'capstone') {
-                eligible = isCapstoneEligible(weapon) && dominant?.family === upgrade.family;
-                stateText = eligible
-                    ? `READY — ${FAMILIES[upgrade.family].name} ${dominant.count}/3`
-                    : `${FAMILIES[upgrade.family].name} ${counts[upgrade.family]}/3`;
-            } else {
-                const already = !!(weapon.appliedEffects && weapon.appliedEffects[upgrade.id]);
-                eligible = already || appliedCount < MAX_EFFECTS_PER_SLOT;
-                if (weapon.capstone) stateText += ` • ${capstoneForFamily(weapon.capstone).name}`;
-            }
-
-            const btn = document.createElement('button');
-            btn.className = 'ui-btn slot-btn';
-            btn.disabled = !eligible;
-            btn.style.opacity = eligible ? '1' : '0.4';
-            btn.innerHTML = `<span class="slot-label">SLOT ${index + 1}</span><span class="slot-weapon">${weapon.name}</span><span class="slot-state">${stateText}</span>`;
-            if (eligible) {
-                btn.onclick = () => {
-                    document.body.removeChild(overlay);
-                    const result = this.onUpgradeSelect?.(upgrade.id, index);
-                    if (!result) this.deny();
-                };
-            }
-            list.appendChild(btn);
+        openSlotPicker(upgrade, this.player, {
+            onSelect: (id, slotIndex) => this.onUpgradeSelect?.(id, slotIndex),
+            onDeny: () => this.deny()
         });
-
-        panel.appendChild(list);
-
-        const cancelBtn = document.createElement('button');
-        cancelBtn.className = 'ui-btn slot-cancel-btn';
-        cancelBtn.textContent = 'CANCEL';
-        cancelBtn.onclick = () => {
-            if (overlay.parentNode) document.body.removeChild(overlay);
-        };
-        panel.appendChild(cancelBtn);
-
-        overlay.appendChild(panel);
-        overlay.onclick = (event) => {
-            if (event.target === overlay && overlay.parentNode) document.body.removeChild(overlay);
-        };
-        document.body.appendChild(overlay);
     }
 
     hide() {
