@@ -82,6 +82,7 @@ export class UI {
         this.hideFade();
         this.hud.show();
         this.hud.setWaveContext(true);
+        this.hud.toggleCollapse(false);
         this.hud.previewStats(null, null);
     }
 
@@ -120,6 +121,7 @@ export class UI {
         this.hideFade();
         this.hud.show();
         this.hud.setWaveContext(false);
+        this.hud.toggleCollapse(false);
         this.waveReady.show(waveNumber, player, omen);
     }
 

@@ -115,6 +115,7 @@ export default async function ({ page, assert, screenshot, log }) {
   await page.waitFor("window.gameManagerRef.state === 'WAVE_READY'");
   await clickText('#wave-ready-screen button', 'START NEXT WAVE');
   await page.waitFor("window.gameManagerRef.state === 'PLAYING'");
+  await page.evaluate('new Promise(r => setTimeout(r, 700))');
   await screenshot('v3-loop-wave.png');
 
   // Final appointment -> victory.
