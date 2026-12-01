@@ -1,0 +1,29 @@
+# Dependencies (this project vendors what it needs — see vendor/README.md)
+node_modules/
+
+# Local test/verify artifacts
+.artifacts/
+*.log
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+*.code-workspace
+
+# Logs and crash dumps
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+report.[0-9]*.json
+crash-*.log
