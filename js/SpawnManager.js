@@ -7,6 +7,23 @@ export class SpawnManager {
         this.enemies = [];
         this.spawnQueue = [];
         this.spawnTimer = 0;
+        this.waveModifiers = null;
+    }
+
+    setWaveModifiers(mods) {
+        this.waveModifiers = mods || null;
+    }
+
+    applyWaveModifiers(enemy) {
+        const mods = this.waveModifiers;
+        if (!mods || !enemy) return;
+        if (mods.enemySpeedMult) enemy.stats.moveSpeed *= mods.enemySpeedMult;
+        if (mods.enemyDamageMult) enemy.stats.damage *= mods.enemyDamageMult;
+        if (mods.enemyHealthMult) {
+            enemy.stats.maxHealth = Math.round(enemy.stats.maxHealth * mods.enemyHealthMult);
+            enemy.currentHealth = enemy.stats.maxHealth;
+        }
+        if (mods.severBonus) enemy.severBonus = (enemy.severBonus || 0) + mods.severBonus;
     }
 
     queueSpawn(enemyType, delay = 0) {
@@ -31,6 +48,7 @@ export class SpawnManager {
         const z = playerPos.z + Math.sin(angle) * distance;
         
         const enemy = new EnemyCharacter(this.scene, enemyType, x, z);
+        this.applyWaveModifiers(enemy);
         this.enemies.push(enemy);
         return enemy;
     }

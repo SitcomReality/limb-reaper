@@ -52,8 +52,13 @@ export class HUDTopBar {
         this.actDisplay.className = 'act-display';
         this.actDisplay.textContent = RunManager.actLabel(1);
 
+        this.omenDisplay = document.createElement('div');
+        this.omenDisplay.className = 'omen-display';
+        this.omenDisplay.style.display = 'none';
+
         this.waveBlock.appendChild(this.waveDisplay);
         this.waveBlock.appendChild(this.actDisplay);
+        this.waveBlock.appendChild(this.omenDisplay);
 
         this.timerDisplay = document.createElement('div');
         this.timerDisplay.className = 'timer-display';
@@ -144,6 +149,14 @@ export class HUDTopBar {
         const valueNode = this.dustDisplay.querySelector('.dust-value');
         if (valueNode) valueNode.textContent = String(value);
         this.dustDisplay.classList.toggle('has-dust', value > 0);
+    }
+
+    updateOmen(name) {
+        const label = name ? `OMEN: ${name.toUpperCase()}` : '';
+        if (this._lastOmen === label) return;
+        this._lastOmen = label;
+        this.omenDisplay.style.display = label ? 'block' : 'none';
+        this.omenDisplay.textContent = label;
     }
 
     updateChain(chain) {

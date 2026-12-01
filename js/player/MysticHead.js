@@ -80,6 +80,7 @@ export class MysticHead {
         this.headGroup.add(this.haloMesh);
 
         this.baseLightIntensity = HEAD_LIGHT_INTENSITY;
+        this.glowMultiplier = 1.0;
         this.originalLightColor = this.light.color.clone();
         this.hitTimer = 0;
         this.hitDuration = 0.5;
@@ -125,6 +126,14 @@ export class MysticHead {
         if (this.fadeFactor >= 1.0) {
             const flicker = 1.0 + (Math.random() - 0.5) * 0.1 + Math.sin(time * 10) * 0.05;
             this.light.intensity = this.baseLightIntensity * flicker;
+        }
+    }
+
+    setGlowMultiplier(mult) {
+        this.glowMultiplier = Math.max(0.2, mult || 1);
+        this.baseLightIntensity = HEAD_LIGHT_INTENSITY * this.glowMultiplier;
+        if (this.fadeFactor >= 1.0) {
+            this.light.intensity = this.baseLightIntensity;
         }
     }
 

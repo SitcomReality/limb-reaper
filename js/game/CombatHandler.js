@@ -153,6 +153,12 @@ export class CombatHandler {
                 }
             }
 
+            // Thorn Rosary reflects after the hit has landed.
+            if (isPlayerVictim && source && source !== target) {
+                const taken = Math.max(0, prevHP - target.currentHealth);
+                if (taken > 0) this.gm.relicManager?.onPlayerHit(source, taken);
+            }
+
             // Apply DoT to primary target if applicable
             if (!isPlayerVictim && attackData.dotDamage > 0 && attackData.dotDuration > 0) {
                 target.applyDoT(attackData.dotDamage, attackData.dotDuration);
@@ -265,6 +271,9 @@ export class CombatHandler {
             this.gm.economy.addMeat(15, bonusPos, { size: '1.15em' });
             this.gm.particleManager.spawnImpact(deathPos, '#8CFF5A', 12);
         }
+
+        // Relic kill triggers (Grave Bloom, Long Thirst, Carrion Burst).
+        this.gm.relicManager?.onKill(enemy, deathPos);
 
         // Conflagration: the kill becomes a fire pool.
         if (attackData && attackData.capstone === 'pyre') {

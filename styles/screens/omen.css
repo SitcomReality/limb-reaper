@@ -1,0 +1,104 @@
+#omen-screen {
+  position: fixed;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  background:
+    radial-gradient(circle at 25% 45%, rgba(255, 184, 107, 0.14) 0%, transparent 50%),
+    radial-gradient(circle at 75% 55%, rgba(120, 210, 255, 0.1) 0%, transparent 50%),
+    #121212;
+  color: #F5F5F5;
+  pointer-events: auto;
+  z-index: 90;
+}
+
+.omen-kicker {
+  font-family: 'Fredoka One', sans-serif;
+  letter-spacing: 0.3em;
+  font-size: 0.72em;
+  color: #B9AFA0;
+}
+
+.omen-title {
+  font-size: 2.4em !important;
+  margin-bottom: 0 !important;
+}
+
+.omen-subtitle {
+  color: #B9AFA0;
+  font-family: 'Fredoka One', sans-serif;
+  margin-bottom: 24px;
+}
+
+.omen-grid {
+  display: flex;
+  gap: 28px;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 900px;
+}
+
+.omen-card {
+  width: 320px;
+  min-height: 250px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 22px 20px;
+  color: #F5F5F5;
+  font-family: 'Fredoka One', sans-serif;
+  background: linear-gradient(160deg, #262626 0%, #131313 100%);
+  border: 3px solid var(--omen-color, #FFB86B);
+  border-radius: 16px;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.omen-card:hover {
+  transform: translateY(-6px) rotate(0.5deg);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.7), 0 0 30px color-mix(in srgb, var(--omen-color, #FFB86B) 32%, transparent);
+}
+
+.omen-icon-wrap {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.04);
+  border: 2px solid color-mix(in srgb, var(--omen-color, #FFB86B) 55%, transparent);
+}
+
+.omen-icon {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+
+.omen-name {
+  font-family: 'Luckiest Guy', sans-serif;
+  font-size: 1.5em;
+  color: var(--omen-color, #FFB86B);
+  text-shadow: 2px 2px 0 #0A0A0A;
+}
+
+.omen-desc {
+  font-size: 0.9em;
+  line-height: 1.4;
+  color: #D8D2C4;
+  flex: 1;
+}
+
+.omen-tag {
+  font-size: 0.6em;
+  letter-spacing: 0.22em;
+  color: var(--omen-color, #FFB86B);
+  opacity: 0.8;
+}

@@ -25,12 +25,15 @@ export class WaveReadyScreen {
         parent.appendChild(this.element);
     }
 
-    show(waveNumber, player) {
+    show(waveNumber, player, omen = null) {
         this.element.style.display = 'flex';
         const nextWave = Math.min((waveNumber || 0) + 1, RunManager.TOTAL_WAVES);
         this.title.textContent = `PREPARE FOR WAVE ${nextWave} / ${RunManager.TOTAL_WAVES}`;
         const isBoss = RunManager.isBossWave(nextWave);
         const actLine = `${RunManager.actLabel(nextWave)}${isBoss ? ` — ${RunManager.bossNameFor(nextWave).toUpperCase()}` : ''}`;
+        const omenLine = omen
+            ? `<div class="omen-line" style="color:${omen.color || '#FFB86B'}">OMEN: ${omen.name.toUpperCase()} — ${omen.description}</div>`
+            : '';
 
         if (player && player.stats) {
             const curHP = Number.isFinite(player.currentHealth) ? Math.floor(player.currentHealth) : 0;
@@ -42,6 +45,7 @@ export class WaveReadyScreen {
 
             this.statsSummary.innerHTML = `
                 <div class="act-line${isBoss ? ' boss-line' : ''}">${actLine}</div>
+                ${omenLine}
                 <div>HEALTH: ${curHP} / ${maxHP}</div>
                 <div>DAMAGE: ${dmgPct}%</div>
                 <div>WEAPONS: ${weaponCount} &nbsp;•&nbsp; EFFECTS: ${effectCount}</div>
@@ -50,6 +54,7 @@ export class WaveReadyScreen {
             // Fallback content when player isn't available yet
             this.statsSummary.innerHTML = `
                 <div class="act-line">${actLine}</div>
+                ${omenLine}
                 <div>HEALTH: N/A</div>
                 <div>DAMAGE: N/A</div>
                 <div>WEAPONS: 0 &nbsp;•&nbsp; EFFECTS: 0</div>

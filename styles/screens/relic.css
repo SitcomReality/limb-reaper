@@ -1,0 +1,104 @@
+#relic-screen {
+  position: fixed;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  background:
+    radial-gradient(circle at 50% 35%, rgba(255, 215, 94, 0.14) 0%, transparent 55%),
+    radial-gradient(circle at 50% 80%, rgba(150, 90, 255, 0.1) 0%, transparent 55%),
+    #121212;
+  color: #F5F5F5;
+  pointer-events: auto;
+  z-index: 90;
+}
+
+.relic-kicker {
+  font-family: 'Fredoka One', sans-serif;
+  letter-spacing: 0.3em;
+  font-size: 0.72em;
+  color: #B9AFA0;
+}
+
+.relic-title {
+  font-size: 2.6em !important;
+  margin-bottom: 0 !important;
+}
+
+.relic-subtitle {
+  color: #B9AFA0;
+  font-family: 'Fredoka One', sans-serif;
+  margin-bottom: 22px;
+}
+
+.relic-grid {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 1080px;
+}
+
+.relic-card {
+  width: 260px;
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 20px 18px;
+  color: #F5F5F5;
+  font-family: 'Fredoka One', sans-serif;
+  background: linear-gradient(160deg, #262626 0%, #141414 100%);
+  border: 3px solid var(--relic-color, #FFD75E);
+  border-radius: 16px;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.relic-card:hover {
+  transform: translateY(-6px) rotate(-0.5deg);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.7), 0 0 28px color-mix(in srgb, var(--relic-color, #FFD75E) 30%, transparent);
+}
+
+.relic-icon-wrap {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.04);
+  border: 2px solid color-mix(in srgb, var(--relic-color, #FFD75E) 60%, transparent);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--relic-color, #FFD75E) 28%, transparent);
+}
+
+.relic-icon {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+}
+
+.relic-tag {
+  font-size: 0.6em;
+  letter-spacing: 0.22em;
+  color: var(--relic-color, #FFD75E);
+  opacity: 0.85;
+}
+
+.relic-name {
+  font-family: 'Luckiest Guy', sans-serif;
+  font-size: 1.35em;
+  color: var(--relic-color, #FFD75E);
+  text-shadow: 2px 2px 0 #0A0A0A;
+}
+
+.relic-desc {
+  font-size: 0.85em;
+  line-height: 1.4;
+  color: #D8D2C4;
+}

@@ -33,3 +33,9 @@
   color: #FF7A2E;
   text-shadow: 0 0 12px rgba(255, 90, 20, 0.55);
 }
+
+#wave-ready-screen .omen-line {
+  margin-bottom: 8px;
+  font-size: 0.82em;
+  letter-spacing: 0.05em;
+}

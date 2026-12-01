@@ -49,6 +49,9 @@ export class GameStateSerializer {
             
             // Progression
             upgrades: (gameManager.upgradeManager.appliedUpgrades || []),
+            relics: (gameManager.relicManager?.ids || []),
+            relicState: (gameManager.relicManager?.serializeState?.() || {}),
+            omen: (gameManager.omenManager?.serialize?.() || {}),
             currentOffers: (gameManager.currentOffers || []),
 
             // Analytics

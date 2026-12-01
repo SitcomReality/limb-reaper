@@ -18,6 +18,8 @@ import { SpectacleManager } from './game/SpectacleManager.js';
 import { EconomyManager } from './game/EconomyManager.js';
 import { RunManager } from './game/RunManager.js';
 import { MetaProgress } from './meta/MetaProgress.js';
+import { RelicManager } from './game/RelicManager.js';
+import { OmenManager } from './game/OmenManager.js';
 
 /**
  * GameManager
@@ -65,6 +67,9 @@ export class GameManager {
         this.spectacleManager = new SpectacleManager(this);
         this.economy = new EconomyManager(this);
         this.meta = new MetaProgress();
+        this.relicManager = new RelicManager(this);
+        this.omenManager = new OmenManager(this);
+        this.currentRelicChoices = [];
         this.lastSummary = null;
         this._summaryRecorded = false;
     }
@@ -101,6 +106,9 @@ export class GameManager {
         this.economy.reset();
         this.economy.meat = data.meat || 0;
         this.economy.dust = data.dust || 0;
+        this.relicManager.restore(data.relics || []);
+        this.relicManager.restoreState(data.relicState || {});
+        this.omenManager.restore(data.omen || {});
         this.selectedCharacter = data.characterType;
         this.upgradeManager.appliedUpgrades = data.upgrades || [];
         this.currentOffers = data.currentOffers || [];
@@ -122,6 +130,9 @@ export class GameManager {
         this.waveNumber = 0;
         this.killCount = 0;
         this.economy.reset();
+        this.relicManager.reset();
+        this.omenManager.reset();
+        this.currentRelicChoices = [];
         this.upgradeManager = new UpgradeManager();
         this.currentOffers = [];
         this.runStatsManager.reset();
@@ -138,6 +149,7 @@ export class GameManager {
 
     startWave() {
         this.waveNumber++;
+        this.omenManager.beginWave(window.playerRef);
         this.waveController.reset(this.waveNumber);
         this.bossAnnounced = false;
 
@@ -155,6 +167,14 @@ export class GameManager {
         
         const waveConfig = this.waveManager.startWave(this.waveNumber);
         waveConfig.forEach(spawn => this.spawnManager.queueSpawn(spawn.type, spawn.delay));
+
+        // Omen spawn tax: extra bodies, spread through the wave.
+        const bonus = this.omenManager.spawnBonus;
+        const latest = Math.max(5, this.waveController.duration - 5);
+        for (let i = 0; i < bonus; i++) {
+            const type = i % 3 === 0 ? 'fast' : 'basic';
+            this.spawnManager.queueSpawn(type, 3 + Math.random() * latest);
+        }
         
         if (this.environmentManager) {
             this.environmentManager.generate(this.waveNumber * 1000);
@@ -170,14 +190,19 @@ export class GameManager {
     skipForge() { this.upgradeHandler.skipForge(window.playerRef); }
     
     finishForging(player) {
-        this.setState('WAVE_READY');
         this.waitingForNextWave = false;
         this.currentOffers = [];
-        this.saveGame(player);
+        this.omenManager.offerChoices(2);
     }
 
     startDeathSequence() {
         if (this.state === 'DYING') return;
+
+        // Relics get the last word before the reaper does.
+        if (this.player && this.relicManager.consumeRevive(this.player)) {
+            return;
+        }
+
         this.setState('DYING');
         this.attackManager.clear();
         this.spectacleManager.startDeath(window.playerRef);
@@ -207,6 +232,13 @@ export class GameManager {
             this.triggerVictory();
             return;
         }
+
+        if (this.isBossVictory) {
+            this.isBossVictory = false;
+            this.upgradeHandler.triggerRelicChoice();
+            return;
+        }
+
         this.upgradeHandler.triggerForge();
     }
 
@@ -231,7 +263,7 @@ export class GameManager {
             limbs: this.economy.limbsTaken,
             timeElapsed: stats.timeElapsed || 0,
             effects: (this.upgradeManager.appliedUpgrades || []).filter(u => u && u.slotIndex >= 0).length,
-            relics: (window.playerRef?.relics || []).length,
+            relics: this.relicManager.ids.length,
             gallery: stats.gallery || {}
         };
     }
@@ -247,6 +279,7 @@ export class GameManager {
     triggerVictory() {
         if (this.state === 'VICTORY' || this.state === 'GAME_OVER') return;
 
+        this.omenManager.endWave();
         this.timeScale = 1.0;
         this.attackManager.clear();
         this.spawnManager.clear(this.shadowManager);
@@ -262,6 +295,7 @@ export class GameManager {
     gameOver() {
         if (this.state === 'GAME_OVER' || this.state === 'VICTORY') return;
 
+        this.omenManager.endWave();
         const summary = this.recordRun(this.buildRunSummary(false));
         this.setState('GAME_OVER');
         this.saveManager.deleteSave();

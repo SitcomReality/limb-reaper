@@ -14,6 +14,7 @@ export class UpgradeHandler {
     }
 
     getRefreshCost() {
+        if (this.gm.relicManager?.canFreeReroll()) return 0;
         const base = 20 + 6 * Math.max(1, this.gm.waveNumber);
         return Math.floor(base * Math.pow(2, this.refreshCount));
     }
@@ -21,6 +22,7 @@ export class UpgradeHandler {
     triggerForge() {
         this.gm.waitingForNextWave = true;
         this.refreshCount = 0;
+        this.gm.relicManager?.beginForge();
 
         this.gm.currentOffers = this.gm.upgradeManager.getRandomUpgrades(
             4, true, window.playerRef, this.gm.meat, this.gm.waveNumber
@@ -28,6 +30,26 @@ export class UpgradeHandler {
 
         this.gm.setState('FORGING');
         this.gm.saveGame(window.playerRef);
+    }
+
+    triggerRelicChoice() {
+        this.gm.waitingForNextWave = true;
+        const choices = this.gm.relicManager?.pickChoices(3) || [];
+        if (!choices.length) {
+            this.triggerForge();
+            return;
+        }
+        this.gm.currentRelicChoices = choices.map(relic => relic.id);
+        this.gm.setState('RELIC_SELECT');
+        this.gm.saveGame(window.playerRef);
+    }
+
+    selectRelic(relicId, player) {
+        if (!this.gm.currentRelicChoices.includes(relicId)) return null;
+        if (!this.gm.relicManager.add(relicId, player)) return null;
+        this.gm.currentRelicChoices = [];
+        this.triggerForge();
+        return 'SUCCESS';
     }
 
     triggerWeaponEffects() {
@@ -39,7 +61,9 @@ export class UpgradeHandler {
 
     refreshForge(player) {
         const cost = this.getRefreshCost();
+        const free = cost === 0 && this.gm.relicManager?.canFreeReroll();
         if (!this.gm.economy.spendMeat(cost)) return false;
+        if (free) this.gm.relicManager.consumeFreeReroll();
 
         this.gm.runStats.rerollsUsed++;
         this.refreshCount++;
@@ -174,6 +198,11 @@ export class UpgradeHandler {
         // Wave-clear pay lands before the spectacle so the player sees the
         // number while the arena is still theirs.
         this.gm.economy.awardWaveClear(this.gm.waveNumber);
+        const omenDust = this.gm.omenManager?.dustBonus || 0;
+        if (omenDust > 0) {
+            this.gm.economy.addDust(omenDust, this.gm.player?.root.position?.clone?.());
+        }
+        this.gm.omenManager?.endWave();
 
         this.gm.attackManager.clear();
 

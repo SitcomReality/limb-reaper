@@ -6,6 +6,8 @@ import { UpgradeScreen } from './ui/UpgradeScreen.js';
 import { WaveReadyScreen } from './ui/WaveReadyScreen.js';
 import { GameOverScreen } from './ui/GameOverScreen.js';
 import { VictoryScreen } from './ui/VictoryScreen.js';
+import { RelicScreen } from './ui/RelicScreen.js';
+import { OmenScreen } from './ui/OmenScreen.js';
 import { BoonSelectScreen } from './ui/BoonSelectScreen.js';
 import { FloatingTextManager } from './ui/FloatingText.js';
 
@@ -32,6 +34,8 @@ export class UI {
         this.pauseMenu = new PauseMenu(this.container, this.gameManager, this.audioManager);
         this.gameOver = new GameOverScreen(this.container);
         this.victory = new VictoryScreen(this.container);
+        this.relicScreen = new RelicScreen(this.container, (id) => this.onRelicSelect?.(id));
+        this.omenScreen = new OmenScreen(this.container, (id) => this.onOmenSelect?.(id));
         this.floatingText = new FloatingTextManager(this.container);
     }
 
@@ -45,6 +49,8 @@ export class UI {
         this.pauseMenu.hide();
         this.gameOver.hide();
         this.victory.hide();
+        this.relicScreen.hide();
+        this.omenScreen.hide();
     }
 
     showStartScreen(hasSave) {
@@ -106,12 +112,18 @@ export class UI {
         this.forgeScreen.show(effects, 'effect', 0, player, 0, 0);
     }
 
-    showWaveReady(waveNumber, player) {
+    showWaveReady(waveNumber, player, omen = null) {
         this.hideAll();
         this.hideFade();
         this.hud.show();
         this.hud.setWaveContext(false);
-        this.waveReady.show(waveNumber, player);
+        this.waveReady.show(waveNumber, player, omen);
+    }
+
+    showOmenSelect(omens) {
+        this.hideAll();
+        this.hideFade();
+        this.omenScreen.show(omens);
     }
 
     showGameOver(stats) {
@@ -121,6 +133,12 @@ export class UI {
             this.fadeOverlay.style.opacity = '0';
         }
         this.gameOver.show(stats);
+    }
+
+    showRelicSelect(relics) {
+        this.hideAll();
+        this.hideFade();
+        this.relicScreen.show(relics);
     }
 
     showVictory(stats) {
@@ -157,6 +175,7 @@ export class UI {
     updateMeat(collected) { this.hud.updateMeat(collected); }
     updateDust(dust) { this.hud.updateDust(dust); }
     updateChain(chain) { this.hud.updateChain(chain); }
+    updateOmen(name) { this.hud.updateOmen(name); }
     updateTimer(time) { this.hud.updateTimer(time); }
 
     updateStats(player) { this.hud.updateStats(player); }

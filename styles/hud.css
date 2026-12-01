@@ -806,3 +806,11 @@
   color: #D8D2C4;
   text-shadow: 1px 1px 0 #0A0A0A;
 }
+
+.omen-display {
+  font-size: 0.52em;
+  letter-spacing: 0.12em;
+  color: #FFB86B;
+  text-shadow: 1px 1px 0 #0A0A0A;
+  white-space: nowrap;
+}

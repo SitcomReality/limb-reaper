@@ -41,6 +41,18 @@ export class LimbHandler {
             }
 
             if (limb.isCollectible && !limb.isCollected && limb.life > 0) {
+                // Meat Hook: loose parts drift toward the reaper.
+                if (this.gm.relicManager?.has('meat_hook')) {
+                    const dx = playerPos.x - limb.mesh.position.x;
+                    const dz = playerPos.z - limb.mesh.position.z;
+                    const dist = Math.hypot(dx, dz);
+                    if (dist > 0.8 && dist < 6.5) {
+                        const pull = Math.min(1, delta * 3.2);
+                        limb.mesh.position.x += dx * pull;
+                        limb.mesh.position.z += dz * pull;
+                    }
+                }
+
                 let isHit = false;
                 
                 if (limb.isHead) {
@@ -94,6 +106,10 @@ export class LimbHandler {
             const text = (amount >= 50) ? `+${amount} MEAT` : `+${amount} MEAT`;
             const cls = (limb.type === 'boss_head') ? 'pickup-boss' : (limb.isHead ? 'pickup-head' : 'pickup-limb');
             this.gm.ui.floatingText.spawn(text, pickPos, { className: cls, duration: 0.9, size: '1.0em' });
+        }
+
+        if (limb.isHead) {
+            this.gm.relicManager?.onHeadPickup(this.gm.player);
         }
 
         if (limb.type === 'boss_head') {

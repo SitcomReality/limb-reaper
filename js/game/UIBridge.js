@@ -1,4 +1,5 @@
 import { PlayerCharacter } from '../PlayerCharacter.js';
+import { RELICS } from '../build/Relics.js';
 import { pickBoons, applyBoon } from '../player/Boons.js';
 
 /**
@@ -22,6 +23,14 @@ export class UIBridge {
             this.gm.setState('BOON_SELECT');
         };
 
+        this.ui.onRelicSelect = (relicId) => {
+            return this.gm.upgradeHandler.selectRelic(relicId, this.player);
+        };
+
+        this.ui.onOmenSelect = (omenId) => {
+            return this.gm.omenManager.choose(omenId);
+        };
+
         this.ui.onBoonSelect = (boon) => {
             // startNewGame() resets the upgrade manager, so the boon's signature
             // effect is recorded in the fresh run's upgrade history afterwards —
@@ -37,6 +46,7 @@ export class UIBridge {
                     wave: 0
                 });
             }
+            this.gm.relicManager.attach(this.player);
             this.syncHUD();
             this.gm.saveGame(this.player);
         };
@@ -50,9 +60,14 @@ export class UIBridge {
             if (data) {
                 this.initPlayer(data);
                 this.gm.upgradeManager.reapplyUpgrades(this.player);
+                this.gm.relicManager.attach(this.player);
                 this.syncHUD();
                 
-                if (data.state === 'FORGING' || data.state === 'WAVE_READY' || data.state === 'WEAPON_EFFECTS') {
+                if (data.state === 'RELIC_SELECT') {
+                    this.gm.upgradeHandler.triggerRelicChoice();
+                } else if (data.state === 'OMEN_SELECT') {
+                    this.gm.setState('OMEN_SELECT');
+                } else if (data.state === 'FORGING' || data.state === 'WAVE_READY' || data.state === 'WEAPON_EFFECTS') {
                     this.gm.setState(data.state);
                 } else {
                     this.gm.waveNumber = Math.max(0, data.waveNumber - 1);
@@ -143,8 +158,18 @@ export class UIBridge {
                     this.ui.showWeaponEffects(this.gm.currentOffers, this.player);
                 }
                 break;
+            case 'RELIC_SELECT': {
+                const relics = (this.gm.currentRelicChoices || []).map(id => RELICS[id]).filter(Boolean);
+                if (relics.length) this.ui.showRelicSelect(relics);
+                break;
+            }
+            case 'OMEN_SELECT':
+                if (this.gm.omenManager.choices.length) {
+                    this.ui.showOmenSelect(this.gm.omenManager.choices);
+                }
+                break;
             case 'WAVE_READY':
-                this.ui.showWaveReady(this.gm.waveNumber, this.player);
+                this.ui.showWaveReady(this.gm.waveNumber, this.player, this.gm.omenManager.pending);
                 break;
             case 'GAME_OVER':
                 this.ui.showGameOver(this.gm.lastSummary || this.gm.buildRunSummary(false));

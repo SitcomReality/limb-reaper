@@ -27,6 +27,7 @@ export class HUD {
     updateMeat(collected) { this.topBar.updateMeat(collected); }
     updateDust(dust) { this.topBar.updateDust(dust); }
     updateChain(chain) { this.topBar.updateChain(chain); }
+    updateOmen(name) { this.topBar.updateOmen(name); }
     updateTimer(timeRemaining) { this.topBar.updateTimer(timeRemaining); }
     setWaveContext(isPlaying) { this.topBar.setWaveContext(isPlaying); }
 

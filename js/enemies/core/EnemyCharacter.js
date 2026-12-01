@@ -115,7 +115,7 @@ export class EnemyCharacter extends Character {
         this.root.position.y += 0.1;
 
         let severed = null;
-        if (!this.isShielded && dmg > 5 && Math.random() < 0.3) {
+        if (!this.isShielded && dmg > 5 && Math.random() < 0.3 + (this.severBonus || 0)) {
             const limbs = ['lArm', 'rArm', 'lLeg', 'rLeg'].filter(l => !this.severedParts.has(l));
             if (limbs.length > 0) {
                 const part = limbs[Math.floor(Math.random() * limbs.length)];

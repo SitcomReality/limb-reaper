@@ -108,6 +108,7 @@ function animate() {
         ui.updateMeat(gameManager.meat);
         ui.updateDust(gameManager.dust);
         ui.updateChain(gameManager.economy.chain);
+        ui.updateOmen(gameManager.omenManager?.active?.name || '');
         ui.updateTimer(gameManager.waveTimer);
         ui.updateStats(player);
         ui.updateWeapons(player.weapons || []);
