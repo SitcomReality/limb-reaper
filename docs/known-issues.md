@@ -128,5 +128,5 @@ open. Ordered by severity.
   `getContext('2d')`; the game renders its world through WebGL.
 - **Impact:** every run exits non-zero even when the game is healthy.
 - **Suggested fix:** none in this project. `docs/testing.md` records the
-  expected pass ratio (currently 19/20 after the boon step was added to
+  expected pass ratio (currently 20/21 after the boon step was added to
   `webgame.config.json`) and the renderer assertions that replace it.

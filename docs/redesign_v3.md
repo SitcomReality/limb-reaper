@@ -201,7 +201,7 @@ permanent stat power. Those are interesting arguments, not this game's loop.
 - [x] Wounding consequences and sniper telegraph are in.
 - [x] Save migration: old v1/v2 run saves load with sane defaults instead of
       crashing; new fields round-trip through CONTINUE.
-- [x] `webgame_check` 0 errors / 0 warnings; `webgame_smoke` 19/20 (known canvas
+- [x] `webgame_check` 0 errors / 0 warnings; `webgame_smoke` 20/21 (known canvas
       limitation); a committed scenario covers the new loop end to end.
 - [x] `docs/` and `AGENTS.md` describe the actual game; commits are layered and
       each one leaves a playable tree.
@@ -209,7 +209,7 @@ permanent stat power. Those are interesting arguments, not this game's loop.
 ## 10. Verification (2026-12-01)
 
 - `webgame_check`: 0 errors, 0 warnings (207 files, 155 imports, 23 assets).
-- `webgame_smoke`: 19/20, only the known WebGL-vs-2D-canvas check.
+- `webgame_smoke`: 20/21, only the known WebGL-vs-2D-canvas check.
 - `test/v3-loop.mjs`: full boon → forge → omen → boss relic → final boss →
   victory → teeth run; all game assertions pass.
 - Ad-hoc browser scenarios (gitignored under `.artifacts/verify/`) verified:

@@ -42,7 +42,7 @@ Both are DSH tools; the same checks are available in a terminal as
 `~/.dsh/profiles/web/node_modules/.bin/`). They start and stop their own
 server, so nothing needs to be running first.
 
-Expected result: **19/20 checks pass**. The one failure, `canvas has content`,
+Expected result: **20/21 checks pass**. The one failure, `canvas has content`,
 is a harness limitation (it samples 2D canvases only; the game renders with
 WebGL) — see `docs/testing.md`.
 
@@ -126,4 +126,4 @@ See `docs/known-issues.md` for evidence and suggested fixes. The headline one:
 - Nine `.mp3` files have no recorded source or license
   (`docs/provenance.md` — resolve before publishing).
 - The canvas check can never pass for a WebGL game; `docs/testing.md` records
-  the expected 19/20 and the renderer assertions that replace it.
+  the expected 20/21 and the renderer assertions that replace it.

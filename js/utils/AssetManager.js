@@ -119,6 +119,7 @@ export function createLoadingOverlay() {
             barFill.style.width = `${Math.round(pct)}%`;
         },
         remove() {
+            overlay.style.pointerEvents = 'none';
             overlay.style.transition = 'opacity 0.3s';
             overlay.style.opacity = '0';
             setTimeout(() => overlay.remove(), 300);

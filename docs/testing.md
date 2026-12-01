@@ -56,7 +56,7 @@ What it does, in order:
 ### Expected result — read this before judging a red run
 
 ```
-checks: 19/20 passed, 2 warning(s)
+checks: 20/21 passed, 2 warning(s)
 ✗ canvas has content: every canvas measured zero painted samples
 ! canvas[0]: no 2d context
 ```
@@ -75,7 +75,7 @@ The real "is it drawing?" evidence is in the same report:
 - `player-moves` → `{"moved":2.796}`
 - `no page errors` / `no console errors` / `no external requests` all pass
 
-So: **19/20 with only that failure is a pass.** Any other failure is real. The
+So: **20/21 with only that failure is a pass.** Any other failure is real. The
 step count grows whenever `webgame.config.json` gains a step — trust the
 `checks:` ratio, not the number quoted here.
 
