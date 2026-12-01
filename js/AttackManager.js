@@ -13,13 +13,19 @@ export class AttackManager {
     }
 
     clear() {
-        this.attacks.forEach(attack => {
-            if (attack.mesh) this.scene.remove(attack.mesh);
-            if (attack.fxRef && window.gameManagerRef?.fxManager) {
-                window.gameManagerRef.fxManager.releaseBillboard(attack.fxRef);
-            }
-        });
+        this.attacks.forEach(attack => this.disposeAttack(attack));
         this.attacks = [];
+    }
+
+    disposeAttack(attack) {
+        if (attack.mesh) {
+            this.scene.remove(attack.mesh);
+            if (attack.mesh.geometry) attack.mesh.geometry.dispose();
+            if (attack.mesh.material) attack.mesh.material.dispose();
+        }
+        if (attack.fxRef && window.gameManagerRef?.fxManager) {
+            window.gameManagerRef.fxManager.releaseBillboard(attack.fxRef);
+        }
     }
 
     addAttack(config) {
@@ -211,10 +217,7 @@ export class AttackManager {
                     }
                     attack.onExpire = null;
                 }
-                if (attack.mesh) this.scene.remove(attack.mesh);
-                if (attack.fxRef && window.gameManagerRef && window.gameManagerRef.fxManager) {
-                    window.gameManagerRef.fxManager.releaseBillboard(attack.fxRef);
-                }
+                this.disposeAttack(attack);
                 this.attacks.splice(i, 1);
             }
         }
