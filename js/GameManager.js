@@ -138,6 +138,7 @@ export class GameManager {
         this.runStatsManager.reset();
         this.lastSummary = null;
         this._summaryRecorded = false;
+        this.isBossVictory = false;
         
         this.setState('WAVE_READY');
         this.saveGame(window.playerRef);
@@ -149,6 +150,7 @@ export class GameManager {
 
     startWave() {
         this.waveNumber++;
+        this.isBossVictory = false;
         this.omenManager.beginWave(window.playerRef);
         this.economy.breakChain();
         const waveDuration = WaveManager.waveDuration(this.waveNumber) + (this.omenManager.durationBonus || 0);
